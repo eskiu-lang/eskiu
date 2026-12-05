@@ -297,9 +297,14 @@ int net_would_block() {
 // with net_would_block() == 1. POSIX takes a struct timeval of two C `long`s
 // (_net_long: 64-bit on 64-bit macOS and Linux, where the low half of tv_usec is
 // macOS's int; 32-bit on 32-bit ARM and x86), Winsock a DWORD of milliseconds.
+// emscripten's musl has a 64-bit time_t and an int tv_usec, and the option numbers musl
+// gives a 32-bit long.
 #ifdef __linux__
 #define _NET_SO_SNDTIMEO 21
 #define _NET_SO_RCVTIMEO 20
+#elif defined(__EMSCRIPTEN__)
+#define _NET_SO_SNDTIMEO 67
+#define _NET_SO_RCVTIMEO 66
 #else
 #define _NET_SO_SNDTIMEO 4101
 #define _NET_SO_RCVTIMEO 4102
@@ -312,10 +317,17 @@ type _net_long = int64;
 type _net_long = int32;
 #endif
 
+#ifdef __EMSCRIPTEN__
+struct _net_timeval {
+    int64 tv_sec;
+    int32 tv_usec;
+}
+#else
 struct _net_timeval {
     _net_long tv_sec;
     _net_long tv_usec;
 }
+#endif
 
 int _net_set_timeo(int fd, int opt, int64 ms) {
     if (ms < 0) {
