@@ -1,0 +1,32 @@
+// size_t, ssize_t and c_long across function values: a C function used as an Eskiu fn
+// value is called at int64, and an Eskiu function C calls back gets and returns the C
+// widths (32 bits on wasm32, 32-bit ARM and x86).
+import <io>;
+import <ctypes>;
+
+extern size_t strlen(string s);
+extern *void memset(*void p, int c, size_t n);
+extern size_t c_sizes_walk(*void p, size_t n, fn(*void, size_t)->size_t cb);
+extern c_long c_sizes_back(fn(c_long)->c_long cb, c_long v);
+
+size_t fill(fn(*void, int, size_t)->*void f, fn(string)->size_t len, *uint8 buf) {
+    f(buf, 7, (size_t)3);
+    return len("hello");
+}
+
+size_t visit(*void p, size_t i) {
+    return i * 10 + (size_t)((*uint8)p)[i];
+}
+
+c_long negate(c_long v) {
+    return -v;
+}
+
+int main() {
+    uint8[4] b = {0, 0, 0, 9};
+    size_t n = fill(memset, strlen, &b[0]);
+    printf("%lld %d %d %d %d\n", n, b[0], b[1], b[2], b[3]);
+    printf("%lld\n", c_sizes_walk(&b[0], (size_t)4, visit));
+    printf("%lld\n", c_sizes_back(negate, (c_long)-41));
+    return 0;
+}
