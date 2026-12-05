@@ -323,3 +323,33 @@ jobs:
       # Mach-O and ELF, the same as clang's from the same assembly.
       - name: EIR integrated assembler
         run: CC=$CLANG tests/eir/obj_check.sh both
+
+  # The newest LLVM (Homebrew's `llvm`, 23 at the time of writing): CI and the releases use
+  # LLVM 22, and this keeps the compiler building and passing against the next one.
+  llvm-next:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Install the newest LLVM
+        run: |
+          brew install llvm cmake
+          echo "LLVM_DIR=$(brew --prefix llvm)/lib/cmake/llvm" >> $GITHUB_ENV
+          echo "CLANG=$(brew --prefix llvm)/bin/clang" >> $GITHUB_ENV
+
+      - name: Configure & build
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DLLVM_DIR=$LLVM_DIR -DESKIU_SELFHOST_CLANG=$CLANG -DESKIU_WERROR=ON
+          cmake --build build --target eskiuc -j"$(sysctl -n hw.ncpu)"
+          cmake --build build --target eskiuc-selfhost -j"$(sysctl -n hw.ncpu)"
+          build/eskiuc --version
+
+      - name: Tests
+        run: CC=$CLANG tests/run.sh
+
+      - name: Self-host parity (smoke)
+        run: |
+          export ESKIUC=$PWD/build/eskiuc ESKIUC_ESK=$PWD/build/eskiuc-esk ESKIU_CLANG=$CLANG
+          tests/selfhost/tc_parity.sh
+          tests/selfhost/cg_parity.sh
+          tests/selfhost/driver_parity.sh
