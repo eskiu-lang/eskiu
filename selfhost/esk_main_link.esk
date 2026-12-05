@@ -184,6 +184,12 @@ int esk_clang_args(EskOpts* o) {
 // What follows the object on the link line: the libraries, given and implied.
 int esk_link_args(EskOpts* o) {
     if (o.want_obj == 0 || o.cross == 1) {
+        // emscripten gives a program 64 KiB of stack and a fixed 16 MiB heap: grow the
+        // heap on demand and give the stack 1 MiB. First, so the program's own -s wins.
+        if (str_contains(o.triple, "emscripten") == 1) {
+            List_push<string>(&o.tail, "-sALLOW_MEMORY_GROWTH=1");
+            List_push<string>(&o.tail, "-sSTACK_SIZE=1048576");
+        }
         int li = 0;
         while (li < List_len<string>(&o.linkx)) {
             List_push<string>(&o.tail, List_get<string>(&o.linkx, li));

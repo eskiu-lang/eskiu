@@ -26,7 +26,15 @@ static int linkProgram(const std::function<bool(const std::string&)>& emitObject
     }
     std::vector<std::string> libs(LinkLibs.begin(), LinkLibs.end());
     std::vector<std::string> paths(LinkPaths.begin(), LinkPaths.end());
-    std::vector<std::string> extra(LinkArgs.begin(), LinkArgs.end());
+    std::vector<std::string> extra;
+    // emscripten gives a program 64 KiB of stack and a fixed 16 MiB heap: grow the heap
+    // on demand and give the stack 1 MiB, as a native thread has at least. First, so a
+    // --link-arg=-s... of the program's own overrides them.
+    if (macros.count("__EMSCRIPTEN__")) {
+        extra.push_back("-sALLOW_MEMORY_GROWTH=1");
+        extra.push_back("-sSTACK_SIZE=1048576");
+    }
+    extra.insert(extra.end(), LinkArgs.begin(), LinkArgs.end());
     // ASan needs its runtime linked; --ubsan traps directly (no runtime).
     if (Asan) extra.push_back("-fsanitize=address");
     // The libraries the program implies go after every object (a --link-arg
