@@ -2489,7 +2489,10 @@ C's `size_t`, `ssize_t` and `long` change width between targets (32 bits on wasm
 and `c_long`: each is an `int64` in Eskiu, and in an `extern`'s parameters and result the
 compiler passes the target's C type, converting an argument to it and widening the result
 back (zero-extending a `size_t`). Declare such parameters with these names; an `int64` in
-their place is only right on 64-bit targets.
+their place is only right on 64-bit targets. The same holds across function values: such an
+extern used as a `fn(...)` value is called with `int64`s like any Eskiu function, and an
+Eskiu function passed for an extern's fn-typed parameter whose type spells these names
+receives and returns the C widths that C passes.
 
 ### 13.2 Extern Variables
 

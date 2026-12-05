@@ -7,6 +7,22 @@ project follows the compatibility rules in [docs/lang/stability.md](docs/lang/st
 
 ---
 
+## [Unreleased]
+
+### Fixed
+
+- On 32-bit targets (wasm32, 32-bit ARM, i686), `size_t`, `ssize_t` and `c_long` across
+  function values: an extern such as `memset` or `strlen` used as a `fn(...)` value took
+  and returned the C width while its callers passed an `int64` (on wasm32, a "function
+  signature mismatch" trap), and an Eskiu function C calls back through an extern's
+  `fn(..., size_t)` parameter received the C width where it expects an `int64`. Both
+  compilers.
+
+### Changed
+
+- CI builds and tests the compiler against the newest LLVM (Homebrew's `llvm`, 23) as well
+  as LLVM 22, which the releases keep using.
+
 ## [0.17.0] - 2026-11-26
 
 ### Added
