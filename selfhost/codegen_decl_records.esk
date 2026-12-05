@@ -344,6 +344,39 @@ string cg_cint_kinds(Codegen* g, *Program prog, string name, int idx) {
     return "";
 }
 
+// A C function pointer type's size_t, ssize_t and c_long (C++ CodeGen::cFnPtrKinds): one
+// kind per parameter then the result ("-" for any other type), or "" when none of them is
+// narrower than int64 on the target.
+string cg_cfnptr_kinds(Codegen* g, string spelling) {
+    if (cg_is_fnty(spelling) == 0) {
+        return "";
+    }
+    List<string> ps;
+    List_init<string>(&ps, 4);
+    cg_paren_list(spelling, &ps);
+    List_push<string>(&ps, cg_fnty_ret(spelling));
+    String k;
+    String_init(&k, 8);
+    int any = 0;
+    int i = 0;
+    while (i < List_len<string>(&ps)) {
+        string c = cg_cint_kind(cg_trim(List_get<string>(&ps, i)));
+        if (c[0] == 0) {
+            String_append(&k, "-");
+        } else {
+            String_append(&k, c);
+            if (cg_streq(cg_cint_ll(g, c), "i64") == 0) {
+                any = 1;
+            }
+        }
+        i = i + 1;
+    }
+    if (any == 0) {
+        return "";
+    }
+    return (string)String_cstr(&k);
+}
+
 // The LLVM type of a C integer kind on the target (C++ CodeGen::cIntType).
 string cg_cint_ll(Codegen* g, string k) {
     if ((cg_streq(k, "l") == 1 && g.wintgt == 1) || g.ptrsz == 4) {

@@ -434,6 +434,8 @@ string cg_ext_attr(Codegen* g, string t);   // fwd: signext/zeroext of a narrow 
 int cg_is_fn(Codegen* g, string name);
 string cg_fn_to_closure(Codegen* g, string fnname);   // fwd: decay a top-level fn to a {thunk,null} closure
 string cg_cabi_callback(Codegen* g, string name);     // fwd: a top-level fn as a raw C callback address
+string cg_cabi_callback_k(Codegen* g, string name, string kinds);   // fwd: the same, with C int widths
+string cg_cfnptr_kinds(Codegen* g, string spelling);   // fwd: a C fn pointer type's int widths
 
 // Coerce a value to a target LLVM type, emitting the conversion if needed; returns the
 // operand to use. Mirrors the casts in EK_CAST — for ABI-correct call arguments (e.g. an

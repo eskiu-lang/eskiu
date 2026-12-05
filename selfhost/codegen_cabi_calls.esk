@@ -338,17 +338,27 @@ int cg_cabi_needs_thunk(Codegen* g, CgFn* f) {
 
 // The raw address C calls for the top-level function `name` (`(*void)f`): `@name`, or
 // its `@__cabi_<name>` thunk (queued) when it has a by-value aggregate.
-string cg_cabi_callback(Codegen* g, string name) {
+// `kinds` (cg_cfnptr_kinds) names the size_t, ssize_t and c_long C passes narrower.
+string cg_cabi_callback_k(Codegen* g, string name, string kinds) {
     CgFn f = cg_find_fn(g, name);
-    if (cg_cabi_needs_thunk(g, &f) == 0) {
+    if (kinds[0] == 0 && cg_cabi_needs_thunk(g, &f) == 0) {
         return cg_cat("@", name);
     }
     string key = cg_cat("cabi:", name);
+    string sym = cg_cat("@__cabi_", name);
+    if (kinds[0] != 0) {
+        key = cg_cat(key, cg_cat("|", kinds));
+        sym = cg_cat(sym, cg_cat(".", kinds));
+    }
     if (cg_seen_inst(g, cg_cat("thunk:", key)) == 0) {
         cg_push_inst(g, cg_cat("thunk:", key));
         List_push<string>(&g.fnthunks, key);
     }
-    return cg_cat("@__cabi_", name);
+    return sym;
+}
+
+string cg_cabi_callback(Codegen* g, string name) {
+    return cg_cabi_callback_k(g, name, "");
 }
 
 // The Eskiu va_list value of the va_list C passed in `c` (C++ CodeGen::cVaListToEskiu):
@@ -370,220 +380,6 @@ string cg_va_from_c(Codegen* g, string c) {
     }
     cg_emit(g, cg_cat("  ", cg_cat(r, cg_cat(" = insertvalue %__va_list zeroinitializer, ptr ", cg_cat(c, ", 0\n")))));
     return r;
-}
-
-// Emit `__cabi_<name>`: the lowered C signature (like an extern's), rebuilding the Eskiu
-// values, calling `name` with first-class aggregates and returning the result the C way
-// (mirrors CodeGen::cabiCallbackThunk).
-void cg_emit_cabi_thunk_as(Codegen* g, string name, string callee, string sym, int internal);
-
-void cg_emit_cabi_thunk(Codegen* g, string name) {
-    cg_emit_cabi_thunk_as(g, name, name, cg_cat("__cabi_", name), 1);
-}
-
-// The same thunk for the function `name`, calling `@callee` and defined as `@sym`
-// (internal, or external for an `export` entry).
-void cg_emit_cabi_thunk_as(Codegen* g, string name, string callee, string sym, int internal) {
-    CgFn f = cg_find_fn(g, name);
-    int np = List_len<string>(&f.ptys);
-    int fint = 6;
-    int fsse = 8;
-    let ra: CgAbi;
-    ra.kind = 0;
-    ra.ty = "";
-    ra.ty2 = "";
-    ra.align = 0;
-    ra.salign = 0;
-    ra.off = 0;
-    if (cg_streq(f.retty, "void") == 0) {
-        ra = cg_abi_classify(g, f.rety, 1, &fint, &fsse);
-    }
-    if (ra.kind == 5 && fint > 0) {
-        fint = fint - 1;
-    }
-    String hdr;
-    String_init(&hdr, 64);
-    if (ra.kind == 5) {
-        String_append(&hdr, cg_cat("ptr sret(", cg_cat(ra.ty, cg_cat(") align ", cg_cat(cg_itoa(ra.align), " %sr")))));
-    }
-    List<CgAbi> ks;
-    List_init<CgAbi>(&ks, np);
-    int i = 0;
-    while (i < np) {
-        string lty = List_get<string>(&f.ptys, i);
-        // A va_list comes from C the way C passes its va_list (cg_va_from_c).
-        string ety = List_get<string>(&f.petys, i);
-        if (cg_streq(lty, "%__va_list") == 1) {
-            lty = "ptr";
-            ety = "*void";
-        }
-        CgAbi k = cg_abi_classify(g, ety, 0, &fint, &fsse);
-        List_push<CgAbi>(&ks, k);
-        string an = cg_cat("%a", cg_itoa(i));
-        if (String_len(&hdr) > 0) {
-            String_append(&hdr, ", ");
-        }
-        if (k.kind == 2) {
-            String_append(&hdr, cg_cat(k.ty, cg_cat(" ", cg_cat(an, cg_cat("l, ", cg_cat(k.ty2, cg_cat(" ", cg_cat(an, "h"))))))));
-        } else if (k.kind == 6) {
-            List<string> els = cg_abi_expand_list(k.ty);
-            int ei = 0;
-            while (ei < List_len<string>(&els)) {
-                if (ei > 0) {
-                    String_append(&hdr, ", ");
-                }
-                String_append(&hdr, cg_cat(List_get<string>(&els, ei), cg_cat(" ", cg_cat(an, cg_cat("_", cg_itoa(ei))))));
-                ei = ei + 1;
-            }
-        } else {
-            String_append(&hdr, cg_cat(cg_abi_param_decl(k, lty), cg_cat(" ", an)));
-        }
-        i = i + 1;
-    }
-    string lowret = f.retty;
-    if (ra.kind == 5) {
-        lowret = "void";
-    } else if (ra.kind == 1) {
-        lowret = ra.ty;
-    }
-    String_init(&g.entry_buf, 128);
-    String saved = g.out;
-    String_init(&g.out, 256);
-    String args;
-    String_init(&args, 64);
-    i = 0;
-    while (i < np) {
-        CgAbi k = List_get<CgAbi>(&ks, i);
-        string an = cg_cat("%a", cg_itoa(i));
-        string lty = List_get<string>(&f.ptys, i);
-        string op = an;
-        if (cg_streq(lty, "%__va_list") == 1) {
-            op = cg_va_from_c(g, an);
-        }
-        else if (k.kind == 1) {
-            op = cg_abi_from_coerced(g, an, k, lty);
-        }
-        else if (k.kind == 2) {
-            string pty = cg_cat("{ ", cg_cat(k.ty, cg_cat(", ", cg_cat(k.ty2, " }"))));
-            string p0 = cg_tmp(g);
-            cg_emit(g, "  ");
-            cg_emit(g, p0);
-            cg_emit(g, " = insertvalue ");
-            cg_emit(g, pty);
-            cg_emit(g, " undef, ");
-            cg_emit(g, k.ty);
-            cg_emit(g, " ");
-            cg_emit(g, an);
-            cg_emit(g, "l, 0\n");
-            string p1 = cg_tmp(g);
-            cg_emit(g, "  ");
-            cg_emit(g, p1);
-            cg_emit(g, " = insertvalue ");
-            cg_emit(g, pty);
-            cg_emit(g, " ");
-            cg_emit(g, p0);
-            cg_emit(g, ", ");
-            cg_emit(g, k.ty2);
-            cg_emit(g, " ");
-            cg_emit(g, an);
-            cg_emit(g, "h, 1\n");
-            op = cg_abi_reinterp(g, p1, pty, lty);
-        } else if (k.kind == 6) {
-            string pty = cg_cat("{ ", cg_cat(k.ty, " }"));
-            List<string> els = cg_abi_expand_list(k.ty);
-            string acc = "undef";
-            int ei = 0;
-            while (ei < List_len<string>(&els)) {
-                string nx = cg_tmp(g);
-                cg_emit(g, "  ");
-                cg_emit(g, nx);
-                cg_emit(g, " = insertvalue ");
-                cg_emit(g, pty);
-                cg_emit(g, " ");
-                cg_emit(g, acc);
-                cg_emit(g, ", ");
-                cg_emit(g, List_get<string>(&els, ei));
-                cg_emit(g, " ");
-                cg_emit(g, an);
-                cg_emit(g, "_");
-                cg_emit(g, cg_itoa(ei));
-                cg_emit(g, ", ");
-                cg_emit(g, cg_itoa(ei));
-                cg_emit(g, "\n");
-                acc = nx;
-                ei = ei + 1;
-            }
-            op = cg_abi_reinterp(g, acc, pty, lty);
-        } else if (k.kind == 3 || k.kind == 4) {
-            op = cg_tmp(g);
-            cg_emit(g, "  ");
-            cg_emit(g, op);
-            cg_emit(g, " = load ");
-            cg_emit(g, lty);
-            cg_emit(g, ", ptr ");
-            cg_emit(g, an);
-            cg_emit(g, "\n");
-        }
-        if (i > 0) {
-            String_append(&args, ", ");
-        }
-        String_append(&args, cg_arg_text(g, lty, op));
-        i = i + 1;
-    }
-    string argstr = (string)String_cstr(&args);
-    if (cg_streq(f.retty, "void") == 1) {
-        cg_emit(g, "  call void @");
-        cg_emit(g, callee);
-        cg_emit(g, "(");
-        cg_emit(g, argstr);
-        cg_emit(g, ")\n");
-        cg_emit(g, "  ret void\n");
-    } else {
-        string r = cg_tmp(g);
-        cg_emit(g, "  ");
-        cg_emit(g, r);
-        cg_emit(g, " = call ");
-        cg_emit(g, f.retty);
-        cg_emit(g, " @");
-        cg_emit(g, callee);
-        cg_emit(g, "(");
-        cg_emit(g, argstr);
-        cg_emit(g, ")\n");
-        if (ra.kind == 5) {
-            cg_emit(g, "  store ");
-            cg_emit(g, f.retty);
-            cg_emit(g, " ");
-            cg_emit(g, r);
-            cg_emit(g, ", ptr %sr\n");
-            cg_emit(g, "  ret void\n");
-        } else {
-            string rv = r;
-            if (ra.kind == 1) {
-                rv = cg_abi_to_coerced(g, r, f.retty, ra);
-            }
-            cg_emit(g, "  ret ");
-            cg_emit(g, lowret);
-            cg_emit(g, " ");
-            cg_emit(g, rv);
-            cg_emit(g, "\n");
-        }
-    }
-    string bodytext = (string)String_cstr(&g.out);
-    g.out = saved;
-    cg_emit(g, internal == 1 ? "define internal" : "define");
-    if (ra.kind == 0) {
-        cg_emit(g, cg_ext_attr(g, f.rety));
-    }
-    cg_emit(g, " ");
-    cg_emit(g, lowret);
-    cg_emit(g, " @");
-    cg_emit(g, sym);
-    cg_emit(g, "(");
-    cg_emit(g, (string)String_cstr(&hdr));
-    cg_emit(g, ") {\nentry:\n");
-    cg_emit(g, (string)String_cstr(&g.entry_buf));
-    cg_emit(g, bodytext);
-    cg_emit(g, "}\n\n");
 }
 
 // An IR identifier character (after the `@` of a global's name).

@@ -558,6 +558,7 @@ string cg_abi_eb_type(Codegen* g, List<CgLeaf>* lv, int size, int eb, int sse, L
 // The rest of codegen_cabi.esk, in these parts (imported in order):
 import "codegen_cabi_class.esk";
 import "codegen_cabi_calls.esk";
+import "codegen_cabi_thunks.esk";
 import "codegen_cabi_exports.esk";
 import "codegen_cabi_align.esk";
 import "codegen_program.esk";

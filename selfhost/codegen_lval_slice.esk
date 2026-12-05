@@ -442,7 +442,7 @@ CgVal cg_call_arg(Codegen* g, CgFn* f, int i, *ExprNode ax) {
         && ax.kind == EK_IDENT && cg_find_local(g, ax.sval).slot[0] == 0
         && cg_find_global(g, ax.sval).slot[0] == 0 && cg_is_fn(g, ax.sval) == 1) {
         let v: CgVal;
-        v.op = cg_cabi_callback(g, ax.sval);
+        v.op = cg_cabi_callback_k(g, ax.sval, cg_cfnptr_kinds(g, cg_pety(f, i)));
         v.ty = "ptr";
         v.ety = "";
         return v;
