@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
-# The run tests on WebAssembly: each tests/NAME.esk with a NAME.expected (and no C
-# companion) is compiled for wasm32-unknown-emscripten, linked by emcc and run under
+# The run tests on WebAssembly: each tests/NAME.esk with a NAME.expected (and its C
+# companion NAME.c, built by emcc) is compiled for wasm32-unknown-emscripten, linked by emcc and run under
 # node; its output and exit code must match the native ones. A test the compiler
 # rejects for the target (exceptions, or a module with no WebAssembly port) is
 # skipped, and so is one listed in tests/wasm/skip.txt with its reason.
@@ -27,11 +27,20 @@ if [[ ${#names[@]} -eq 0 ]]; then
 fi
 for name in "${names[@]}"; do
     esk="$here/$name.esk"
-    [[ -f "$here/$name.expected" && ! -f "$here/$name.c" ]] || continue
+    [[ -f "$here/$name.expected" ]] || continue
     if [[ -f "$skip_list" ]] && grep -q "^$name\b" "$skip_list"; then
         skipped=$((skipped+1)); continue
     fi
+    companion=()
+    if [[ -f "$here/$name.c" ]]; then
+        if ! emcc -c "$here/$name.c" -o "$work/$name.c.o" >"$work/cerr" 2>&1; then
+            echo "  FAIL  $name: C companion: $(grep -m1 -i error "$work/cerr")"
+            fail=$((fail+1)); failed+=("$name"); continue
+        fi
+        companion=(--link-arg "$work/$name.c.o")
+    fi
     if ! "$ESKIUC" "$esk" --target wasm32-unknown-emscripten -o "$work/$name.js" \
+            ${companion[@]+"${companion[@]}"} \
             --link-arg=-sEXIT_RUNTIME=1 --link-arg=-sALLOW_MEMORY_GROWTH=1 \
             --link-arg=-sSTACK_SIZE=8MB >"$work/cerr" 2>&1; then
         if grep -q "not supported on WebAssembly" "$work/cerr"; then

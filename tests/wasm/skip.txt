@@ -61,6 +61,11 @@ http2_timeouts        sockets
 net_echo              sockets
 net_no_sigpipe        sockets
 net_write_async       sockets
+fetch_dns             sockets
+http_head_limit_split sockets
+http2_tls_engine      sockets
+http2_tls_timeouts    sockets
+tls_trickle_deadline  sockets
 # Threads (emscripten builds them only with -pthread):
 atomic_relaxed        threads
 atomic_wide           threads
@@ -69,6 +74,8 @@ thread_handle_ptr     threads
 thread_handles        threads
 thread_owned_env      threads
 threading             threads
+closure_capture_builtins  threads
+regex_threads         threads
 # Inline assembly for a native architecture:
 asm_async_locals      AArch64/x86 assembly
 inline_asm_ext        AArch64/x86 assembly
