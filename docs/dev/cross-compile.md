@@ -177,7 +177,10 @@ on a 32-bit target (on WebAssembly the call traps on the signature mismatch).
 `--target wasm32-unknown-emscripten` builds for [emscripten](https://emscripten.org), the
 toolchain most web projects use. With no `$CC`, `eskiuc` links through `emcc`, so the
 output's extension chooses what emcc writes (`.js` with its `.wasm`, `.html`, or `.wasm`),
-and `--link-arg` passes emcc's settings:
+and `--link-arg` passes emcc's settings. A program gets a heap that grows on demand and a
+1 MiB stack (`-sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=1048576`, where emscripten's own
+defaults are a fixed 16 MiB and 64 KiB); a `--link-arg=-s...` of its own overrides them.
+`atexit` handlers and output not yet flushed at exit need `-sEXIT_RUNTIME=1`:
 
 ```bash
 eskiuc app.esk --target wasm32-unknown-emscripten -o app.js --link-arg=-sEXIT_RUNTIME=1
@@ -200,7 +203,7 @@ through its JavaScript-based runtime: the backend lowers each `invoke` and `land
 calls into it (clang's `-fexceptions` under emcc), and a program that throws or catches is
 linked with `-sDISABLE_EXCEPTION_CATCHING=0`. On the other wasm32 triples `try` and `throw`
 are a located error. Threads need emscripten's `-pthread` build. `tests/wasm/check.sh` runs the test corpus this way (emcc and node on
-`PATH`), skipping the tests listed in `tests/wasm/skip.txt` with the reason for each.
+`PATH`, a test's C companion built by emcc), skipping the tests listed in `tests/wasm/skip.txt` with the reason for each.
 
 ## Android
 

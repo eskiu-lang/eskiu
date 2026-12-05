@@ -18,7 +18,16 @@ project follows the compatibility rules in [docs/lang/stability.md](docs/lang/st
   `fn(..., size_t)` parameter received the C width where it expects an `int64`. Both
   compilers.
 
+- On emscripten, `<dns>`'s `addrinfo` and `<net>`'s `timeval` and receive and send
+  timeout options had the macOS layout and numbers: `dns_resolve` read the wrong fields
+  and `net_set_recv_timeout` and `net_set_send_timeout` set a different option.
+
 ### Changed
+
+- A program built for `wasm32-unknown-emscripten` gets a heap that grows on demand and a
+  1 MiB stack, where emscripten's defaults (a fixed 16 MiB heap, 64 KiB of stack) failed
+  programs that run natively. A `--link-arg=-s...` of the program's own still wins. Both
+  compilers.
 
 - CI builds and tests the compiler against the newest LLVM (Homebrew's `llvm`, 23) as well
   as LLVM 22, which the releases keep using.
