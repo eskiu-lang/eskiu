@@ -5,6 +5,7 @@
 #include <functional>
 #include <set>
 #include "codegen_cabi_util.h"
+#include "../sema/type.h"
 
 bool CodeGen::buildCAbiSig(llvm::FunctionType* logical, CAbiSig& sig) const {
     CAbiTarget tgt = cabiTarget();
@@ -175,11 +176,27 @@ void CodeGen::hideNonExports(const llvm::Triple& triple) {
     for (llvm::GlobalVariable& gv : module->globals()) apply(gv);
 }
 
+std::string CodeGen::cFnPtrKinds(const std::string& spelling) {
+    ty::Type t = ty::Type::parse(spelling);
+    if (!t.isFn()) return "";
+    std::string k;
+    bool any = false;
+    auto add = [&](const std::string& s) {
+        char c = cIntKind(s);
+        if (c && !cIntType(c)->isIntegerTy(64)) any = true;
+        k.push_back(c ? c : '-');
+    };
+    for (const ty::Type& p : t.params) add(p.str());
+    add(t.ret ? t.ret->str() : "void");
+    return any ? k : "";
+}
+
 // C calls an Eskiu function through a raw pointer (`(*void)f`): the thunk takes the
 // lowered C signature, rebuilds the Eskiu-level values and calls `target` with the
 // Eskiu convention (first-class aggregates, hidden result pointer for a large struct),
-// then hands the result back the C way.
-llvm::Function* CodeGen::cabiCallbackThunk(llvm::Function* target) {
+// then hands the result back the C way. `cints` (cFnPtrKinds) names the parameters and
+// result C passes at its own size_t, ssize_t or c_long width.
+llvm::Function* CodeGen::cabiCallbackThunk(llvm::Function* target, const std::string& cints) {
     std::string name = target->getName().str();
     if (externAbi.count(name) || target->isVarArg()) return target;
     auto sretIt = funcSretTypes.find(name);
@@ -197,15 +214,24 @@ llvm::Function* CodeGen::cabiCallbackThunk(llvm::Function* target) {
             anyVa = true;
         }
     }
-    llvm::FunctionType* cfty = llvm::FunctionType::get(lret, cps, false);
+    // A size_t, ssize_t or c_long C passes narrower than the int64 the function takes.
+    auto kindAt = [&](size_t i) { return i < cints.size() && cints[i] != '-' ? cints[i] : 0; };
+    bool anyInt = false;
+    for (size_t i = 0; i < cps.size(); ++i)
+        if (char k = kindAt(i))
+            if (cps[i]->isIntegerTy(64)) { cps[i] = cIntType(k); anyInt = anyInt || cps[i] != lps[i]; }
+    llvm::Type* cret = lret;
+    char rk = cints.empty() ? 0 : kindAt(cints.size() - 1);
+    if (rk && lret->isIntegerTy(64)) { cret = cIntType(rk); anyInt = anyInt || cret != lret; }
+    llvm::FunctionType* cfty = llvm::FunctionType::get(cret, cps, false);
     CAbiSig sig;
     if (!buildCAbiSig(cfty, sig)) {
-        if (!anyVa || cabiTarget() == CAbiTarget::None) return target;
+        if (!(anyVa || anyInt) || cabiTarget() == CAbiTarget::None) return target;
         sig.logical = cfty;
         sig.lowered = cfty;
         sig.params.assign(cps.size(), CAbiArg{});
     }
-    std::string tname = "__cabi_" + name;
+    std::string tname = "__cabi_" + name + (anyInt ? "." + cints : "");
     if (llvm::Function* have = module->getFunction(tname)) return have;
     llvm::Function* thunk = llvm::Function::Create(sig.lowered, llvm::Function::InternalLinkage,
                                                    tname, module.get());
@@ -226,7 +252,11 @@ llvm::Function* CodeGen::cabiCallbackThunk(llvm::Function* target) {
         const CAbiArg& a = sig.params[i];
         switch (a.kind) {
         case CAbiArg::Direct:
-            args.push_back(cps[i] != lps[i] ? cVaListToEskiu(&*ai++, lps[i]) : &*ai++);
+            if (cps[i] != lps[i] && cps[i]->isIntegerTy())
+                args.push_back(kindAt(i) == 'z' ? builder->CreateZExt(&*ai++, lps[i])
+                                                : builder->CreateSExt(&*ai++, lps[i]));
+            else
+                args.push_back(cps[i] != lps[i] ? cVaListToEskiu(&*ai++, lps[i]) : &*ai++);
             break;
         case CAbiArg::Coerce: args.push_back(cabiFromCoerced(&*ai++, a, lps[i])); break;
         case CAbiArg::Expand: {
@@ -255,6 +285,7 @@ llvm::Function* CodeGen::cabiCallbackThunk(llvm::Function* target) {
     } else if (lret->isVoidTy()) {
         builder->CreateRetVoid();
     } else {
+        if (cret != lret) r = builder->CreateTrunc(r, cret);
         builder->CreateRet(sig.ret.kind == CAbiArg::Coerce ? cabiToCoerced(r, sig.ret) : r);
     }
     return thunk;
@@ -381,10 +412,10 @@ llvm::Value* CodeGen::emitVaArg(llvm::Value* ap, llvm::Type* ty) {
 // An argument for a C function pointer parameter (an extern's fn-typed parameter): the
 // C address of the named top-level function (through its C-ABI thunk when needed), or
 // null. The type checker rejects anything else (a closure value has an environment).
-llvm::Value* CodeGen::evalCFnPointer(const ExprPtr& arg) {
+llvm::Value* CodeGen::evalCFnPointer(const ExprPtr& arg, const std::string& cints) {
     if (auto* id = nodeCast<IdentExpr>(arg.get()))
         if (!lookupSymbol(id->name))
-            if (llvm::Function* fn = module->getFunction(id->name)) return cabiCallbackThunk(fn);
+            if (llvm::Function* fn = module->getFunction(id->name)) return cabiCallbackThunk(fn, cints);
     llvm::Value* v = evaluateExpr(arg);
     if (!v->getType()->isPointerTy())
         throw std::runtime_error("a C function pointer argument must name a top-level function");

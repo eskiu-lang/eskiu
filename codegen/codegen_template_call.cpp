@@ -103,11 +103,20 @@ llvm::Value* CodeGen::makeFunctionPointer(llvm::Function* target) {
         bool viaSret = abiIt == externAbi.end() && sretIt != funcSretTypes.end();
         llvm::FunctionType* tfty = abiIt != externAbi.end() ? abiIt->second.logical
                                                             : target->getFunctionType();
+        // A size_t, ssize_t or c_long the extern declares at the C width is int64 in the
+        // thunk, as every Eskiu caller passes it: narrowed for the call, the result widened.
+        auto ck = externCInts.find(target->getName().str());
+        auto cKind = [&](size_t i) -> char {
+            return ck != externCInts.end() && i < ck->second.size() ? ck->second[i] : 0;
+        };
+        llvm::Type* i64 = llvm::Type::getInt64Ty(*context);
         std::vector<llvm::Type*> wparams;
         wparams.push_back(ptrTy);  // env (unused)
         auto tparams = tfty->params();
-        for (size_t i = viaSret ? 1 : 0; i < tparams.size(); ++i) wparams.push_back(tparams[i]);
+        for (size_t i = viaSret ? 1 : 0; i < tparams.size(); ++i)
+            wparams.push_back(cKind(i) && tparams[i]->isIntegerTy() ? i64 : tparams[i]);
         llvm::Type* wret = viaSret ? sretIt->second : tfty->getReturnType();
+        if (externRetExt.count(target->getName().str())) wret = i64;
         llvm::FunctionType* wfty = llvm::FunctionType::get(wret, wparams, tfty->isVarArg());
         wrapper = llvm::Function::Create(wfty, llvm::Function::InternalLinkage,
                                          wname, module.get());
@@ -122,10 +131,16 @@ llvm::Value* CodeGen::makeFunctionPointer(llvm::Function* target) {
             callArgs.push_back(sretSlot);
         }
         auto ai = wrapper->arg_begin(); ++ai;  // skip env
-        for (; ai != wrapper->arg_end(); ++ai) callArgs.push_back(&*ai);
+        for (size_t i = 0; ai != wrapper->arg_end(); ++ai, ++i) {
+            llvm::Value* a = &*ai;
+            llvm::Type* want = tparams[viaSret ? i + 1 : i];
+            if (a->getType() != want && want->isIntegerTy()) a = builder->CreateTrunc(a, want);
+            callArgs.push_back(a);
+        }
         llvm::Value* r = abiIt != externAbi.end()
             ? emitCAbiCall(target, abiIt->second, callArgs, /*allowInvoke=*/false)
             : builder->CreateCall(target, callArgs);
+        if (r && !tfty->getReturnType()->isVoidTy()) r = widenCResult(target->getName().str(), r);
         if (viaSret) builder->CreateRet(builder->CreateLoad(sretIt->second, sretSlot));
         else if (tfty->getReturnType()->isVoidTy()) builder->CreateRetVoid();
         else builder->CreateRet(r);

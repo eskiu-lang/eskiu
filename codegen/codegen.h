@@ -523,7 +523,11 @@ private:
     // The address C should call for the Eskiu function `target` (a raw callback): the
     // function itself, or a `__cabi_<name>` thunk with the lowered C signature when it
     // takes or returns an aggregate by value.
-    llvm::Function* cabiCallbackThunk(llvm::Function* target);
+    llvm::Function* cabiCallbackThunk(llvm::Function* target, const std::string& cints = "");
+    // A C function pointer type's size_t, ssize_t and c_long: one cIntKind per parameter
+    // then the result ('-' for any other type), or "" when it has none.
+    std::string cFnPtrKinds(const std::string& spelling);
+    std::map<std::string, std::map<size_t, std::string>> externCbKinds;
     // `export` functions, in declaration order; emitExportEntries gives each its C entry.
     std::vector<std::string> exportedFns;
     void emitExportEntries();
@@ -560,7 +564,7 @@ private:
     llvm::Value* emitVaArg(llvm::Value* ap, llvm::Type* ty);
     std::set<std::string> definedFunctionNames;
     // The C function pointer passed for `arg` (a named top-level function or null).
-    llvm::Value* evalCFnPointer(const ExprPtr& arg);
+    llvm::Value* evalCFnPointer(const ExprPtr& arg, const std::string& cints = "");
 
     // sret (structure return) support for large struct returns
     // Maps function name → actual return struct type (the LLVM function itself returns void)

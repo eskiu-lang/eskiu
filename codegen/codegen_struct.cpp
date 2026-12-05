@@ -419,6 +419,10 @@ void CodeGen::visit(ExternDecl* node) {
         bool isVa = pt.kind == ty::Type::Kind::VaList;
         fnPtr.push_back(isFn);
         vaList.push_back(isVa);
+        if (isFn) {
+            std::string k = cFnPtrKinds(param.first);
+            if (!k.empty()) externCbKinds[node->name][fnPtr.size() - 1] = k;
+        }
         paramTypes.push_back(isFn || isVa ? llvm::PointerType::get(*context, 0) : getTypeFromString(param.first));
     }
     if (std::find(fnPtr.begin(), fnPtr.end(), true) != fnPtr.end()) externFnPtrParams[node->name] = fnPtr;
