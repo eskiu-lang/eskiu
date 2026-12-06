@@ -353,3 +353,33 @@ jobs:
           tests/selfhost/tc_parity.sh
           tests/selfhost/cg_parity.sh
           tests/selfhost/driver_parity.sh
+
+  # The run tests on wasm32 (tests/wasm/check.sh): compiled for emscripten, run under node,
+  # output compared with the native expectations. Also the 32-bit target CI covers.
+  wasm:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Install LLVM 22 + emsdk
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake build-essential
+          wget https://apt.llvm.org/llvm.sh
+          chmod +x llvm.sh
+          sudo ./llvm.sh 22
+          sudo apt-get install -y llvm-22-dev clang-22
+          git clone --depth 1 https://github.com/emscripten-core/emsdk.git $HOME/emsdk
+          $HOME/emsdk/emsdk install 5.0.2
+          $HOME/emsdk/emsdk activate 5.0.2
+
+      - name: Configure & build
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+            -DLLVM_DIR=/usr/lib/llvm-22/lib/cmake/llvm -DCMAKE_CXX_COMPILER=clang++-22
+          cmake --build build --target eskiuc -j"$(nproc)"
+
+      - name: Run tests on wasm
+        run: |
+          source $HOME/emsdk/emsdk_env.sh
+          tests/wasm/check.sh
