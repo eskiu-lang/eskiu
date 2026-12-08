@@ -1,9 +1,12 @@
 <p align="center">
-  <img src="assets/logo.png" alt="Eskiu, a kitten with a ball of yarn" width="140">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+    <img src="assets/logo-light.svg" alt="Eskiu logo" width="72">
+  </picture>
 </p>
 
 <h2 align="center">eskiu</h2>
-<p align="center">A self-hosting systems language with the power of C and the immediacy of a scripting language.</p>
+<p align="center">A systems programming language: native code through LLVM, explicit memory and the C ABI, from firmware to native apps.</p>
 <p align="center"><sub>Part of the <a href="https://reactvision.xyz">ReactVision</a> family</sub></p>
 <p align="center">
   <a href="https://eskiu-lang.org">eskiu-lang.org</a> &nbsp;&middot;&nbsp;
