@@ -220,7 +220,8 @@ PAGE_SHELL = """<!doctype html>
   <link rel="alternate" hreflang="en" href="https://eskiu-lang.org/{page}" />
   <link rel="alternate" hreflang="es" href="https://eskiu-lang.org/es/{page}" />
   <link rel="alternate" hreflang="x-default" href="https://eskiu-lang.org/{page}" />
-  <link rel="icon" type="image/png" href="{a}logo.png" />
+  <link rel="icon" type="image/svg+xml" href="{a}favicon.svg" />
+  <link rel="apple-touch-icon" href="{a}icon.png" />
   <meta name="theme-color" content="#fbf8f3" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -230,7 +231,7 @@ PAGE_SHELL = """<!doctype html>
 <body>
   <header class="top">
     <div class="bar top-in">
-      <a class="brand" href="index.html"><img src="{a}logo.png" alt="" />eskiu<span class="v">{version}</span></a>
+      <a class="brand" href="index.html"><img src="{a}logo.svg" alt="" />eskiu<span class="v">{version}</span></a>
       <nav class="nav" aria-label="{navlabel}">{nav}</nav>
       <div class="top-right">
         <span class="lang">{switch}</span>

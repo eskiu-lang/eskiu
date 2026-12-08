@@ -16,7 +16,8 @@
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
-  <link rel="icon" type="image/png" href="../../assets/logo.png" />
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg" />
+  <link rel="apple-touch-icon" href="../../assets/icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet" />
@@ -211,13 +212,15 @@ figure img { border-radius: 14px; }
 .pull { border: 1px solid var(--rule); background: var(--surface); border-radius: 14px; }
 @media (prefers-color-scheme: dark) { img[src$="reactvision.png"], .user img { filter: invert(1); mix-blend-mode: normal; } }
 .side .grp, .side-m .grp, .toc .grp, .dr-h { font-family: var(--sans); font-weight: 600; font-size: 12px; letter-spacing: 0.12em; color: var(--muted); }
-.content th { font-family: var(--sans); font-weight: 600; letter-spacing: 0.08em; }</style>
+.content th { font-family: var(--sans); font-weight: 600; letter-spacing: 0.08em; }
+.content pre { background: #0f0e15; border-color: #23202f; color: #e7e4f5; }
+.content pre code { color: inherit; }</style>
 <link rel="stylesheet" href="../layout.css?v=c8d525ba23" />
 </head>
 <body><a class="skip-link" href="#main-content">Skip to content</a>
   <header class="top">
     <div class="bar top-in">
-      <a class="brand" href="../index.html"><img src="../../assets/logo.png" alt="" />eskiu<span class="v">v0.17.0</span></a>
+      <a class="brand" href="../index.html"><img src="../../assets/logo.svg" alt="" />eskiu<span class="v">v0.17.0</span></a>
       <nav class="nav" aria-label="Main"><div class="nav-g"><button type="button" class="nav-t" aria-expanded="false" aria-controls="nav-language">Language<svg viewBox="0 0 10 10" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button><div class="nav-m" id="nav-language"><a href="../language.html#language"><b>The language</b><span>Memory, types, errors and C interop</span></a><a href="../language.html#compare"><b>How it compares</b><span>The choices behind Eskiu</span></a><a href="../language.html#status"><b>Stability and maturity</b><span>What to expect before 1.0</span></a></div></div><div class="nav-g"><button type="button" class="nav-t" aria-expanded="false" aria-controls="nav-learn">Learn<svg viewBox="0 0 10 10" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button><div class="nav-m" id="nav-learn"><a href="../quickstart.html"><b>Get started</b><span>Install it and run a first program</span></a><a href="../the-book-of-eskiu.html"><b>The Book of Eskiu</b><span>The language, chapter by chapter</span></a><a href="../agents.html"><b>For agents</b><span>Install, drive and test Eskiu from an agent</span></a></div></div><div class="nav-g cur"><button type="button" class="nav-t" aria-expanded="false" aria-controls="nav-docs">Documentation<svg viewBox="0 0 10 10" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button><div class="nav-m" id="nav-docs"><a href="../docs/index.html" aria-current="page"><b>Reference</b><span>The language, standard library and compiler</span></a><a href="../platforms.html"><b>Platforms</b><span>Targets, toolchains and requirements</span></a><a href="../docs/patterns.html"><b>Patterns and pitfalls</b><span>Captures, lifetimes, copies, cleanup, the C boundary</span></a><a href="../docs/stability.html"><b>Stability policy</b><span>Compatibility between releases</span></a><a href="../changelog.html"><b>Release notes</b><span>What changed in each version</span></a></div></div><div class="nav-g"><button type="button" class="nav-t" aria-expanded="false" aria-controls="nav-ecosystem">Ecosystem<svg viewBox="0 0 10 10" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button><div class="nav-m" id="nav-ecosystem"><a href="../ui.html"><b>Eskiu UI</b><span>Native apps for phones, desktops and the web</span></a><a href="../gpu.html"><b>GPU</b><span>Compute, 3D models and machine learning on WebGPU</span></a><a href="../packages.html"><b>Packages</b><span>Libraries that extend the language</span></a><a href="../showcase.html"><b>Built with Eskiu</b><span>Projects and case studies</span></a></div></div><a class="nav-t" href="https://github.com/eskiu-lang/eskiu">GitHub</a></nav>
       <div class="top-right">
         <a class="btn-install" href="../index.html#install">Install 0.17.0</a>

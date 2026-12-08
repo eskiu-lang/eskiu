@@ -193,6 +193,8 @@ figure img { border-radius: 14px; }
 @media (prefers-color-scheme: dark) { img[src$="reactvision.png"], .user img { filter: invert(1); mix-blend-mode: normal; } }
 .side .grp, .side-m .grp, .toc .grp, .dr-h { font-family: var(--sans); font-weight: 600; font-size: 12px; letter-spacing: 0.12em; color: var(--muted); }
 .content th { font-family: var(--sans); font-weight: 600; letter-spacing: 0.08em; }
+.content pre { background: #0f0e15; border-color: #23202f; color: #e7e4f5; }
+.content pre code { color: inherit; }
 """.strip()
 
 SHELL = """<!doctype html>
@@ -213,7 +215,8 @@ SHELL = """<!doctype html>
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
-  <link rel="icon" type="image/png" href="{a}logo.png" />
+  <link rel="icon" type="image/svg+xml" href="{a}favicon.svg" />
+  <link rel="apple-touch-icon" href="{a}icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet" />
@@ -222,7 +225,7 @@ SHELL = """<!doctype html>
 <body>
   <header class="top">
     <div class="bar top-in">
-      <a class="brand" href="{p}index.html"><img src="{a}logo.png" alt="" />eskiu<span class="v">{version}</span></a>
+      <a class="brand" href="{p}index.html"><img src="{a}logo.svg" alt="" />eskiu<span class="v">{version}</span></a>
       <nav class="nav" aria-label="Main">{topnav}</nav>
       <div class="top-right">
         <a class="btn-install" href="{p}index.html#install">Install {vnum}</a>

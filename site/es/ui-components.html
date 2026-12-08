@@ -18,12 +18,14 @@
   <link rel="alternate" hreflang="en" href="https://eskiu-lang.org/ui-components.html" />
   <link rel="alternate" hreflang="es" href="https://eskiu-lang.org/es/ui-components.html" />
   <link rel="alternate" hreflang="x-default" href="https://eskiu-lang.org/ui-components.html" />
-  <link rel="icon" type="image/png" href="../../assets/logo.png" />
-  <meta name="theme-color" content="#fbf8f3" />
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg" />
+  <link rel="apple-touch-icon" href="../../assets/icon.png" />
+  <meta name="theme-color" content="#0c0b12" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="../page.css?v=02bd79b37f" />
+  <link rel="stylesheet" href="../page.css?v=580d65d043" />
+    <link rel="stylesheet" href="../product.css?v=5700b0f015" />
   <style>
     .uc-hero { padding-block: 64px 8px; }
     .uc-hero h1 { margin: 0 0 18px; font-family: var(--serif); font-weight: 800; font-size: clamp(40px, 6vw, 64px);
@@ -45,7 +47,7 @@
 <body><a class="skip-link" href="#main-content">Ir al contenido</a>
   <header class="top">
     <div class="bar top-in">
-      <a class="brand" href="index.html"><img src="../../assets/logo.png" alt="" />eskiu<span class="v">v0.17.0</span></a>
+      <a class="brand" href="index.html"><img src="../../assets/logo.svg" alt="" />eskiu<span class="v">v0.17.0</span></a>
       <nav class="nav" aria-label="Main"><div class="nav-g"><button type="button" class="nav-t" aria-expanded="false" aria-controls="nav-language">Lenguaje<svg viewBox="0 0 10 10" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button><div class="nav-m" id="nav-language"><a href="language.html#language"><b>El lenguaje</b><span>Memoria, tipos, errores e interoperabilidad con C</span></a><a href="language.html#compare"><b>Cómo se compara</b><span>Las decisiones de Eskiu</span></a><a href="language.html#status"><b>Estabilidad y madurez</b><span>Qué esperar antes de 1.0</span></a></div></div><div class="nav-g"><button type="button" class="nav-t" aria-expanded="false" aria-controls="nav-learn">Aprende<svg viewBox="0 0 10 10" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button><div class="nav-m" id="nav-learn"><a href="quickstart.html"><b>Empieza</b><span>Instálalo y corre un primer programa</span></a><a href="../the-book-of-eskiu.html"><b>El libro de Eskiu</b><span>El lenguaje, capítulo por capítulo</span></a><a href="agents.html"><b>Para agentes</b><span>Instala, maneja y prueba Eskiu desde un agente</span></a></div></div><div class="nav-g"><button type="button" class="nav-t" aria-expanded="false" aria-controls="nav-docs">Documentación<svg viewBox="0 0 10 10" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button><div class="nav-m" id="nav-docs"><a href="../docs/index.html"><b>Referencia</b><span>El lenguaje, la biblioteca estándar y el compilador</span></a><a href="platforms.html"><b>Plataformas</b><span>Destinos de compilación, herramientas y requisitos</span></a><a href="../docs/patterns.html"><b>Patrones y errores comunes</b><span>Capturas, duración, copias, limpieza, la frontera con C</span></a><a href="../docs/stability.html"><b>Política de estabilidad</b><span>Compatibilidad entre versiones</span></a><a href="../changelog.html"><b>Notas de versión</b><span>Qué cambió en cada versión</span></a></div></div><div class="nav-g cur"><button type="button" class="nav-t" aria-expanded="false" aria-controls="nav-ecosystem">Ecosistema<svg viewBox="0 0 10 10" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button><div class="nav-m" id="nav-ecosystem"><a href="ui.html"><b>Eskiu UI</b><span>Apps nativas para teléfonos, escritorio y la web</span></a><a href="gpu.html"><b>GPU</b><span>Cómputo, modelos 3D y aprendizaje automático sobre WebGPU</span></a><a href="packages.html"><b>Paquetes</b><span>Bibliotecas que amplían el lenguaje</span></a><a href="showcase.html"><b>Hecho con Eskiu</b><span>Proyectos y casos de uso</span></a></div></div><a class="nav-t" href="https://github.com/eskiu-lang/eskiu">GitHub</a></nav>
       <div class="top-right">
         <span class="lang"><a href="../ui-components.html" onclick="try{localStorage.setItem('eskiu-lang','en')}catch(e){}">EN</a> / <span aria-current="page">ES</span></span>
@@ -55,14 +57,16 @@
     </div>
     <nav class="drawer" id="drawer" aria-label="Main"><div class="dr-g"><span class="dr-h">Lenguaje</span><a href="language.html#language">El lenguaje</a><a href="language.html#compare">Cómo se compara</a><a href="language.html#status">Estabilidad y madurez</a></div><div class="dr-g"><span class="dr-h">Aprende</span><a href="quickstart.html">Empieza</a><a href="../the-book-of-eskiu.html">El libro de Eskiu</a><a href="agents.html">Para agentes</a></div><div class="dr-g"><span class="dr-h">Documentación</span><a href="../docs/index.html">Referencia</a><a href="platforms.html">Plataformas</a><a href="../docs/patterns.html">Patrones y errores comunes</a><a href="../docs/stability.html">Política de estabilidad</a><a href="../changelog.html">Notas de versión</a></div><div class="dr-g"><span class="dr-h">Ecosistema</span><a href="ui.html">Eskiu UI</a><a href="gpu.html">GPU</a><a href="packages.html">Paquetes</a><a href="showcase.html">Hecho con Eskiu</a></div><a class="dr-gh" href="https://github.com/eskiu-lang/eskiu">GitHub</a></nav>
   </header>
-  <main id="main-content">
-    <div class="bar">
-      <section class="uc-hero">
-        <div class="eyebrow">eskiu-packages/ui</div>
+  <main id="main-content" class="u">
+    <section class="u-dark u-ahero">
+      <div class="bar u-hero">
+        <span class="u-pill"><i></i>eskiu-packages/ui</span>
         <h1>Componentes y APIs</h1>
         <p class="lede">De qué está hecha una app: los elementos que dibuja, los hooks que guardan su estado y los servicios del teléfono y del navegador. Cada uno funciona en iOS, Android y la web.</p>
-        <nav class="chips" aria-label="Componentes y APIs"><a href="#layout">Layout</a><a href="#text">Texto, botones y entrada</a><a href="#lists">Medios y listas</a><a href="#overlays">Overlays</a><a href="#motion">Movimiento y gestos</a><a href="#state">Estado</a><a href="#navigation">Navegación</a><a href="#system">El sistema</a><a href="#native">Código nativo</a><a href="#packages">Paquetes</a><a href="#kit">El kit</a></nav>
-      </section>
+        <nav class="chips u-chips" aria-label="Componentes y APIs"><a href="#layout">Layout</a><a href="#text">Texto, botones y entrada</a><a href="#lists">Medios y listas</a><a href="#overlays">Overlays</a><a href="#motion">Movimiento y gestos</a><a href="#state">Estado</a><a href="#navigation">Navegación</a><a href="#system">El sistema</a><a href="#native">Código nativo</a><a href="#packages">Paquetes</a><a href="#kit">El kit</a></nav>
+      </div>
+    </section>
+    <div class="bar">
       <section class="uc-group" id="layout">
         <h2>Layout</h2>
         <p>Los contenedores reciben su contenido como un bloque, y cada elemento recibe un Style. <a href="https://github.com/eskiu-packages/ui/blob/main/docs/components.md">La guía </a></p>
