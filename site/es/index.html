@@ -5,8 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Eskiu: un lenguaje de sistemas auto-hospedado</title>
     <meta name="description" content="Eskiu es un lenguaje de sistemas sobre LLVM que se compila a sí mismo, con memoria explícita, interoperabilidad directa con C, genéricos y async/await. Instala el compilador y corre un primer programa en un minuto." />
-    <meta name="theme-color" content="#fafafa" />
-    <link rel="icon" type="image/png" href="../../assets/logo.png" />
+    <meta name="theme-color" content="#0c0b12" />
+    <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg" />
+    <link rel="apple-touch-icon" href="../../assets/icon.png" />
     <link rel="canonical" href="https://eskiu-lang.org/es/index.html" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Eskiu" />
@@ -23,13 +24,14 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="../home.css?v=74c2c2a48c" />
+    <link rel="stylesheet" href="../page.css?v=580d65d043" />
+    <link rel="stylesheet" href="../product.css?v=5700b0f015" />
   <link rel="stylesheet" href="../layout.css?v=c8d525ba23" />
 </head>
   <body class="home-compact"><a class="skip-link" href="#main-content">Ir al contenido</a>
     <header class="top">
       <div class="wrap top-in">
-        <a class="brand" href="#"><img src="../../assets/logo.png" alt="" />eskiu<span class="v">v0.17.0</span></a>
+        <a class="brand" href="#"><img src="../../assets/logo.svg" alt="" />eskiu<span class="v">v0.17.0</span></a>
         <nav class="nav" aria-label="Principal"><div class="nav-g"><button type="button" class="nav-t" aria-expanded="false" aria-controls="nav-language">Lenguaje<svg viewBox="0 0 10 10" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button><div class="nav-m" id="nav-language"><a href="language.html#language"><b>El lenguaje</b><span>Memoria, tipos, errores e interoperabilidad con C</span></a><a href="language.html#compare"><b>Cómo se compara</b><span>Las decisiones de Eskiu</span></a><a href="language.html#status"><b>Estabilidad y madurez</b><span>Qué esperar antes de 1.0</span></a></div></div><div class="nav-g"><button type="button" class="nav-t" aria-expanded="false" aria-controls="nav-learn">Aprende<svg viewBox="0 0 10 10" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button><div class="nav-m" id="nav-learn"><a href="quickstart.html"><b>Empieza</b><span>Instálalo y corre un primer programa</span></a><a href="../the-book-of-eskiu.html"><b>El libro de Eskiu</b><span>El lenguaje, capítulo por capítulo</span></a><a href="agents.html"><b>Para agentes</b><span>Instala, maneja y prueba Eskiu desde un agente</span></a></div></div><div class="nav-g"><button type="button" class="nav-t" aria-expanded="false" aria-controls="nav-docs">Documentación<svg viewBox="0 0 10 10" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button><div class="nav-m" id="nav-docs"><a href="../docs/index.html"><b>Referencia</b><span>El lenguaje, la biblioteca estándar y el compilador</span></a><a href="platforms.html"><b>Plataformas</b><span>Destinos de compilación, herramientas y requisitos</span></a><a href="../docs/patterns.html"><b>Patrones y errores comunes</b><span>Capturas, duración, copias, limpieza, la frontera con C</span></a><a href="../docs/stability.html"><b>Política de estabilidad</b><span>Compatibilidad entre versiones</span></a><a href="../changelog.html"><b>Notas de versión</b><span>Qué cambió en cada versión</span></a></div></div><div class="nav-g"><button type="button" class="nav-t" aria-expanded="false" aria-controls="nav-ecosystem">Ecosistema<svg viewBox="0 0 10 10" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button><div class="nav-m" id="nav-ecosystem"><a href="ui.html"><b>Eskiu UI</b><span>Apps nativas para teléfonos, escritorio y la web</span></a><a href="gpu.html"><b>GPU</b><span>Cómputo, modelos 3D y aprendizaje automático sobre WebGPU</span></a><a href="packages.html"><b>Paquetes</b><span>Bibliotecas que amplían el lenguaje</span></a><a href="showcase.html"><b>Hecho con Eskiu</b><span>Proyectos y casos de uso</span></a></div></div><a class="nav-t" href="https://github.com/eskiu-lang/eskiu">GitHub</a></nav>
         <div class="top-right">
           <span class="lang"><a href="../index.html" onclick="try{localStorage.setItem('eskiu-lang','en')}catch(e){}">EN</a> / <span aria-current="page">ES</span></span>
@@ -42,57 +44,162 @@
       <nav class="drawer" id="drawer" aria-label="Principal"><div class="dr-g"><span class="dr-h">Lenguaje</span><a href="language.html#language">El lenguaje</a><a href="language.html#compare">Cómo se compara</a><a href="language.html#status">Estabilidad y madurez</a></div><div class="dr-g"><span class="dr-h">Aprende</span><a href="quickstart.html">Empieza</a><a href="../the-book-of-eskiu.html">El libro de Eskiu</a><a href="agents.html">Para agentes</a></div><div class="dr-g"><span class="dr-h">Documentación</span><a href="../docs/index.html">Referencia</a><a href="platforms.html">Plataformas</a><a href="../docs/patterns.html">Patrones y errores comunes</a><a href="../docs/stability.html">Política de estabilidad</a><a href="../changelog.html">Notas de versión</a></div><div class="dr-g"><span class="dr-h">Ecosistema</span><a href="ui.html">Eskiu UI</a><a href="gpu.html">GPU</a><a href="packages.html">Paquetes</a><a href="showcase.html">Hecho con Eskiu</a></div><a class="dr-gh" href="https://github.com/eskiu-lang/eskiu">GitHub</a></nav>
     </header>
 
-    <main id="main-content">
-      <section class="wrap hero">
-        <div class="hero-txt">
-
-          <h1>Un lenguaje de sistemas con la sencillez de C.</h1>
-          <p class="lede">El control de C con herramientas modernas. Compilación nativa con LLVM, memoria explícita e interoperabilidad directa con C.</p>
-          <div class="cta">
-            <a class="btn btn-dark" href="quickstart.html">Empieza</a>
-            <a class="btn btn-line" href="#install">Instalar</a>
-          </div>
-
+    <main id="main-content" class="u h">
+      <section class="bar h-hero">
+        <h1>Eskiu</h1>
+        <p class="h-def">Un lenguaje de programación de sistemas. Eskiu compila a código nativo con LLVM, deja la memoria en tus manos y sigue la ABI de C, así que el mismo lenguaje sirve para firmware, compiladores y apps nativas.</p>
+        <div class="h-act">
+          <a class="btn btn-dark" href="#install">Instalar 0.17.0</a>
+          <a class="btn btn-line" href="quickstart.html">Empieza</a>
+          <a class="btn btn-line" href="../docs/index.html">Referencia</a>
         </div>
-        <div class="hero-fig hero-code-fig">
-          <figure class="hero-code">
-            <div class="hc-bar"><span></span><span></span><span></span><b>hello.esk</b></div>
-<pre class="hc-src">import &lt;io&gt;;
+        <p class="h-ver"><a href="../changelog.html">0.17.0</a> / MIT / el compilador está escrito en Eskiu</p>
+      </section>
 
-T max&lt;T&gt;(T a, T b) {
-    return a &gt; b ? a : b;
+      <div class="bar">
+        <section class="h-sec" id="why" aria-label="Por qué Eskiu">
+          <h2 class="h-title">¿Por qué Eskiu?</h2>
+          <div class="h-cols">
+            <article><h3>Código nativo</h3><p>Eskiu compila con LLVM a código máquina para cada arquitectura. No tiene recolector de basura ni runtime que distribuir, así que un programa corre con o sin sistema operativo.</p></article>
+            <article><h3>Memoria explícita</h3><p>Tú decides cuándo se asigna y se libera la memoria. <code>defer</code> y <code>errdefer</code> liberan recursos en cada salida, los slices llevan su longitud y <code>--safe</code> agrega revisión de límites y de nulos.</p></article>
+            <article><h3>Compatible con C</h3><p>Los structs tienen la disposición de C y las funciones siguen su convención de llamada. Llama a una biblioteca de C directamente, o exporta funciones de Eskiu y genera su header.</p></article>
+          </div>
+        </section>
+
+        <section class="h-sec h-feat" id="metal">
+          <div class="h-feat-txt">
+            <h2>Hasta el metal</h2>
+            <p><code>volatile</code> para registros mapeados en memoria, <code>asm</code> en línea, y structs <code>packed</code> y bitfields con la misma disposición que usa el compilador de C de la plataforma.</p>
+            <p>Con <code>--freestanding</code> no hay libc. El resultado es un archivo objeto que enlazas en tu propio kernel o firmware.</p>
+            <p><a href="case-study-3ds.html">Un demo de AR en el Nintendo 3DS</a></p>
+          </div>
+          <div class="h-code">
+            <div class="u-win">
+              <div class="u-win-bar"><i></i><i></i><i></i><span>uart.esk</span></div>
+<pre><code><span class="k">const</span> <span class="t">uint64</span> UART0 = 0x09000000;
+
+<span class="t">void</span> uart_putc(<span class="t">char</span> c) {
+    <span class="k">volatile let</span> dr: *<span class="t">uint32</span> = (*<span class="t">uint32</span>) UART0;
+    *dr = (<span class="t">uint32</span>) c;
 }
 
-int main() {
-    println(&quot;Hello from Eskiu!&quot;);
-    printf(&quot;max = %d\n&quot;, max&lt;int&gt;(3, 7));
-    return 0;
-}</pre>
-<pre class="hc-term"><span class="cm">$</span> eskiuc run hello.esk
-Hello from Eskiu!
-max = 7</pre>
-          </figure>
-        </div>
-      </section>
-
-      <section class="wrap home-principles" id="language" aria-label="El lenguaje">
-<article><h2>Controla la memoria.</h2><p>Asigna y libera de forma explícita. Usa <code>defer</code> para liberar recursos al salir del bloque.</p><a class="more" href="../docs/spec.html#78-defer">Cómo funciona defer</a></article>
-<article><h2>Llama a C directamente.</h2><p>Usa bibliotecas de C y exporta funciones con su ABI. Integra Eskiu en un proyecto existente.</p></article>
-<article><h2>Menos código repetitivo.</h2><p>Genéricos, tipos suma, <code>match</code> exhaustivo y <code>async/await</code>.</p></article>
-      </section>
-
-      <div class="wrap home-bottom">
-        <section class="home-install" id="start"><h2>Instala Eskiu.</h2>          <div class="os-tabs" data-os-tabs role="tablist" aria-label="Instalar"><button type="button" role="tab" aria-selected="true" data-lbl="Instalar en macOS o Linux" data-cmd="curl -fsSL https://eskiu-lang.org/install.sh | sh">macOS / Linux</button><button type="button" role="tab" aria-selected="false" data-lbl="Instalar en Windows (PowerShell)" data-cmd="powershell -c &quot;irm https://eskiu-lang.org/install.ps1 | iex&quot;">Windows</button></div>
-          <div class="install-box" id="install">
-            <span class="lbl">Instálalo en macOS o Linux</span>
-            <span class="cmd">curl -fsSL https://eskiu-lang.org/install.sh | sh</span>
-            <button class="btn btn-purple" type="button" data-copy="curl -fsSL https://eskiu-lang.org/install.sh | sh">Copiar</button>
+<span class="k">export</span> <span class="t">void</span> kmain() {
+    <span class="k">for</span> (<span class="t">char</span>* s = <span class="s">"Hello from bare metal\n"</span>; *s != 0; s++) {
+        uart_putc(*s);
+    }
+    <span class="k">while</span> (<span class="k">true</span>) {
+        <span class="k">asm</span>(<span class="s">"wfi"</span>);
+    }
+}</code></pre>
+            </div>
+            <div class="u-win u-term">
+              <div class="u-win-bar"><i></i><i></i><i></i><span>terminal</span></div>
+<pre><code><span class="p">$</span> eskiuc uart.esk --freestanding --target aarch64-none-elf -O2 -c -o uart.o
+<span class="p">$</span> file uart.o
+<span class="o">uart.o: ELF 64-bit LSB relocatable, ARM aarch64, version 1 (SYSV)</span>
+<span class="p">$</span> llvm-size uart.o
+<span class="o">   text    data     bss     dec     hex filename
+    360       8       0     368     170 uart.o</span></code></pre>
+            </div>
           </div>
-          <p class="downloads">Homebrew: <code>brew install eskiu-lang/eskiu/eskiu</code> / <a href="https://github.com/eskiu-lang/eskiu/releases/latest">Archivos de cada release</a> para Mac con Apple silicon o Intel, Linux y Windows / <a href="quickstart.html#editor">Extensión de VS Code</a></p>      </section>
-        <div class="home-details">
-          <section class="home-status" id="status"><h2>Eskiu 0.17.0</h2><p>Se compila a sí mismo. Código abierto, licencia MIT. Antes de 1.0, las versiones menores pueden cambiar el lenguaje.</p><p><a href="language.html">El lenguaje</a> / <a href="../docs/stability.html">Estabilidad</a> / <a href="platforms.html">Plataformas</a> / <a href="../changelog.html">Cambios</a></p></section>
-          <section class="home-built" id="built"><h2>Hecho con Eskiu</h2><p>Del propio compilador a motores y aplicaciones. <a href="showcase.html">Explora los proyectos</a> / <a href="packages.html">Paquetes</a></p><p><a href="about.html">Una carta del creador y la historia de Tiny</a></p></section>
-        </div>
+        </section>
+
+        <section class="h-sec h-feat" id="c">
+          <div class="h-feat-txt">
+            <h2>Entra en un proyecto de C</h2>
+            <p>Una función marcada <code>export</code> usa la ABI de C y conserva su nombre. <code>--emit-header</code> escribe su header de C, así que un build existente de C o C++ enlaza el objeto como cualquier otro.</p>
+            <p>En el otro sentido, las funciones de C se llaman directamente, sin una capa de bindings.</p>
+            <p><a href="../docs/spec.html#13-extern-c-interop">Interoperabilidad con C en la referencia</a></p>
+          </div>
+          <div class="h-code">
+            <div class="u-win">
+              <div class="u-win-bar"><i></i><i></i><i></i><span>crc.esk</span></div>
+<pre><code><span class="k">export</span> <span class="t">uint32</span> crc32(*<span class="t">uint8</span> data, <span class="t">uint64</span> len) {
+    <span class="t">uint32</span> crc = 0xFFFFFFFF;
+    <span class="k">for</span> (<span class="t">uint64</span> i = 0; i &lt; len; i++) {
+        crc ^= data[i];
+        <span class="k">for</span> (<span class="t">int</span> k = 0; k &lt; 8; k++) {
+            crc = (crc &gt;&gt; 1) ^ (0xEDB88320 &amp; (0 - (crc &amp; 1)));
+        }
+    }
+    <span class="k">return</span> ~crc;
+}</code></pre>
+            </div>
+            <div class="u-win u-term">
+              <div class="u-win-bar"><i></i><i></i><i></i><span>terminal</span></div>
+<pre><code><span class="p">$</span> eskiuc crc.esk --emit-header crc.h
+<span class="p">$</span> grep crc32 crc.h
+<span class="o">uint32_t crc32(uint8_t* data, uint64_t len);</span>
+<span class="p">$</span> eskiuc crc.esk -O2 -c -o crc.o
+<span class="p">$</span> cc main.c crc.o -o main &amp;&amp; ./main
+<span class="o">cbf43926</span></code></pre>
+            </div>
+          </div>
+        </section>
+
+        <section class="h-sec h-feat" id="targets">
+          <div class="h-feat-txt">
+            <h2>Compila para otras plataformas desde una máquina</h2>
+            <p>Pasa <code>--target</code> con un triple de LLVM. Eskiu compila para AArch64, x86-64, x86 y ARM de 32 bits, y WebAssembly, en Linux, Windows, macOS, iOS, Android y sin sistema operativo.</p>
+            <p><a href="../docs/cross-compile.html">Compilación cruzada</a> / <a href="platforms.html">Plataformas</a></p>
+          </div>
+          <div class="h-code">
+            <div class="u-win u-term">
+              <div class="u-win-bar"><i></i><i></i><i></i><span>terminal</span></div>
+<pre><code><span class="p">$</span> <span class="k">for</span> t <span class="k">in</span> x86_64-linux-gnu aarch64-linux-android armv7-linux-gnueabihf \
+      i686-linux-gnu x86_64-pc-windows-msvc arm64-apple-ios \
+      wasm32-unknown-emscripten; <span class="k">do</span>
+    eskiuc app.esk --target $t -c -o app.o &amp;&amp; file -b app.o | cut -d, -f1-2
+  <span class="k">done</span>
+<span class="o">ELF 64-bit LSB relocatable, x86-64
+ELF 64-bit LSB relocatable, ARM aarch64
+ELF 32-bit LSB relocatable, ARM
+ELF 32-bit LSB relocatable, Intel 80386
+Intel amd64 COFF object file, not stripped
+Mach-O 64-bit object arm64
+WebAssembly (wasm) binary module version 0x1 (MVP)</span></code></pre>
+            </div>
+          </div>
+        </section>
+
+        <section class="h-sec" id="built">
+          <h2 class="h-title">Hecho con Eskiu</h2>
+          <ul class="h-list h-built">
+            <li><a href="showcase.html#selfhost">El compilador de Eskiu</a><span>Escrito en Eskiu y compilado por sí mismo, con IR idéntico de una generación a la siguiente</span></li>
+            <li><a href="case-study-3ds.html">AR en el Nintendo 3DS</a><span>Cámara y GPU en el ARM11 de 32 bits de la consola, enlazado con libctru</span></li>
+            <li><a href="showcase.html#llama">Llama 2 on Metal</a><span>Inferencia de LLM en la GPU con el paquete <code>gpu</code></span></li>
+            <li><a href="case-study-reactvision.html">ReactVision</a><span>Módulos de Eskiu dentro de un motor de AR/VR en C++ por la ABI de C, con cerca de 85% menos memoria</span></li>
+            <li><a href="case-study-identity.html">Identidad digital</a><span>Un solo núcleo para registros faciales ISO/IEC 39794-5, como WebAssembly y como bibliotecas nativas</span></li>
+          </ul>
+        </section>
+
+        <section class="h-sec h-installsec" id="start">
+          <h2 class="h-title">Instalar</h2>
+          <div class="h-install">
+            <div class="os-tabs" data-os-tabs role="tablist" aria-label="Instalar"><button type="button" role="tab" aria-selected="true" data-lbl="Instalar en macOS o Linux" data-cmd="curl -fsSL https://eskiu-lang.org/install.sh | sh">macOS / Linux</button><button type="button" role="tab" aria-selected="false" data-lbl="Instalar en Windows (PowerShell)" data-cmd="powershell -c &quot;irm https://eskiu-lang.org/install.ps1 | iex&quot;">Windows</button></div>
+            <div class="install-box" id="install">
+              <span class="lbl">Instalar en macOS o Linux</span>
+              <span class="cmd">curl -fsSL https://eskiu-lang.org/install.sh | sh</span>
+              <button class="btn btn-purple" type="button" data-copy="curl -fsSL https://eskiu-lang.org/install.sh | sh">Copiar</button>
+            </div>
+            <p class="downloads">Homebrew: <code>brew install eskiu-lang/eskiu/eskiu</code> / <a href="https://github.com/eskiu-lang/eskiu/releases/latest">Archivos de cada release</a> / <a href="quickstart.html#editor">Extensión de VS Code</a></p>
+          </div>
+        </section>
+
+        <section class="h-sec h-two" id="more">
+          <div>
+            <h2>Aprende</h2>
+            <ul class="h-list"><li><a href="quickstart.html">Empieza</a><span>Instálalo y corre tu primer programa</span></li><li><a href="../the-book-of-eskiu.html">The Book of Eskiu</a><span>El lenguaje, capítulo por capítulo</span></li><li><a href="../docs/index.html">Referencia</a><span>El lenguaje, la biblioteca estándar y el compilador</span></li><li><a href="agents.html">Para agentes</a><span>Instala, maneja y prueba Eskiu desde un agente de código</span></li></ul>
+          </div>
+          <div>
+            <h2>Ecosistema</h2>
+            <ul class="h-list"><li><a href="ui.html">Eskiu UI</a><span>Apps nativas para móviles, escritorio y la web</span></li><li><a href="gpu.html">GPU</a><span>Cómputo, modelos 3D y machine learning sobre WebGPU</span></li><li><a href="packages.html">Paquetes</a><span>Bibliotecas que extienden el lenguaje</span></li><li><a href="showcase.html">Proyectos</a><span>Más proyectos escritos en Eskiu</span></li></ul>
+          </div>
+        </section>
+
+        <section class="h-sec h-status" id="status">
+          <p><b>Eskiu 0.17.0.</b> Código abierto, licencia MIT. Antes de 1.0, las versiones menores pueden cambiar el lenguaje: consulta la <a href="../docs/stability.html">política de estabilidad</a> y las <a href="../changelog.html">notas de cada versión</a>. <a href="about.html">Una carta del creador y la historia de Tiny</a>.</p>
+        </section>
       </div>
     </main>
 
