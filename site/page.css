@@ -31,7 +31,7 @@ a:hover { color: var(--ink); }
 .top-in { height: 72px; display: flex; align-items: center; gap: 40px; }
 .brand { display: flex; align-items: center; gap: 10px; font-family: var(--serif); font-weight: 800;
          font-size: 24px; color: var(--ink); }
-.brand img { width: 34px; height: 34px; }
+.brand img { width: 28px; height: 28px; }
 .brand .v { font-family: var(--mono); font-weight: 400; font-size: 12px; color: var(--faint); margin-left: 2px; }
 .nav { display: none; gap: 26px; font-weight: 500; font-size: 16px; }
 .nav a { color: var(--ink); }

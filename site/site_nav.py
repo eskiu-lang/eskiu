@@ -10,7 +10,7 @@ from docs_config import ROOT, GH
 
 # Every page names its stylesheets and scripts with ?v=<hash of the file>, so a browser
 # that cached an old copy fetches the new one when the file changes, and only then.
-ASSETS = ("page.css", "home.css", "home.js", "layout.css", "navigation.js", "reader.css")
+ASSETS = ("page.css", "product.css", "home.js", "layout.css", "navigation.js", "reader.css")
 
 
 # The main navigation of every page, defined once: apply_nav rewrites each page's header
@@ -193,9 +193,53 @@ def add_cta_bands():
                 f.write(text)
 
 
+def article_hero(text, depth):
+    """An article page's eyebrow, title and lede, moved into the dark hero of product.css."""
+    m = re.search(r'  <main class="bar article"(?: id="main-content")?>\n(.*?)\n  </main>\n', text, re.S)
+    if not m:
+        return text
+    body = m.group(1)
+    head = re.match(r'\s*<div class="eyebrow">(.*?)</div>\s*\n\s*<h1([^>]*)>(.*?)</h1>\s*\n', body, re.S)
+    if not head:
+        return text
+    rest = body[head.end():]
+    lede_html = ""
+    lede = re.match(r'\s*(<p class="lede">.*?</p>|<div class="pull">.*?</div>)\s*\n', rest, re.S)
+    if lede:
+        inner = re.sub(r'^<p class="lede">|</p>$|^<div class="pull">|</div>$', "", lede.group(1).strip()).strip()
+        lede_html = '\n        <p class="lede">' + re.sub(r"\s*\n\s*", " ", inner) + "</p>"
+        rest = rest[lede.end():]
+    hero = ('  <main id="main-content" class="u">\n'
+            '    <section class="u-dark u-ahero">\n      <div class="bar u-hero">\n'
+            f'        <span class="u-pill"><i></i>{head.group(1)}</span>\n'
+            f'        <h1{head.group(2)}>{head.group(3)}</h1>{lede_html}\n      </div>\n    </section>\n'
+            f'    <div class="bar article u-article">\n{rest}\n    </div>\n  </main>\n')
+    text = text[:m.start()] + hero + text[m.end():]
+    if "product.css" not in text:
+        text = re.sub(r'(  <link rel="stylesheet" href="(?:\.\./)*page\.css[^"]*" />\n)',
+                      lambda x: x.group(1) + f'  <link rel="stylesheet" href="{"../" * depth}product.css" />\n', text, count=1)
+    return re.sub(r'<meta name="theme-color" content="#[0-9a-f]+" />', '<meta name="theme-color" content="#0c0b12" />', text)
+
+
+def apply_article_heroes():
+    site = os.path.join(ROOT, "site")
+    for dirpath, _, files in os.walk(site):
+        for fn in files:
+            if not fn.endswith(".html"):
+                continue
+            path = os.path.join(dirpath, fn)
+            with open(path, encoding="utf-8") as f:
+                text = f.read()
+            new = article_hero(text, os.path.relpath(path, site).count(os.sep))
+            if new != text:
+                with open(path, "w", encoding="utf-8") as f:
+                    f.write(new)
+
+
 def stamp_assets():
     add_cta_bands()
     apply_nav()
+    apply_article_heroes()
     site = os.path.join(ROOT, "site")
     stamps = {}
     for name in ASSETS:
