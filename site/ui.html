@@ -19,85 +19,20 @@
   <link rel="alternate" hreflang="en" href="https://eskiu-lang.org/ui.html" />
   <link rel="alternate" hreflang="es" href="https://eskiu-lang.org/es/ui.html" />
   <link rel="alternate" hreflang="x-default" href="https://eskiu-lang.org/ui.html" />
-  <link rel="icon" type="image/png" href="../assets/logo.png" />
-  <meta name="theme-color" content="#fbf8f3" />
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+  <link rel="apple-touch-icon" href="../assets/icon.png" />
+  <meta name="theme-color" content="#0c0b12" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="page.css?v=02bd79b37f" />
-  <style>
-    .ui-hero { padding-block: 64px 8px; text-align: center; }
-    .ui-hero .eyebrow { margin-bottom: 18px; }
-    .ui-hero h1 { margin: 0 auto 22px; max-width: 900px; font-family: var(--serif); font-weight: 800;
-                  font-size: clamp(42px, 7vw, 76px); line-height: 1.02; letter-spacing: -0.035em; color: var(--ink); }
-    .ui-hero .lede { margin: 0 auto 32px; max-width: 680px; }
-    .ui-cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
-    .ui-cta a { display: inline-flex; align-items: center; height: 54px; padding: 0 26px; border-radius: 9999px;
-                font-weight: 700; font-size: 16px; border: 1px solid var(--rule); }
-    .ui-cta .dark { background: var(--ink); color: var(--paper); }
-    .ui-cta .dark:hover { opacity: 0.85; }
-    .ui-cta .line { color: var(--ink); background: var(--surface); }
-    .ui-cta .line:hover { background: var(--ink); color: var(--paper); }
-    .ui-shot { max-width: 1100px; margin: 40px auto 0; }
-    .ui-shot img, .ui-wide img { display: block; width: 100%; height: auto; border: 0; border-radius: 0; box-shadow: none; }
-    .ui-plat { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; max-width: 1180px;
-               margin: 40px auto 0; padding: 0; list-style: none; }
-    .ui-plat li { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border: 1px solid var(--rule);
-                  border-radius: 14px; background: var(--surface); font-size: 14px; color: var(--muted); }
-    .ui-plat b { color: var(--ink); font-size: 16px; }
-    .ui-plat em { align-self: flex-start; margin-top: 6px; padding: 1px 8px; border-radius: 9999px; font-style: normal;
-                  font-size: 12px; font-weight: 600; background: var(--lilac-2); color: var(--ink2); }
-    .ui-sec { padding-block: 72px; border-top: 1px solid var(--rule); max-width: 1180px; margin: 0 auto; scroll-margin-top: 96px; }
-    .ui-sec h2 { margin: 0 0 14px; font-family: var(--serif); font-weight: 700; font-size: clamp(30px, 3.4vw, 40px);
-                 line-height: 1.1; letter-spacing: -0.02em; color: var(--ink); }
-    .ui-sec > p { margin: 0 0 16px; max-width: 720px; }
-    .ui-pillars { display: grid; gap: 16px; }
-    .ui-pillars article { background: var(--surface); border: 1px solid var(--rule); border-radius: 20px; padding: 26px; }
-    .ui-pillars h3 { margin: 0 0 10px; font-size: 20px; color: var(--ink); }
-    .ui-pillars p { margin: 0 0 14px; font-size: 16px; line-height: 1.55; }
-    .ui-pillars ul { margin: 0; padding-left: 1.1em; font-size: 15px; line-height: 1.6; color: var(--ink2); }
-    .ui-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; align-items: center; }
-    .ui-split > *, .ui-pillars > *, .ui-nums > *, .ui-steps > *, .ui-links > * { min-width: 0; }
-    .ui-split pre { overflow-x: auto; }
-    .ui-split pre { margin: 20px 0 0; }
-    .ui-split img { display: block; width: 100%; height: auto; border-radius: 20px; }
-    .ui-wide figure { margin: 32px 0 0; }
-    .ui-more { display: inline-block; margin-top: 8px; font-weight: 600; }
-    .ui-nums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-    .ui-nums div { background: var(--surface); border: 1px solid var(--rule); border-radius: 16px; padding: 20px; }
-    .ui-nums b { display: block; font-family: var(--serif); font-weight: 800; font-size: 36px; color: var(--ink);
-                 letter-spacing: -0.02em; line-height: 1.1; }
-    .ui-nums span { font-size: 15px; color: var(--muted); }
-    .ui-steps { display: grid; gap: 12px; margin: 28px 0 0; padding: 0; list-style: none; counter-reset: step; }
-    .ui-steps li { counter-increment: step; background: var(--surface); border: 1px solid var(--rule); border-radius: 16px;
-                   padding: 20px; font-size: 15px; line-height: 1.55; }
-    .ui-steps li::before { content: counter(step); display: inline-grid; place-items: center; width: 28px; height: 28px;
-                           margin-bottom: 10px; border-radius: 9999px; background: var(--ink); color: var(--paper);
-                           font-weight: 700; font-size: 14px; }
-    .ui-steps .cmd { display: block; margin-bottom: 6px; font-size: 15px; color: var(--ink); }
-    .ui-links { display: grid; gap: 12px; margin-top: 28px; }
-    .ui-links a { display: block; padding: 18px 20px; border: 1px solid var(--rule); border-radius: 16px; background: var(--surface); }
-    .ui-links b { display: block; color: var(--ink); }
-    .ui-links span { font-size: 15px; color: var(--muted); }
-    .ui-note { max-width: 1180px; margin: 0 auto; }
-    @media (min-width: 720px) {
-      .ui-plat { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-      .ui-nums { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-      .ui-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-      .ui-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    }
-    @media (min-width: 960px) {
-      .ui-pillars { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-      .ui-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 64px; }
-      .ui-sec > p { font-size: 18px; }
-    }
-  </style>
+  <link rel="stylesheet" href="page.css?v=580d65d043" />
+  <link rel="stylesheet" href="product.css?v=5700b0f015" />
 <link rel="stylesheet" href="layout.css?v=c8d525ba23" />
 </head>
 <body><a class="skip-link" href="#main-content">Skip to content</a>
   <header class="top">
     <div class="bar top-in">
-      <a class="brand" href="index.html"><img src="../assets/logo.png" alt="" />eskiu<span class="v">v0.17.0</span></a>
+      <a class="brand" href="index.html"><img src="../assets/logo.svg" alt="" />eskiu<span class="v">v0.17.0</span></a>
       <nav class="nav" aria-label="Main"><div class="nav-g"><button type="button" class="nav-t" aria-expanded="false" aria-controls="nav-language">Language<svg viewBox="0 0 10 10" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button><div class="nav-m" id="nav-language"><a href="language.html#language"><b>The language</b><span>Memory, types, errors and C interop</span></a><a href="language.html#compare"><b>How it compares</b><span>The choices behind Eskiu</span></a><a href="language.html#status"><b>Stability and maturity</b><span>What to expect before 1.0</span></a></div></div><div class="nav-g"><button type="button" class="nav-t" aria-expanded="false" aria-controls="nav-learn">Learn<svg viewBox="0 0 10 10" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button><div class="nav-m" id="nav-learn"><a href="quickstart.html"><b>Get started</b><span>Install it and run a first program</span></a><a href="the-book-of-eskiu.html"><b>The Book of Eskiu</b><span>The language, chapter by chapter</span></a><a href="agents.html"><b>For agents</b><span>Install, drive and test Eskiu from an agent</span></a></div></div><div class="nav-g"><button type="button" class="nav-t" aria-expanded="false" aria-controls="nav-docs">Documentation<svg viewBox="0 0 10 10" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button><div class="nav-m" id="nav-docs"><a href="docs/index.html"><b>Reference</b><span>The language, standard library and compiler</span></a><a href="platforms.html"><b>Platforms</b><span>Targets, toolchains and requirements</span></a><a href="docs/patterns.html"><b>Patterns and pitfalls</b><span>Captures, lifetimes, copies, cleanup, the C boundary</span></a><a href="docs/stability.html"><b>Stability policy</b><span>Compatibility between releases</span></a><a href="changelog.html"><b>Release notes</b><span>What changed in each version</span></a></div></div><div class="nav-g cur"><button type="button" class="nav-t" aria-expanded="false" aria-controls="nav-ecosystem">Ecosystem<svg viewBox="0 0 10 10" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button><div class="nav-m" id="nav-ecosystem"><a href="ui.html" aria-current="page"><b>Eskiu UI</b><span>Native apps for phones, desktops and the web</span></a><a href="gpu.html"><b>GPU</b><span>Compute, 3D models and machine learning on WebGPU</span></a><a href="packages.html"><b>Packages</b><span>Libraries that extend the language</span></a><a href="showcase.html"><b>Built with Eskiu</b><span>Projects and case studies</span></a></div></div><a class="nav-t" href="https://github.com/eskiu-lang/eskiu">GitHub</a></nav>
       <div class="top-right">
         <span class="lang"><span aria-current="page">EN</span> / <a href="es/ui.html" onclick="try{localStorage.setItem('eskiu-lang','es')}catch(e){}">ES</a></span>
@@ -107,90 +42,146 @@
     </div>
     <nav class="drawer" id="drawer" aria-label="Main"><div class="dr-g"><span class="dr-h">Language</span><a href="language.html#language">The language</a><a href="language.html#compare">How it compares</a><a href="language.html#status">Stability and maturity</a></div><div class="dr-g"><span class="dr-h">Learn</span><a href="quickstart.html">Get started</a><a href="the-book-of-eskiu.html">The Book of Eskiu</a><a href="agents.html">For agents</a></div><div class="dr-g"><span class="dr-h">Documentation</span><a href="docs/index.html">Reference</a><a href="platforms.html">Platforms</a><a href="docs/patterns.html">Patterns and pitfalls</a><a href="docs/stability.html">Stability policy</a><a href="changelog.html">Release notes</a></div><div class="dr-g"><span class="dr-h">Ecosystem</span><a href="ui.html" aria-current="page">Eskiu UI</a><a href="gpu.html">GPU</a><a href="packages.html">Packages</a><a href="showcase.html">Built with Eskiu</a></div><a class="dr-gh" href="https://github.com/eskiu-lang/eskiu">GitHub</a></nav>
   </header>
-  <main id="main-content">
-    <section class="bar ui-hero">
-      <div class="eyebrow">eskiu-packages/ui / v0.7.0</div>
-      <h1>Native apps, written in Eskiu</h1>
-      <p class="lede">One codebase for iOS, Android, the web and the desktop. Each platform draws its own controls, so the app looks and behaves the way people expect there.</p>
-      <div class="ui-cta">
-        <a class="dark" href="https://github.com/eskiu-packages/ui/blob/main/docs/getting-started.md">Get started</a>
-        <a class="line" href="https://github.com/eskiu-packages/ui">View on GitHub</a>
+  <main id="main-content" class="u">
+    <section class="u-dark">
+      <div class="bar u-hero">
+        <span class="u-pill"><i></i>ui 0.7 / iOS, Android, web and desktop</span>
+        <h1>Native apps,<br /><span>written in Eskiu</span></h1>
+        <p class="lede">One codebase for iOS, Android, the web and the desktop. Each platform draws its own controls, so the app looks and behaves the way people expect there.</p>
+        <div class="u-act">
+          <span class="u-cmd"><span><b>$</b> ui new myapp</span><button type="button" data-copy="ui new myapp">Copy</button></span>
+          <a class="u-btn pri" href="https://github.com/eskiu-packages/ui/blob/main/docs/getting-started.md">Get started</a>
+          <a class="u-btn sec" href="https://github.com/eskiu-packages/ui">GitHub</a>
+        </div>
+        <div class="u-stage">
+          <div class="u-browser"><div class="u-browser-bar"><i></i><i></i><i></i><span>localhost:8765</span></div><img src="../assets/ui-hero-web.webp" alt="ui-starter on the web: a sidebar with Home, Packages and Settings, and the home screen" width="1600" height="1013" /></div>
+          <div class="u-phone l"><img src="../assets/ui-hero-ios.webp" alt="The ui-starter home screen on iOS" width="780" height="1696" /></div>
+          <div class="u-phone r"><img src="../assets/ui-hero-android.webp" alt="The ui-starter home screen on Android, in the dark theme" width="780" height="1733" /></div>
+        </div>
       </div>
-      <figure class="ui-shot">
-        <img src="../assets/ui-platforms.png" alt="The same Eskiu travel app on iOS, Android and the web: a list of places, the page for Oaxaca and the page for Kyoto" width="1187" height="875" />
-      </figure>
-      <ul class="ui-plat" aria-label="Platforms"><li><b>iOS</b>UIKit</li><li><b>Android</b>android.view</li><li><b>Web</b>The DOM, from WebAssembly</li><li><b>macOS</b>AppKit<em>Preview</em></li><li><b>Linux</b>GTK 4<em>Preview</em></li><li><b>Windows</b>Win32<em>Preview</em></li></ul>
+      <ul class="bar u-plat" aria-label="Platforms"><li><b>iOS</b>UIKit</li><li><b>Android</b>android.view</li><li><b>Web</b>the DOM, from WebAssembly</li><li><b>macOS</b>AppKit<em>Preview</em></li><li><b>Linux</b>GTK 4<em>Preview</em></li><li><b>Windows</b>Win32<em>Preview</em></li></ul>
     </section>
 
     <div class="bar">
-      <section class="ui-sec" id="why" aria-label="What you get">
-        <div class="ui-pillars">
-          <article>
-            <h3>Native, not a lookalike</h3>
-            <p>Text, buttons, fields, lists and alerts are the platform's own controls, laid out by Yoga, the engine React Native uses.</p>
-            <ul><li>VoiceOver, TalkBack and the system's text size</li><li>Passwords, keyboards and autofill in forms</li><li>Dark mode, safe areas, haptics, sharing</li><li>Camera, location and notifications as packages</li></ul>
-          </article>
-          <article>
-            <h3>Quick to build</h3>
-            <p>Save a file and the running app changes in a third of a second, on the same screen, with its state kept.</p>
-            <ul><li>A themed kit: forms, pickers, menus, toasts</li><li>Navigation that is screens on phones and URLs on the web</li><li>Errors that name the element and its source line</li><li>Native code in Swift, Kotlin or JavaScript when you need it</li></ul>
-          </article>
-          <article>
-            <h3>Made for agents and tests</h3>
-            <p>A coding agent can build a screen, look at it and tap through it without a person in the loop.</p>
-            <ul><li><code>ui agent</code>: the tree, screenshots, taps and typing</li><li><code>ui test</code>: one <code>.uitest</code> file for every platform</li><li>A clock the test controls, so tests never sleep</li><li>Nothing of it in a release build</li></ul>
-          </article>
+      <section class="u-sec" id="native">
+        <p class="u-k">Native, not a lookalike</p>
+        <h2>Your code runs where the views live</h2>
+        <p class="u-intro">Text, buttons, fields, lists and alerts are the platform's own controls, laid out by Yoga, the engine React Native uses. The app is machine code on phones and desktops and WebAssembly on the web, with no JavaScript bridge in between.</p>
+        <div class="u-frame u-flowframe" role="img" aria-label="One tap: the platform reports it, a signal changes, only the block that read it runs, and the platform's view updates.">
+          <h3>One tap, one update</h3>
+          <p>What runs when a button changes a counter.</p>
+          <ol class="u-flow">
+            <li class="p" style="--c: 1"><span><b>platform / </b>event</span>Tap</li>
+            <li class="e" style="--c: 2"><span><b>your app / </b>signal</span>count.set(n + 1)</li>
+            <li class="e" style="--c: 3"><span><b>your app / </b>block</span>Only the block that read count runs</li>
+            <li class="p" style="--c: 4"><span><b>platform / </b>commit</span>UIKit, android.view or the DOM updates the text</li>
+            <li class="p" style="--c: 5"><span><b>platform / </b>done</span>Idle</li>
+          </ol>
+          <div class="u-lanes" aria-hidden="true"><span>platform</span><span>your app</span></div>
+        </div>
+        <div class="u-facts">
+          <div><h3>The platform's own behavior</h3><p>VoiceOver, TalkBack and the system's text size. Passwords, keyboards and autofill in forms. Dark mode, safe areas, haptics and sharing.</p></div>
+          <div><h3>Fast where it counts</h3><p>A list of 10,000 rows mounts in 8.1 ms. Only what a signal change touches is sent to the platform.</p></div>
+          <div><h3>Native code when you need it</h3><p>Swift, Kotlin or JavaScript next to your Eskiu, and camera, location and notifications as packages.</p></div>
         </div>
       </section>
 
-      <section class="ui-sec ui-split" id="code">
-        <div>
-          <h2>A screen is an Eskiu function</h2>
-          <p>Components are ordinary functions that keep their state in signals. When a signal changes, only the blocks that read it run again. The app compiles to machine code on phones and desktops and to WebAssembly on the web, with no JavaScript bridge in between.</p>
-          <pre><code>import &lt;ui&gt;;
+      <section class="u-sec" id="code">
+        <div class="u-split">
+          <div>
+            <p class="u-k">State and components</p>
+            <h2>A screen is an Eskiu function</h2>
+            <p class="u-intro">Components are ordinary functions that keep their state in signals. When a signal changes, only the blocks that read it run again.</p>
+            <div class="u-win">
+              <div class="u-win-bar"><i></i><i></i><i></i><span>src/main.esk</span></div>
+<pre><code><span class="k">import</span> &lt;ui&gt;;
 
-void Counter() {
+<span class="t">void</span> Counter() {
     Column(Style{padding: 24, gap: 12}) {
-        *Signal&lt;int&gt; count = use_signal&lt;int&gt;(0);
+        *Signal&lt;<span class="t">int</span>&gt; count = use_signal&lt;<span class="t">int</span>&gt;(0);
         TextWith(Style{font_size: 28, font_weight: 700},
-            textf("Pressed %d times", count.get()));
-        Button("Press me") {
+            textf(<span class="s">"Pressed %d times"</span>, count.get()));
+        Button(<span class="s">"Press me"</span>) {
             count.set(count.get() + 1);
         }
     }
 }</code></pre>
+            </div>
+          </div>
+          <div class="u-pair"><div class="u-phone"><img src="../assets/ui-tasks-ios.webp" alt="The Tasks app on iOS: daily progress, filters and a list of tasks with tags" width="780" height="1696" loading="lazy" /></div><div class="u-phone"><img src="../assets/ui-tasks-android.webp" alt="The same Tasks app on Android" width="780" height="1733" loading="lazy" /></div></div>
         </div>
-        <img src="../assets/ui-lab.png" alt="An Eskiu task app on iOS and Android: a progress card, filters and a list of tasks with colored tags" width="1200" height="1200" loading="lazy" />
       </section>
 
-      <section class="ui-sec ui-wide" id="kit">
-        <h2>Components that come ready</h2>
-        <p><code>&lt;ui/kit&gt;</code> has cards, buttons, fields, checkboxes, tabs, bars, a calendar, menus, popovers and toasts, themed in light and dark, in English or Spanish, with their roles and states for screen readers.</p>
-        <a class="ui-more" href="ui-components.html">See every component and API &rarr;</a>
-        <figure>
-          <img src="../assets/ui-overlays.png" alt="The Explore app's trip planner: a calendar open under the date field on iOS, the travelers menu open on Android, and a toast saying the trip to Kyoto is saved on the web" width="1187" height="875" loading="lazy" />
-        </figure>
+      <section class="u-sec" id="kit">
+        <p class="u-k">Everything in the box</p>
+        <h2>Ready for a real product</h2>
+        <p class="u-intro">The pieces an app needs come with ui, themed in light and dark, in English or Spanish, with their roles and states for screen readers.</p>
+        <div class="u-bento">
+          <div class="wide img"><div><h3>A component kit</h3><p>Cards, buttons, fields, checkboxes, tabs, bars, a calendar, menus, popovers and toasts in <code>&lt;ui/kit&gt;</code>. <a href="ui-components.html">See every component &rarr;</a></p></div>
+            <div class="u-peek"><div class="u-phone"><img src="../assets/ui-kit-web.webp" alt="The kit gallery on the web: checkboxes, radio buttons, a segmented control, tabs and an open Select" width="780" height="1688" loading="lazy" /></div></div></div>
+          <div class="big"><b>0.3 s</b><h3>From save to screen</h3><p>Save a file and the running app changes on the same screen, with its state kept. No reinstall unless native code changes.</p></div>
+          <div><h3>Navigation</h3><p>Stacks, tabs and modals that are screens on phones and URLs on the web, with the platform's back.</p></div>
+          <div><h3>Errors you can find</h3><p>A failure names the element and the line of Eskiu that made it, and an error boundary keeps the rest of the app running.</p></div>
+          <div class="big"><b>6</b><h3>Platforms</h3><p>iOS, Android and the web on their way to 1.0, with macOS, Linux and Windows in Preview.</p></div>
+        </div>
       </section>
+    </div>
 
-      <section class="ui-sec" id="numbers" aria-label="Numbers">
-        <div class="ui-nums"><div><b>0.3 s</b><span>from saving a file to the change on the iOS simulator</span></div><div><b>8.1 ms</b><span>to mount a list of 10,000 rows</span></div><div><b>6</b><span>platforms from one codebase</span></div><div><b>0</b><span>reinstalls while you work, unless native code changes</span></div></div>
-      </section>
+    <section class="u-dark u-agent" id="agents">
+      <div class="bar">
+        <div class="u-sec u-split" style="padding-block: 0">
+          <div>
+            <p class="u-k">Made for agents and tests</p>
+            <h2>Your agent can see the app</h2>
+            <p class="u-intro">A coding agent can build a screen, look at it and tap through it without a person in the loop. The same driver runs your tests on every platform.</p>
+            <ul class="u-alist">
+              <li><b>ui agent</b><span>The element tree with source lines, screenshots, taps, typing and the app's state, as text or JSON.</span></li>
+              <li><b>ui test</b><span>One <code>.uitest</code> file for every platform, with a clock the test controls, so tests never sleep.</span></li>
+              <li><b>AGENTS.md in every project</b><span><code>ui new</code> writes the guide an agent reads first. None of the driver ships in a release build.</span></li>
+            </ul>
+          </div>
+          <div style="display: grid; gap: 14px">
+            <div class="u-win u-term">
+              <div class="u-win-bar"><i></i><i></i><i></i><span>terminal</span></div>
+<pre><code><span class="p">$</span> ui agent ios tree
+<span class="o">Column #2 {padding: 24, gap: 12}  src/main.esk:4
+  Text #3 "Pressed 0 times"  src/main.esk:6
+  Button #4 [add] "Press me"  src/main.esk:8</span>
+<span class="p">$</span> ui agent ios "tap add" "screenshot shot.png"</code></pre>
+            </div>
+            <div class="u-win u-term">
+              <div class="u-win-bar"><i></i><i></i><i></i><span>tests/ui/app.uitest</span></div>
+<pre><code><span class="c"># ui test runs this on each host</span>
+expect <span class="s">"Pressed 0 times"</span> exists
+tap add
+tap add
+expect <span class="s">"Pressed 2 times"</span> exists</code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
 
-      <section class="ui-sec" id="start">
+    <div class="bar">
+      <section class="u-sec" id="start">
+        <p class="u-k">Get started</p>
         <h2>From an empty folder to the stores</h2>
-        <p>The <code>ui</code> tool makes the project, runs it while you work and builds what you ship.</p>
-        <ol class="ui-steps"><li><code class="cmd">ui new myapp</code>A project with an app, a test and an <code>AGENTS.md</code> for coding agents.</li><li><code class="cmd">ui serve ios</code>Runs the app and rebuilds it on every save. Also <code>android</code>, <code>web</code>, <code>macos</code>, <code>linux</code> and <code>windows</code>.</li><li><code class="cmd">ui release</code>Signed builds for the App Store and Google Play, the desktop and the web. <code>ui open ios</code> works from Xcode.</li></ol>
-        <p style="margin-top: 28px">Install the tool:</p>
-        <pre><code>git clone https://github.com/eskiu-packages/ui
+        <p class="u-intro">The <code>ui</code> tool makes the project, runs it while you work and builds what you ship.</p>
+        <ol class="u-steps"><li><span>01</span><code class="cmd">ui new myapp</code>A project with an app, a test and an <code>AGENTS.md</code> for coding agents.</li><li><span>02</span><code class="cmd">ui serve ios</code>Runs the app and rebuilds it on every save. Also <code>android</code>, <code>web</code>, <code>macos</code>, <code>linux</code> and <code>windows</code>.</li><li><span>03</span><code class="cmd">ui release</code>Signed builds for the App Store and Google Play, the desktop and the web. <code>ui open ios</code> works from Xcode.</li></ol>
+        <div class="u-install">
+          <p>Install the tool:</p>
+          <pre><code>git clone https://github.com/eskiu-packages/ui
 eskiuc ui/tools/ui/main.esk -o ~/.eskiu/bin/ui</code></pre>
+        </div>
       </section>
 
-      <section class="ui-sec" id="more">
-        <h2>Go further</h2>
-        <div class="ui-links"><a href="ui-components.html"><b>Components and APIs</b><span>Every element, hook and service</span></a><a href="https://github.com/eskiu-packages/ui-starter"><b>ui-starter</b><span>A whole app to start from: tabs, screens, a list from the network</span></a><a href="https://github.com/eskiu-packages/ui/blob/main/docs/webapp.md"><b>Web front ends on the desktop</b><span>A React bundle in the system's webview, with an Eskiu backend</span></a><a href="https://github.com/eskiu-packages/ui/blob/main/docs/design.md"><b>Design and product guides</b><span>How to lay out an app, how its screens look, and what makes it a product</span></a></div>
+      <section class="u-sec" id="more">
+        <p class="u-k">Go further</p>
+        <h2>Guides and examples</h2>
+        <div class="u-links" style="margin-top: 28px"><a href="ui-components.html"><b>Components and APIs</b><span>Every element, hook and service</span></a><a href="https://github.com/eskiu-packages/ui-starter"><b>ui-starter</b><span>A whole app to start from: tabs, screens, a list from the network</span></a><a href="https://github.com/eskiu-packages/ui/blob/main/docs/webapp.md"><b>Web front ends on the desktop</b><span>A React bundle in the system's webview, with an Eskiu backend</span></a><a href="https://github.com/eskiu-packages/ui/blob/main/docs/design.md"><b>Design and product guides</b><span>How to lay out an app, how its screens look, and what makes it a product</span></a></div>
       </section>
 
-      <p class="note ui-note">ui 0.7 needs Eskiu 0.16.2 or newer. The core, the kit and the iOS, Android and web hosts are on their way to 1.0. The macOS, Linux and Windows hosts and the device packages are in Preview: they can still change in a minor release and are not yet tested on their platform the way the rest is (<a href="https://github.com/eskiu-packages/ui/blob/main/docs/stability.md">stability</a>).</p>
+      <p class="note u-note">ui 0.7 needs Eskiu 0.16.2 or newer. The core, the kit and the iOS, Android and web hosts are on their way to 1.0. The macOS, Linux and Windows hosts and the device packages are in Preview: they can still change in a minor release and are not yet tested on their platform the way the rest is (<a href="https://github.com/eskiu-packages/ui/blob/main/docs/stability.md">stability</a>).</p>
     </div>
   </main>
   <section class="cta-band" aria-label="Get started">
@@ -212,6 +203,7 @@ eskiuc ui/tools/ui/main.esk -o ~/.eskiu/bin/ui</code></pre>
       <nav class="foot-links" aria-label="Footer"><a href="about.html">About Eskiu</a><a href="docs/index.html">Docs</a><a href="the-book-of-eskiu.html">Book</a><a href="docs/internals.html">Internals</a><a href="changelog.html">Changelog</a><a href="llms.txt">llms.txt</a><a href="https://github.com/eskiu-lang/eskiu">GitHub</a><a href="https://reactvision.xyz">ReactVision</a></nav>
     </div>
   </footer>
+<script>document.querySelectorAll("[data-copy]").forEach(function(b){b.addEventListener("click",function(){var t=b.textContent;navigator.clipboard.writeText(b.dataset.copy).then(function(){b.textContent=b.dataset.done||"Copied";setTimeout(function(){b.textContent=t},1500)})})});</script>
 <script src="navigation.js?v=cdf0e91001"></script>
 </body>
 </html>

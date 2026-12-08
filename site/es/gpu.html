@@ -18,64 +18,20 @@
   <link rel="alternate" hreflang="en" href="https://eskiu-lang.org/gpu.html" />
   <link rel="alternate" hreflang="es" href="https://eskiu-lang.org/es/gpu.html" />
   <link rel="alternate" hreflang="x-default" href="https://eskiu-lang.org/gpu.html" />
-  <link rel="icon" type="image/png" href="../../assets/logo.png" />
-  <meta name="theme-color" content="#fbf8f3" />
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg" />
+  <link rel="apple-touch-icon" href="../../assets/icon.png" />
+  <meta name="theme-color" content="#0c0b12" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="../page.css?v=02bd79b37f" />
-  <style>
-    .g-hero { display: grid; gap: 36px; padding-block: 56px 24px; align-items: center; }
-    .g-hero .eyebrow { margin-bottom: 18px; }
-    .g-hero h1 { margin: 0 0 20px; font-family: var(--serif); font-weight: 800; font-size: clamp(40px, 6vw, 68px);
-                 line-height: 1.03; letter-spacing: -0.035em; color: var(--ink); }
-    .g-hero .lede { margin: 0 0 28px; }
-    .g-hero img { display: block; width: 100%; height: auto; border-radius: 28px; border: 0; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25); }
-    .g-cta { display: flex; flex-wrap: wrap; gap: 12px; }
-    .g-cta a { display: inline-flex; align-items: center; height: 52px; padding: 0 24px; border-radius: 14px;
-               font-weight: 700; font-size: 16px; border: 1px solid var(--rule); }
-    .g-cta .dark { background: var(--ink); color: var(--paper); }
-    .g-cta .dark:hover { background: var(--purple); border-color: var(--purple); color: var(--on-accent); }
-    .g-cta .line { color: var(--ink); background: var(--surface); }
-    .g-cta .line:hover { background: var(--ink); color: var(--paper); }
-    .g-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding-block: 24px 8px; }
-    .g-stat { background: var(--surface); border: 1px solid var(--rule); border-radius: 16px; padding: 18px; }
-    .g-stat b { display: block; font-family: var(--serif); font-weight: 800; font-size: 34px; color: var(--ink);
-                letter-spacing: -0.02em; line-height: 1.1; }
-    .g-stat span { font-size: 15px; color: var(--muted); }
-    .g-row { display: grid; gap: 28px; padding-block: 64px; border-top: 1px solid var(--rule); align-items: center;
-             scroll-margin-top: 96px; }
-    .g-row h2 { margin: 0 0 14px; font-family: var(--serif); font-weight: 700; font-size: clamp(30px, 3.4vw, 40px);
-                line-height: 1.1; letter-spacing: -0.02em; color: var(--ink); }
-    .g-row p { margin: 0 0 16px; }
-    .g-row ul { margin: 0 0 16px; padding-left: 1.2em; }
-    .g-row li { margin-bottom: 6px; }
-    .g-row pre { margin: 0; }
-    .g-hero > *, .g-row > * { min-width: 0; }
-    .g-row figure { margin: 0; }
-    .g-row figure img { display: block; width: 100%; height: auto; border-radius: 24px; border: 0; box-shadow: none; }
-    .g-row figcaption { margin-top: 8px; font-size: 13px; color: var(--muted); }
-    .g-row .tablewrap { margin: 0 0 12px; }
-    .g-cards { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); }
-    .g-cards a { display: flex; flex-direction: column; gap: 6px; padding: 18px; background: var(--surface); color: var(--ink2);
-                 border: 1px solid var(--rule); border-radius: 16px; }
-    .g-cards a:hover { border-color: var(--ink); }
-    .g-cards b { color: var(--ink); font-size: 17px; }
-    @media (min-width: 960px) {
-      .g-hero { grid-template-columns: 1.05fr 1fr; gap: 64px; }
-      .g-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-      .g-row { grid-template-columns: 1fr 1.1fr; gap: 64px; }
-      .g-row.flip > :first-child { order: 2; }
-      .g-row p, .g-row li { font-size: 18px; }
-    }
-      .g-cta a { border-radius: 9999px; } .g-cta .dark:hover { background: var(--ink); border-color: var(--ink); opacity: 0.85; color: var(--paper); } .g-cards a:hover { border-color: var(--rule-hover); }
-  </style>
+  <link rel="stylesheet" href="../page.css?v=580d65d043" />
+  <link rel="stylesheet" href="../product.css?v=5700b0f015" />
 <link rel="stylesheet" href="../layout.css?v=c8d525ba23" />
 </head>
 <body><a class="skip-link" href="#main-content">Ir al contenido</a>
   <header class="top">
     <div class="bar top-in">
-      <a class="brand" href="index.html"><img src="../../assets/logo.png" alt="" />eskiu<span class="v">v0.17.0</span></a>
+      <a class="brand" href="index.html"><img src="../../assets/logo.svg" alt="" />eskiu<span class="v">v0.17.0</span></a>
       <nav class="nav" aria-label="Main"><div class="nav-g"><button type="button" class="nav-t" aria-expanded="false" aria-controls="nav-language">Lenguaje<svg viewBox="0 0 10 10" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button><div class="nav-m" id="nav-language"><a href="language.html#language"><b>El lenguaje</b><span>Memoria, tipos, errores e interoperabilidad con C</span></a><a href="language.html#compare"><b>Cómo se compara</b><span>Las decisiones de Eskiu</span></a><a href="language.html#status"><b>Estabilidad y madurez</b><span>Qué esperar antes de 1.0</span></a></div></div><div class="nav-g"><button type="button" class="nav-t" aria-expanded="false" aria-controls="nav-learn">Aprende<svg viewBox="0 0 10 10" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button><div class="nav-m" id="nav-learn"><a href="quickstart.html"><b>Empieza</b><span>Instálalo y corre un primer programa</span></a><a href="../the-book-of-eskiu.html"><b>El libro de Eskiu</b><span>El lenguaje, capítulo por capítulo</span></a><a href="agents.html"><b>Para agentes</b><span>Instala, maneja y prueba Eskiu desde un agente</span></a></div></div><div class="nav-g"><button type="button" class="nav-t" aria-expanded="false" aria-controls="nav-docs">Documentación<svg viewBox="0 0 10 10" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button><div class="nav-m" id="nav-docs"><a href="../docs/index.html"><b>Referencia</b><span>El lenguaje, la biblioteca estándar y el compilador</span></a><a href="platforms.html"><b>Plataformas</b><span>Destinos de compilación, herramientas y requisitos</span></a><a href="../docs/patterns.html"><b>Patrones y errores comunes</b><span>Capturas, duración, copias, limpieza, la frontera con C</span></a><a href="../docs/stability.html"><b>Política de estabilidad</b><span>Compatibilidad entre versiones</span></a><a href="../changelog.html"><b>Notas de versión</b><span>Qué cambió en cada versión</span></a></div></div><div class="nav-g cur"><button type="button" class="nav-t" aria-expanded="false" aria-controls="nav-ecosystem">Ecosistema<svg viewBox="0 0 10 10" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button><div class="nav-m" id="nav-ecosystem"><a href="ui.html"><b>Eskiu UI</b><span>Apps nativas para teléfonos, escritorio y la web</span></a><a href="gpu.html" aria-current="page"><b>GPU</b><span>Cómputo, modelos 3D y aprendizaje automático sobre WebGPU</span></a><a href="packages.html"><b>Paquetes</b><span>Bibliotecas que amplían el lenguaje</span></a><a href="showcase.html"><b>Hecho con Eskiu</b><span>Proyectos y casos de uso</span></a></div></div><a class="nav-t" href="https://github.com/eskiu-lang/eskiu">GitHub</a></nav>
       <div class="top-right">
         <span class="lang"><a href="../gpu.html" onclick="try{localStorage.setItem('eskiu-lang','en')}catch(e){}">EN</a> / <span aria-current="page">ES</span></span>
@@ -85,124 +41,165 @@
     </div>
     <nav class="drawer" id="drawer" aria-label="Main"><div class="dr-g"><span class="dr-h">Lenguaje</span><a href="language.html#language">El lenguaje</a><a href="language.html#compare">Cómo se compara</a><a href="language.html#status">Estabilidad y madurez</a></div><div class="dr-g"><span class="dr-h">Aprende</span><a href="quickstart.html">Empieza</a><a href="../the-book-of-eskiu.html">El libro de Eskiu</a><a href="agents.html">Para agentes</a></div><div class="dr-g"><span class="dr-h">Documentación</span><a href="../docs/index.html">Referencia</a><a href="platforms.html">Plataformas</a><a href="../docs/patterns.html">Patrones y errores comunes</a><a href="../docs/stability.html">Política de estabilidad</a><a href="../changelog.html">Notas de versión</a></div><div class="dr-g"><span class="dr-h">Ecosistema</span><a href="ui.html">Eskiu UI</a><a href="gpu.html" aria-current="page">GPU</a><a href="packages.html">Paquetes</a><a href="showcase.html">Hecho con Eskiu</a></div><a class="dr-gh" href="https://github.com/eskiu-lang/eskiu">GitHub</a></nav>
   </header>
-  <main id="main-content">
+  <main id="main-content" class="u">
+    <section class="u-dark">
+      <div class="bar u-hero">
+        <span class="u-pill"><i></i>gpu 0.8 / Metal, Vulkan, DirectX 12 y WebGPU</span>
+        <h1>Cómputo, gráficos<br /><span>y ML en la GPU</span></h1>
+        <p class="lede">Kernels, modelos PBR, inferencia y entrenamiento de LLM sobre WebGPU. Una sola API para Metal, Vulkan y DirectX 12, en escritorio, teléfonos y el navegador, con shaders en WGSL.</p>
+        <div class="u-act">
+          <span class="u-cmd"><span><b>$</b> eskiuc add gpu</span><button type="button" data-copy="eskiuc add gpu --git https://github.com/eskiu-packages/gpu --rev v0.8.0" data-done="Copiado">Copiar</button></span>
+          <a class="u-btn pri" href="https://github.com/eskiu-packages/gpu/tree/main/examples">Ejemplos</a>
+          <a class="u-btn sec" href="https://github.com/eskiu-packages/gpu">GitHub</a>
+        </div>
+        <figure class="u-art"><img src="../../assets/gpu-helmet.jpg" alt="El modelo glTF DamagedHelmet, dibujado por el paquete gpu de Eskiu con sombreado físico" width="1200" height="1200" /></figure>
+      </div>
+      <ul class="bar u-stats" aria-label="Cifras"><li><b>45 tok/s</b>Llama 2 7B Q4_0 en una Apple M4 Pro</li><li><b>97%</b>de precisión en MNIST en tres épocas</li><li><b>6</b>macOS, Linux, Windows, iOS, Android y el navegador</li><li><b>MIT</b>código abierto</li></ul>
+    </section>
+
     <div class="bar">
-      <section class="g-hero">
-        <div>
-          <div class="eyebrow">Paquete / eskiu-packages/gpu / v0.7.2</div>
-          <h1>Cómputo, gráficos y machine learning en la GPU</h1>
-          <p class="lede">Kernels, modelos PBR, inferencia y entrenamiento de LLM sobre WebGPU. Una sola API para Metal, Vulkan y DirectX 12, en escritorio y en teléfonos, con shaders en WGSL.</p>
-          <div class="g-cta">
-            <a class="dark" href="https://github.com/eskiu-packages/gpu">Ver en GitHub</a>
-            <a class="line" href="https://github.com/eskiu-packages/gpu/tree/main/examples">Ver los ejemplos</a>
+      <section class="u-sec" id="compute">
+        <div class="u-split top">
+          <div>
+            <p class="u-k">Cómputo</p>
+            <h2>Un kernel es un string de WGSL</h2>
+            <p class="u-intro">Buffers de almacenamiento, kernels y dispatches, con los resultados de vuelta en la memoria de Eskiu. Cada llamada que puede fallar regresa un <code>Result</code> con el mensaje de la capa de validación de WebGPU, y un error de WGSL trae su línea y columna.</p>
           </div>
-        </div>
-        <img src="../../assets/gpu-helmet.jpg" alt="El modelo glTF DamagedHelmet, dibujado por el paquete gpu de Eskiu con sombreado físico" width="1200" height="1200" />
-      </section>
-      <section class="g-stats"><div class="g-stat"><b>45 tok/s</b><span>Llama 2 7B Q4_0 en una Apple M4 Pro</span></div><div class="g-stat"><b>97%</b><span>de precisión en MNIST en tres épocas</span></div><div class="g-stat"><b>6 plataformas</b><span>macOS, Linux, Windows, iOS, Android y el navegador</span></div><div class="g-stat"><b>MIT</b><span>Código abierto</span></div></section>
+          <div class="u-win">
+            <div class="u-win-bar"><i></i><i></i><i></i><span>twice.esk</span></div>
+<pre><code><span class="k">import</span> &lt;gpu&gt;;
 
-      <section class="g-row" id="compute">
-        <div>
-          <h2>Un kernel es un string de WGSL</h2>
-          <p>Buffers de almacenamiento, kernels y dispatches, con los resultados de vuelta en la memoria de Eskiu. Cada llamada que puede fallar regresa un <code>Result</code> con el mensaje de la capa de validación de WebGPU, y un error de WGSL trae su línea y columna.</p><p>Debajo, <code>&lt;gpu/raw&gt;</code> es todo <code>webgpu.h</code> y <code>wgpu.h</code>, generado, con el layout de cada struct comprobado contra el compilador de C.</p>
-        </div>
-        <pre><code>import &lt;io&gt;;
-import &lt;gpu&gt;;
+<span class="t">string</span> twice = <span class="s">"@group(0) @binding(0) var&lt;storage, read_write&gt; v: array&lt;f32&gt;;\n"</span>
+    <span class="s">"@compute @workgroup_size(64)\n"</span>
+    <span class="s">"fn main(@builtin(global_invocation_id) id: vec3&lt;u32&gt;) {\n"</span>
+    <span class="s">"    v[id.x] = v[id.x] * 2.0;\n"</span>
+    <span class="s">"}\n"</span>;
 
-string twice = "@group(0) @binding(0) var&lt;storage, read_write&gt; v: array&lt;f32&gt;;\n"
-    "@compute @workgroup_size(64)\n"
-    "fn main(@builtin(global_invocation_id) id: vec3&lt;u32&gt;) {\n"
-    "    v[id.x] = v[id.x] * 2.0;\n"
-    "}\n";
-
-Result&lt;int, string&gt; run() {
-    float[256] data;
-    for (i in 0..256) data[i] = (float)i;
+Result&lt;<span class="t">int</span>, <span class="t">string</span>&gt; run() {
+    <span class="t">float</span>[256] data;
+    <span class="k">for</span> (i <span class="k">in</span> 0..256) data[i] = (<span class="t">float</span>)i;
     Gpu gpu = gpu_open()?;
-    defer gpu.release();
-    GpuBuffer v = gpu.storage(&amp;data, sizeof(data))?;
-    defer v.release();
-    GpuKernel k = gpu.kernel(twice, "main")?;
-    defer k.release();
+    <span class="k">defer</span> gpu.release();
+    GpuBuffer v = gpu.storage(&amp;data, <span class="k">sizeof</span>(data))?;
+    <span class="k">defer</span> v.release();
+    GpuKernel k = gpu.kernel(twice, <span class="s">"main"</span>)?;
+    <span class="k">defer</span> k.release();
     k.bind(0, &amp;v);
     k.dispatch(4, 1, 1)?;
-    v.read(&amp;data, sizeof(data))?;
-    printf("%.1f\n", (double)data[255]);   <span class="c">// 510.0</span>
-    return Ok&lt;int, string&gt;(0);
+    v.read(&amp;data, <span class="k">sizeof</span>(data))?;
+    printf(<span class="s">"%.1f\n"</span>, (<span class="t">double</span>)data[255]);   <span class="c">// 510.0</span>
+    <span class="k">return</span> Ok&lt;<span class="t">int</span>, <span class="t">string</span>&gt;(0);
 }</code></pre>
+          </div>
+        </div>
+        <div class="u-facts">
+          <div><h3>Todo WebGPU por debajo</h3><p><code>&lt;gpu/raw&gt;</code> es todo <code>webgpu.h</code> y <code>wgpu.h</code>, generado, con el layout de cada struct comprobado contra el compilador de C.</p></div>
+          <div><h3>El tiempo en la GPU</h3><p><code>GpuTimer</code> lee el tiempo de GPU de un cuadro y de cada render pass con timestamp queries, sin esperarlas.</p></div>
+          <div><h3>Encuentra lo que crece</h3><p><code>gpu_counts()</code> da los buffers, texturas con sus bytes, pipelines, bind groups y samplers vivos, para comparar dos lecturas.</p></div>
+        </div>
       </section>
 
-      <section class="g-row flip" id="models">
-        <div>
-          <h2>Modelos 3D, el formato de AR y VR</h2>
-          <p><code>&lt;gpu/gltf&gt;</code> carga glTF 2.0 (<code>.gltf</code> y <code>.glb</code>) y <code>&lt;gpu/obj&gt;</code> OBJ de Wavefront con sus materiales MTL, los modelos <code>.vrx</code> de ViroReact se cargan con <code>&lt;gpu/vrx&gt;</code>, y <code>&lt;gpu/model&gt;</code> dibuja cualquiera de ellos con sombreado físico, normal maps, modos de alfa, skinning, morph targets y animación, con iluminación basada en imágenes (<code>&lt;gpu/ibl&gt;</code>) y sombras.</p><p>Debajo están las piezas de un renderizador completo: varios render targets, stencil, multisampling, texturas cúbicas y en arreglo, mipmaps hechos en la GPU, mapas de sombras con samplers de comparación, texturas BC, ETC2 y ASTC desde archivos KTX y KTX2, y cuadros de cámara y de video dibujados desde YUV (<code>&lt;gpu/yuv&gt;</code>). El paquete <a href="packages.html#scene">scene</a> arma encima un grafo de escena con luces y materiales.</p><p>PNG, JPEG (baseline y progresivo, con su orientación EXIF) y HDR de Radiance se decodifican en Eskiu puro. <code>&lt;gpu/window&gt;</code> abre una ventana con SDL3, con su teclado, su mouse (en pixeles del área de dibujo, también en pantallas de alta densidad), toque y gamepads, con conexión en caliente, zonas muertas y vibración.</p>
-          <pre><code>Gltf data = model_load("helmet.glb")?;   <span class="c">// or a .gltf, or an .obj</span>
-defer data.free();
+      <section class="u-sec" id="models">
+        <p class="u-k">Gráficos</p>
+        <h2>Modelos 3D, el formato de AR y VR</h2>
+        <p class="u-intro"><code>&lt;gpu/gltf&gt;</code> carga glTF 2.0, <code>&lt;gpu/obj&gt;</code> OBJ de Wavefront con sus materiales MTL y <code>&lt;gpu/vrx&gt;</code> los modelos <code>.vrx</code> de ViroReact. <code>&lt;gpu/model&gt;</code> dibuja cualquiera de ellos con sombreado físico, iluminación basada en imágenes y sombras.</p>
+        <div class="u-split">
+          <div class="u-win">
+            <div class="u-win-bar"><i></i><i></i><i></i><span>viewer.esk</span></div>
+<pre><code>Gltf data = model_load(<span class="s">"helmet.glb"</span>)?;   <span class="c">// o un .gltf, .obj o .vrx</span>
+<span class="k">defer</span> data.free();
 GpuModel model = gpu.model(&amp;data, surface.format)?;
-defer model.release();
+<span class="k">defer</span> model.release();
 
-<span class="c">// every frame</span>
+<span class="c">// en cada cuadro</span>
 data.animate(0, seconds);
 model.update(mat4_identity());
 GpuCamera cam = model.camera(aspect);
 GpuPass pass = gpu.pass(frame.view, GpuColor{0.1, 0.1, 0.1, 1.0}, &amp;depth);
 model.draw(&amp;pass, &amp;cam);
 pass.end()?;</code></pre>
+          </div>
+          <figure class="u-figure">
+            <img src="../../assets/gpu-helmet-front.jpg" alt="El modelo DamagedHelmet de frente, con su visor emisivo" width="1000" height="1000" loading="lazy" />
+            <figcaption>DamagedHelmet de theblueturtle_ (CC BY 4.0), de los modelos de ejemplo de glTF de Khronos.</figcaption>
+          </figure>
         </div>
-        <figure>
-          <img src="../../assets/gpu-helmet-front.jpg" alt="El modelo DamagedHelmet de frente, con su visor emisivo" width="1000" height="1000" loading="lazy" />
-          <figcaption>DamagedHelmet de theblueturtle_ (CC BY 4.0), de los modelos de ejemplo de glTF de Khronos.</figcaption>
-        </figure>
-      </section>
-
-      <section class="g-row" id="ml">
-        <div>
-          <h2>Machine learning en la GPU</h2>
-          <p><code>&lt;gpu/nn&gt;</code> corre inferencia de transformers desde archivos GGUF, safetensors y llama2.c. El ejemplo de Llama 2 graba el forward pass una vez y lo repite como un solo compute pass por token, en f32, f16, Q8_0 y Q4_0.</p>
-        </div>
-        <div>
-          <div class="tablewrap"><table>
-            <tr><th>Modelo</th><th>Eskiu</th><th>Referencia</th></tr><tr><td>stories110M (llama2.c, f16)</td><td>350 tokens/s</td><td>llama2.c en CPU: 22</td></tr><tr><td>TinyLlama 1.1B Q4_0</td><td>178 tokens/s</td><td>llama.cpp (Metal): 260</td></tr><tr><td>Llama 2 7B Q4_0</td><td>45 tokens/s</td><td>llama.cpp (Metal): 58</td></tr>
-          </table></div>
-          <p class="note">Apple M4 Pro, decodificación greedy. Las salidas coinciden con llama2.c byte por byte, y con llama.cpp y Hugging Face transformers token por token, en los prompts probados.</p>
+        <div class="u-bento" style="margin-top: 40px">
+          <div><h3>Un renderizador completo</h3><p>Varios render targets, stencil, multisampling, texturas cúbicas y en arreglo, mipmaps hechos en la GPU y mapas de sombras con samplers de comparación.</p></div>
+          <div><h3>Materiales y movimiento</h3><p>Normal maps, modos de alfa, skinning, morph targets y animación, y texturas BC, ETC2 y ASTC desde archivos KTX y KTX2.</p></div>
+          <div><h3>Imágenes y ventanas</h3><p>PNG, JPEG y HDR de Radiance se decodifican en Eskiu puro. <code>&lt;gpu/window&gt;</code> abre una ventana con SDL3, con teclado, mouse, toque y gamepads.</p></div>
+          <div><h3>Cámara y video</h3><p>Cuadros dibujados desde YUV con <code>&lt;gpu/yuv&gt;</code>, para vistas previas de cámara y reproductores de video.</p></div>
+          <div class="wide"><h3>Un grafo de escena encima</h3><p>El paquete <a href="packages.html#scene">scene</a> arma nodos, luces, materiales, física y animación sobre <code>&lt;gpu/model&gt;</code>, y <code>&lt;gpu/external&gt;</code> dibuja en las texturas de visionOS y Quest.</p></div>
         </div>
       </section>
+    </div>
 
-      <section class="g-row flip" id="train">
-        <div>
-          <h2>Entrenamiento con diferenciación automática</h2>
-          <p><code>&lt;gpu/train&gt;</code> arma un grafo de operaciones y graba el gradiente de cada una. El ejemplo de MNIST llega a 97% de precisión en tres épocas de unos 0.4 segundos, y guarda los pesos como safetensors que PyTorch carga con la misma precisión.</p>
+    <section class="u-dark u-agent" id="ml">
+      <div class="bar">
+        <div class="u-sec" style="padding-block: 0">
+          <p class="u-k">Machine learning</p>
+          <h2>Inferencia de LLM en la GPU</h2>
+          <p class="u-intro"><code>&lt;gpu/nn&gt;</code> corre inferencia de transformers desde archivos GGUF, safetensors y llama2.c. El ejemplo de Llama 2 graba el forward pass una vez y lo repite como un solo compute pass por token, en f32, f16, Q8_0 y Q4_0.</p>
+          <ul class="u-stats u-bench-dark" aria-label="Tokens por segundo"><li><b>350 tok/s</b>stories110M, f16<br />llama2.c en la CPU: 22</li><li><b>178 tok/s</b>TinyLlama 1.1B, Q4_0<br />llama.cpp en Metal: 260</li><li><b>45 tok/s</b>Llama 2 7B, Q4_0<br />llama.cpp en Metal: 58</li><li><b>Exacta</b>byte por byte con llama2.c, token por token con llama.cpp</li></ul>
+          <p class="u-darknote">Apple M4 Pro, decodificación greedy, en los prompts probados contra llama2.c, llama.cpp y Hugging Face transformers.</p>
         </div>
-        <pre><code>NnGraph g = gpu.nn_graph(100)?;
+      </div>
+    </section>
+
+    <div class="bar">
+      <section class="u-sec" id="train">
+        <div class="u-split">
+          <div>
+            <p class="u-k">Entrenamiento</p>
+            <h2>Diferenciación automática</h2>
+            <p class="u-intro"><code>&lt;gpu/train&gt;</code> arma un grafo de operaciones y graba el gradiente de cada una. El ejemplo de MNIST llega a 97% de precisión en tres épocas de unos 0.4 segundos, y guarda los pesos como safetensors que PyTorch carga con la misma precisión.</p>
+          </div>
+          <div class="u-win">
+            <div class="u-win-bar"><i></i><i></i><i></i><span>mnist.esk</span></div>
+<pre><code>NnGraph g = gpu.nn_graph(100)?;
 NnVar x = g.input(784);
 NnVar labels = g.labels();
-NnVar h = g.relu(g.bias(g.matmul(x, g.param(784, 128, 0.05)), g.param(1, 128, 0.0)));
-NnVar logits = g.bias(g.matmul(h, g.param(128, 10, 0.125)), g.param(1, 10, 0.0));
+NnVar h = g.relu(g.bias(g.matmul(x, g.param(784, 128, 0.05)),
+                        g.param(1, 128, 0.0)));
+NnVar logits = g.bias(g.matmul(h, g.param(128, 10, 0.125)),
+                      g.param(1, 10, 0.0));
 NnVar loss = g.cross_entropy(logits, labels);
-g.backward(loss)?;   <span class="c">// the gradients of every operation</span>
-g.adam(0.001);       <span class="c">// and the optimizer step</span></code></pre>
+g.backward(loss)?;   <span class="c">// el gradiente de cada operación</span>
+g.adam(0.001);       <span class="c">// y el paso del optimizador</span></code></pre>
+          </div>
+        </div>
       </section>
 
-      <section class="g-row" id="platforms">
-        <div>
-          <h2>Dónde corre</h2>
-          <p>Los módulos de GPU pasan por wgpu-native, en escritorio y en teléfonos. En una app de <a href="ui.html">eskiu-packages/ui</a>, <code>&lt;gpu/ui&gt;</code> monta un <code>GpuView</code> donde dibujar (un <code>CAMetalLayer</code> en iOS, un <code>SurfaceView</code> en Android). En el navegador WebGPU es el del propio navegador, que no puede bloquearse esperando a la GPU, así que ahí los mismos programas compilan con emdawnwebgpu de emscripten, y JSPI o Asyncify hacen las esperas. Un navegador sin adaptador de WebGPU los corre sobre WebGL2, con los shaders de WGSL traducidos a GLSL por naga: el renderizado, los modelos, la iluminación basada en imágenes y los cuadros YUV dan los mismos pixeles, y el cómputo queda fuera. Para visores, <code>&lt;gpu/external&gt;</code> dibuja en las texturas que entrega el compositor: los drawables de Metal en visionOS y las imágenes del swapchain de OpenXR en Quest. Lo demás es Eskiu puro y corre en todas las plataformas.</p>
+      <section class="u-sec" id="platforms">
+        <div class="u-split" style="align-items: start">
+          <div>
+            <p class="u-k">Plataformas</p>
+            <h2>Dónde corre</h2>
+            <p class="u-intro">Los módulos de GPU pasan por wgpu-native en escritorio y teléfonos. En el navegador los mismos programas compilan con emdawnwebgpu de emscripten, y un navegador sin adaptador de WebGPU los corre sobre WebGL2, con el WGSL traducido a GLSL: el renderizado, los modelos, la iluminación basada en imágenes y los cuadros YUV dan los mismos pixeles, y el cómputo queda fuera.</p>
+            <p style="margin: 0; font-size: 15px">En una app de <a href="ui.html">Eskiu UI</a>, <code>&lt;gpu/ui&gt;</code> monta un <code>GpuView</code> para dibujar. Para visores, <code>&lt;gpu/external&gt;</code> dibuja en las texturas que entrega el compositor: los drawables de Metal en visionOS y las imágenes del swapchain de OpenXR en Quest.</p>
+          </div>
+          <div class="u-frame">
+            <table class="u-table">
+              <tr><th>Plataforma</th><th>Backend</th></tr><tr><td>macOS arm64</td><td>Metal</td></tr><tr><td>Linux x86-64</td><td>Vulkan</td></tr><tr><td>Windows x86-64</td><td>DirectX 12, Vulkan</td></tr><tr><td>iOS (arm64, simulator)</td><td>Metal</td></tr><tr><td>Android (arm64, x86-64)</td><td>Vulkan</td></tr><tr><td>WebAssembly</td><td>WebGPU (emdawnwebgpu), o WebGL2</td></tr>
+            </table>
+          </div>
         </div>
-        <div class="tablewrap"><table>
-          <tr><th>Plataforma</th><th>Backend</th></tr><tr><td>macOS arm64</td><td>Metal</td></tr><tr><td>Linux x86-64</td><td>Vulkan</td></tr><tr><td>Windows x86-64</td><td>DirectX 12, Vulkan</td></tr><tr><td>iOS (arm64, simulador)</td><td>Metal</td></tr><tr><td>Android (arm64, x86-64)</td><td>Vulkan</td></tr><tr><td>WebAssembly</td><td>El WebGPU del navegador (emdawnwebgpu), o WebGL2</td></tr>
-        </table></div>
       </section>
 
-      <section class="g-row flip" id="start">
-        <div>
-          <h2>Empieza</h2>
-          <p>El paquete nombra en su manifiesto los archivos de release de wgpu-native: el primer build descarga el de tu máquina, comprueba su SHA-256 y lo enlaza. Una ventana de escritorio obtiene SDL3 igual, de un build que publica el paquete; <code>ESKIU_SYSTEM_LIBS=SDL3</code> enlaza la copia del sistema en su lugar. Requiere Eskiu 0.15.1 o más nuevo, y 0.16.0 para compilar para visionOS.</p>
-          <div class="g-cards"><a href="https://github.com/eskiu-packages/gpu"><b>GitHub</b><span>Código, pruebas e issues</span></a><a href="https://github.com/eskiu-packages/gpu/tree/main/examples"><b>Ejemplos</b><span>Un triángulo, un cubo con textura, un visor de glTF y OBJ, Llama 2, MNIST</span></a><a href="packages.html"><b>Todos los paquetes</b><span>Lo demás que está a un eskiuc add de distancia</span></a></div>
+      <section class="u-sec" id="start">
+        <p class="u-k">Empieza</p>
+        <h2>A un comando</h2>
+        <p class="u-intro">El paquete nombra en su manifiesto los archivos de release de wgpu-native: el primer build descarga el de tu máquina, comprueba su SHA-256 y lo enlaza. Una ventana de escritorio obtiene SDL3 igual; <code>ESKIU_SYSTEM_LIBS=SDL3</code> enlaza la copia del sistema en su lugar.</p>
+        <div class="u-win u-term" style="max-width: 820px">
+          <div class="u-win-bar"><i></i><i></i><i></i><span>terminal</span></div>
+<pre><code><span class="p">$</span> eskiuc new myapp &amp;&amp; cd myapp
+<span class="p">$</span> eskiuc add gpu --git https://github.com/eskiu-packages/gpu --rev v0.8.0
+<span class="p">$</span> eskiuc build</code></pre>
         </div>
-        <pre><code>eskiuc new myapp &amp;&amp; cd myapp
-eskiuc add gpu --git https://github.com/eskiu-packages/gpu --rev v0.7.2
-eskiuc build</code></pre>
+        <div class="u-links" style="margin-top: 28px"><a href="https://github.com/eskiu-packages/gpu/tree/main/examples"><b>Ejemplos</b><span>Un triángulo, un cubo con textura, un visor de glTF y OBJ, Llama 2, MNIST</span></a><a href="https://github.com/eskiu-packages/gpu"><b>GitHub</b><span>Código, documentación, pruebas e issues</span></a><a href="packages.html#scene"><b>scene</b><span>Un grafo de escena con luces, física y animación sobre gpu</span></a><a href="packages.html"><b>Todos los paquetes</b><span>Lo demás que está a un eskiuc add de distancia</span></a></div>
       </section>
+
+      <p class="note u-note">gpu 0.8 requiere Eskiu 0.15.1 o más nuevo, y 0.16.0 para compilar para visionOS.</p>
     </div>
   </main>
   <section class="cta-band" aria-label="Empieza">
@@ -224,6 +221,7 @@ eskiuc build</code></pre>
       <nav class="foot-links" aria-label="Pie de página"><a href="about.html">Acerca de Eskiu</a><a href="../docs/index.html">Docs</a><a href="../the-book-of-eskiu.html">Libro</a><a href="../docs/internals.html">Internals</a><a href="../changelog.html">Cambios</a><a href="../llms.txt">llms.txt</a><a href="https://github.com/eskiu-lang/eskiu">GitHub</a><a href="https://reactvision.xyz">ReactVision</a></nav>
     </div>
   </footer>
+<script>document.querySelectorAll("[data-copy]").forEach(function(b){b.addEventListener("click",function(){var t=b.textContent;navigator.clipboard.writeText(b.dataset.copy).then(function(){b.textContent=b.dataset.done||"Copied";setTimeout(function(){b.textContent=t},1500)})})});</script>
 <script src="../navigation.js?v=cdf0e91001"></script>
 </body>
 </html>
