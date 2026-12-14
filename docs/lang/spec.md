@@ -3831,8 +3831,9 @@ how a module links a library on one platform only:
 #endif
 ```
 
-The libraries are only used when `eskiuc` links an executable; `-c`, a `.o`
-output and `--freestanding` ignore them, and `--no-default-libs` drops them.
+The libraries are used when `eskiuc` links: an executable or a shared library (`.so`,
+`.dylib`, `.dll`). `-c`, an object output (`.o`, `.obj`), a static library (`.a`,
+`.lib`) and `--freestanding` ignore them, and `--no-default-libs` drops them.
 
 ### Predefined macros
 

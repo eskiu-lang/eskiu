@@ -505,14 +505,16 @@ Expected output (truncated):
 ```
 Tokenizing: examples/hello.esk
 ========================================================
-  Line   1, Col   1           EXTERN  'extern'
-  Line   1, Col   8              INT  'int'
-  Line   1, Col  12            IDENT  'printf'
-  Line   1, Col  18           LPAREN  '('
-  Line   1, Col  19           STRING  'string'
+  Line   1, Col   1           IMPORT  'import'
+  Line   1, Col   8               LT  '<'
+  Line   1, Col   9            IDENT  'io'
+  Line   1, Col  11               GT  '>'
+  Line   1, Col  12        SEMICOLON  ';'
+  Line   3, Col   1              INT  'int'
+  Line   3, Col   5            IDENT  'add'
   ...
 ========================================================
-Total tokens: 57
+Total tokens: 52
 ```
 
 ### `--test-parser`

@@ -16,6 +16,11 @@ project follows the compatibility rules in [docs/lang/stability.md](docs/lang/st
 
 ### Fixed
 
+- A function whose parameters are pointers spelled one way passes where a fn type spells
+  them the other way: the C++ compiler rejected `handle(*HttpRequest, *HttpResponse)` for
+  `http_serve`'s `fn(HttpRequest*, HttpResponse*)->void`, the tutorial's own example (the
+  self-hosted compiler accepted it).
+
 - `-Wformat` no longer checks `sscanf` and the rest of the scanf family as printf-style
   functions: `sscanf(s, "%d", &n)` warned that `%d` expects an int. Both compilers.
 

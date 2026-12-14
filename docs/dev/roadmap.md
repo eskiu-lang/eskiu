@@ -25,7 +25,10 @@ first-class in the language without giving up general systems use.
   the DOM on the web and a webview window on macOS from one Eskiu codebase. `ui serve`
   shows a change in under a second, `ui open` makes Xcode and Android Studio projects whose
   Run builds the Eskiu code, and `ui release` builds for the App Store and Google Play.
-  Packages for location, notifications and the camera build on it.
+  A block, a handler or an effect that throws no longer ends the app: an `ErrorBoundary`
+  shows a fallback and `ui_on_error` gets the error
+  ([`ui-error-recovery.md`](ui-error-recovery.md)). Packages for location, notifications
+  and the camera build on it.
 - **Language.** C-style syntax and C integer semantics, structs with methods, structural
   interfaces, monomorphized generics with constraints, sum types with exhaustive `match`,
   closures with escape analysis, exceptions, `defer`/`errdefer`, slices, checked nullable
@@ -51,12 +54,7 @@ first-class in the language without giving up general systems use.
   oracle checked against clang, a negative-program corpus, and the stdlib parsers under
   AddressSanitizer).
 
-## Next: 0.15
-
-- **Recoverable exceptions in ui.** 0.14 brought the language's part (`catch (_)` and
-  `exception_text()`); next, ui keeps an app running when a block, a handler or an effect
-  throws, with `ErrorBoundary` and `ui_on_error`. The plan:
-  [`ui-error-recovery.md`](ui-error-recovery.md).
+## Next: 0.18
 
 - **Build times.** Measured on `examples/scripts/organize.esk` (11 stdlib imports, the
   file `tests/editor_timing.sh` budgets): lexing all the imported text is about 5% of an
