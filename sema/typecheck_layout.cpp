@@ -293,6 +293,17 @@ static std::string int32AsInt(const std::string& t) {
     return out;
 }
 
+// Every pointer in `t` spelled leading-star (`A*` and `*A` are one type), recursively
+// through fn parameters and results, template arguments and array elements.
+static void leadingPointers(ty::Type& t) {
+    if (t.kind == ty::Type::Kind::Pointer && !t.bindingConst) t.ptrLeading = true;
+    if (t.pointee) leadingPointers(*t.pointee);
+    for (auto& a : t.args) leadingPointers(a);
+    for (auto& p : t.params) leadingPointers(p);
+    if (t.ret) leadingPointers(*t.ret);
+    if (t.elem) leadingPointers(*t.elem);
+}
+
 bool TypeChecker::isValidAssignment(const std::string& lhsType, const std::string& rhsType) {
     // const-correctness: reject a conversion that would silently drop a pointee
     // const (`const int*` → `int*`). Adding const (`int*` → `const int*`) is fine.
@@ -323,8 +334,12 @@ bool TypeChecker::isValidAssignment(const std::string& lhsType, const std::strin
     // would otherwise satisfy. (A null fn pointer is handled by the `null` case above.)
     {
         ty::Type lt = ty::Type::parse(lhs), rt = ty::Type::parse(rhs);
-        if (lt.isFn() || rt.isFn())
-            return lt.isFn() && rt.isFn() && int32AsInt(lt.str()) == int32AsInt(rt.str());
+        if (lt.isFn() || rt.isFn()) {
+            if (!lt.isFn() || !rt.isFn()) return false;
+            leadingPointers(lt);
+            leadingPointers(rt);
+            return int32AsInt(lt.str()) == int32AsInt(rt.str());
+        }
     }
 
     if (isPointerType(lhs) && isPointerType(rhs)) return pointeesCompatible(lhs, rhs);

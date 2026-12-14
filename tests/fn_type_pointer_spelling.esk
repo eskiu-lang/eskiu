@@ -1,0 +1,21 @@
+// A pointer in a fn type is one type whatever its spelling: `fn(A*)->void` takes a
+// function declared with `*A`, also nested in another fn type and in the result.
+import <io>;
+
+struct A { int x; }
+
+void call(fn(A*)->void f, A* a) { f(a); }
+void bump(*A a) { a.x = a.x + 1; }
+void twice(fn(fn(*A)->void, *A)->void g, *A a) { g(bump, a); g(bump, a); }
+void runner(fn(A*)->void f, A* p) { f(p); bump(p); }
+*A self_of(A* a) { return a; }
+
+int main() {
+    A a;
+    a.x = 0;
+    call(bump, &a);
+    twice(runner, &a);
+    fn(*A)->*A id = self_of;
+    printf("%d %d\n", a.x, id(&a).x);
+    return 0;
+}
