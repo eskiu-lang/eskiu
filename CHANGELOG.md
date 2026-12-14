@@ -16,6 +16,9 @@ project follows the compatibility rules in [docs/lang/stability.md](docs/lang/st
 
 ### Fixed
 
+- `-Wformat` no longer checks `sscanf` and the rest of the scanf family as printf-style
+  functions: `sscanf(s, "%d", &n)` warned that `%d` expects an int. Both compilers.
+
 - On 32-bit targets (wasm32, 32-bit ARM, i686), `size_t`, `ssize_t` and `c_long` across
   function values: an extern such as `memset` or `strlen` used as a `fn(...)` value took
   and returned the C width while its callers passed an `int64` (on wasm32, a "function
