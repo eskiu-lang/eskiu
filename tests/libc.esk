@@ -22,6 +22,15 @@ int main() {
     *char d = strdup("dup");
     printf("%s\n", (string)d);
     free((*void)d);
+    char[32] line;
+    strcpy(&line[0], "a,b;;c");
+    for (*char t = strtok(&line[0], ",;"); t != null; t = strtok(null, ",;")) {
+        printf("[%s]", (string)t);
+    }
+    strcpy(&line[0], "x y");
+    *char save = null;
+    *char first = strtok_r(&line[0], " ", &save);
+    printf(" %s %s\n", (string)first, (string)strtok_r(null, " ", &save));
     *string end = null;
     printf("%lld %llu %.2f %lld %d %.1f\n", strtoll("-42xyz", end, 10), strtoull("ff", null, 16), strtod("3.25", null), atoll("123456789012"), atoi("7"), atof("2.5"));
     printf("%lld\n", llabs(-9));

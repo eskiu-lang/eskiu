@@ -43,13 +43,19 @@ extern *char strrchr(string s, int c);
 extern *char strpbrk(string s, string accept);
 extern size_t strspn(string s, string accept);
 extern size_t strcspn(string s, string reject);
+extern *char strtok(*char s, string delim);
 #ifdef _WIN32
 extern *char _strdup(string s);
 *char strdup(string s) {
     return _strdup(s);
 }
+extern *char strtok_s(*char s, string delim, **char save);
+*char strtok_r(*char s, string delim, **char save) {
+    return strtok_s(s, delim, save);
+}
 #else
 extern *char strdup(string s);
+extern *char strtok_r(*char s, string delim, **char save);
 extern int strcasecmp(string a, string b);
 extern int strncasecmp(string a, string b, size_t n);
 #endif
