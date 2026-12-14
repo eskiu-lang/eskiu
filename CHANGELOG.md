@@ -9,6 +9,11 @@ project follows the compatibility rules in [docs/lang/stability.md](docs/lang/st
 
 ## [Unreleased]
 
+### Added
+
+- `<libc>` declares `strtok` and `strtok_r` (on Windows, `strtok_r` calls the CRT's
+  `strtok_s`), so ported C code that splits strings builds without its own `extern`.
+
 ### Fixed
 
 - On 32-bit targets (wasm32, 32-bit ARM, i686), `size_t`, `ssize_t` and `c_long` across
