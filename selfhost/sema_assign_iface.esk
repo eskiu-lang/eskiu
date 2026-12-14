@@ -306,8 +306,13 @@ int sema_fmt_is(int c, string set) {
 
 // A printf-style function the program declares: a variadic function (or extern) whose last
 // fixed parameter is `string fmt`; that parameter's index, or -1 (as the C++
-// noteFormatFunction).
+// noteFormatFunction). The scanf family (`sscanf`, `fscanf`, ...) takes pointers where
+// printf takes values, so a name ending in `scanf` is not one.
 int sema_fmt_index_declared(Sema* s, string fname) {
+    int fl = sema_slen(fname);
+    if (fl >= 5 && sema_streq(sema_sub_str(fname, fl - 5, fl), "scanf") == 1) {
+        return -1;
+    }
     *DeclNode d = sema_find_fndecl(s, fname);
     if (d == null) {
         return -1;

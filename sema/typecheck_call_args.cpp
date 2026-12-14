@@ -124,6 +124,8 @@ static int formatIndexOf(const std::string& fn) {
 
 void TypeChecker::noteFormatFunction(const std::string& name,
                                      const std::vector<std::pair<std::string, std::string>>& params) {
+    // The scanf family (`sscanf`, `fscanf`, ...) takes pointers where printf takes values.
+    if (name.size() >= 5 && name.compare(name.size() - 5, 5, "scanf") == 0) return;
     size_t n = params.size();
     if (n >= 2 && params[n - 1].first == "..." && params[n - 2].second == "fmt" &&
         tyq::strip(params[n - 2].first) == "string")
