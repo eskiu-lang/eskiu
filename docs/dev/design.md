@@ -14,9 +14,9 @@ Eskiu's answer is a single language: it compiles to native code through LLVM, wi
 
 **Shipped.** Booting Eskiu code on bare metal in QEMU without libc, the classic proof-of-concept for a systems language. Delivered via inline assembly, freestanding mode, and `volatile`: an ARM64 kernel written in Eskiu boots in QEMU (`-M virt`) on the PL011 UART, with no libc or C runtime.
 
-**Domain specialisation phase.** Once the systems foundation is stable, make the domain types that high-throughput services actually work with first-class in the language, without losing general systems capability.
+**Domain specialization phase.** Once the systems foundation is stable, make the domain types that high-throughput services actually work with first-class in the language, without losing general systems capability.
 
-Every design decision below was evaluated against two questions: does it get that pipeline working correctly, and does it serve the long-term domain specialisation goal?
+Every design decision below was evaluated against two questions: does it get that pipeline working correctly, and does it serve the long-term domain specialization goal?
 
 ---
 
@@ -36,13 +36,13 @@ Every design decision below was evaluated against two questions: does it get tha
 
 ## 2. No Garbage Collector
 
-**Decision:** Eskiu has no garbage collector. Memory is managed explicitly with `alloc<T>(n)` (which calls `calloc`, so the memory is zeroed) and `free(ptr)` from the `<mem>` stdlib. There is no reference counting and no tracing GC. (As of v0.2.0 the stdlib does ship arena/bump/pool allocators in `<alloc>` over the `alloc_with` primitive (see below), but they are opt-in library types, not built into the language runtime.)
+**Decision:** Eskiu has no garbage collector. Memory is managed explicitly with `alloc<T>(n)` (which calls `calloc`, so the memory is zeroed) and `free(ptr)` from the `<mem>` stdlib. There is no reference counting and no tracing GC. (The stdlib does ship arena/bump/pool allocators in `<alloc>` over the `alloc_with` primitive (see below), but they are opt-in library types, not built into the language runtime.)
 
 **Alternatives considered:**
 
 - *Tracing GC (Boehm GC or custom)*: A conservative tracing GC can be linked as a library and used transparently. Rejected because GC pauses (even short ones) are unacceptable when the target is a pipeline that runs in tens of milliseconds and total runtime matters. A GC collection triggered mid-pipeline would ruin the benchmark.
 - *Reference counting (like Swift ARC)*: Automatic reference counting eliminates pause times but adds retain/release overhead on every pointer assignment. For a pipeline that allocates a handful of fixed buffers at startup and frees them at the end, ARC overhead is pure waste.
-- *Arena/bump allocator built into the language*: Would require the compiler to reason about object lifetimes, which is a significant semantic addition. Kept out of the language; instead v0.2.0 ships `<alloc>` (Bump/Arena/Pool/FirstFit) as ordinary stdlib types over the `alloc_with(&a, T, n)` primitive: the strategy is a plain value, not a language feature.
+- *Arena/bump allocator built into the language*: Would require the compiler to reason about object lifetimes, which is a significant semantic addition. Kept out of the language; instead the stdlib has `<alloc>` (Bump/Arena/Pool/FirstFit) as ordinary stdlib types over the `alloc_with(&a, T, n)` primitive: the strategy is a plain value, not a language feature.
 
 **Why no GC:** The pipeline allocates known-size buffers (`alloc<uint8>(4096)` and similar), uses them, and frees them in a deterministic sequence. Explicit `alloc<T>`/`free` matches the mental model exactly and produces the same object code as hand-written C.
 
@@ -69,7 +69,7 @@ Every design decision below was evaluated against two questions: does it get tha
 
 - *Emit C source*. Simplest possible backend: emit a `.c` file and call a C compiler. Rejected because it makes it impossible to control codegen precisely (integer width coercion, GEP arithmetic, struct layout), adds a runtime dependency on a C compiler, and prevents a future path to LLVM optimization passes.
 - *Emit x86-64 assembly directly*: Maximum control, but requires implementing register allocation, instruction selection, and calling conventions for every target. The first target program already needed arm64 (Apple Silicon) and x86-64 support simultaneously.
-- *QBE backend*: QBE is a lightweight compiler backend with a clean IR. Rejected because it lacks WASM output and has limited optimization passes compared to LLVM. For a project whose v0.1 goal is speed, LLVM's `-O2` optimizations are valuable.
+- *QBE backend*: QBE is a lightweight compiler backend with a clean IR. Rejected because it lacks WASM output and has limited optimization passes compared to LLVM. For a project whose first goal was speed, LLVM's `-O2` optimizations are valuable.
 - *Cranelift*: The backend used by Wasmtime and rustc's debug builds. Rejected because the LLVM C++ API was more familiar to the initial developer and because LLVM's ecosystem (target support, sanitizers, DWARF debug info) is more mature.
 
 **Why LLVM:** One front end targets arm64 (Apple Silicon, Linux), x86-64 (Linux, Windows), 32-bit ARM and 32-bit x86 through LLVM's backends (the compiler links the AArch64, X86 and ARM ones; others such as RISC-V or WASM would need no front-end change beyond their C ABI rules). `getDefaultTargetTriple()` means the same compiler binary produces code for the machine it runs on, and `--target` selects another. `emitObjectFile()` only builds a `TargetMachine` and runs LLVM's object emitter; LLVM does the rest.
@@ -104,9 +104,9 @@ Every design decision below was evaluated against two questions: does it get tha
 
 ---
 
-## 7. Monomorphic Templates (Not Generic/Polymorphic)
+## 7. Monomorphized Generics
 
-**Decision:** Template structs and template functions are instantiated monomorphically: `Result<int, string>` and `Result<bool, string>` are two separate LLVM struct types (`%Result_int_string` and `%Result_bool_string`), emitted independently. There is no polymorphic representation (no type-erased value + vtable, no boxing).
+**Decision:** Generic structs and generic functions are monomorphized: `Result<int, string>` and `Result<bool, string>` are two separate LLVM struct types (`%Result_int_string` and `%Result_bool_string`), emitted independently. There is no polymorphic representation (no type-erased value + vtable, no boxing).
 
 **Alternatives considered:**
 
@@ -114,7 +114,7 @@ Every design decision below was evaluated against two questions: does it get tha
 - *Reified generics with a single compiled copy (Haskell `Data.Map` style)*: Emit one copy of the function with `ptr` arguments and rely on the caller to cast. Same problem as type erasure: struct field access becomes a byte-offset calculation, not a GEP with known field types.
 - *C++ template-like deferred compilation*: Full C++ template semantics, including SFINAE and partial specialization. Rejected as premature: the first target program needed `Result<T,E>` and `List<T>`, not a metaprogramming system. The complexity of C++ template instantiation (two-phase name lookup, dependent type resolution) is substantial and incompatible with the goal of keeping the type checker simple.
 
-**Why monomorphic:** Monomorphization is the simplest implementation that produces correct, fast code. Each instantiation is a concrete LLVM struct type with known field offsets. `getTypeFromString("Result<int,string>")` calls `ensureTemplateInstantiated("Result_int_string", "Result", {"int","string"})`, which creates `%Result_int_string = type { i32, i32, ptr }` the first time it is needed. Subsequent uses find it in `structTypes`. The cost is code size (multiple copies of a template function body), which is acceptable for the small number of instantiations a typical program uses.
+**Why monomorphic:** Monomorphization is the simplest implementation that produces correct, fast code. Each instantiation is a concrete LLVM struct type with known field offsets. `getTypeFromString("Result<int,string>")` calls `ensureTemplateInstantiated("Result_int_string", "Result", {"int","string"})`, which creates `%Result_int_string = type { i32, i32, ptr }` the first time it is needed. Subsequent uses find it in `structTypes`. The cost is code size (one copy of a generic function body per instance), which is acceptable for the small number of instantiations a typical program uses.
 
 ---
 
@@ -134,7 +134,7 @@ Every design decision below was evaluated against two questions: does it get tha
 
 ## 9. `Result<T,E>` Before Exceptions
 
-**Decision:** Error propagation in Eskiu is done via `Result<T,E>` values (`struct Result<T,E> { int ok; T value; E error; }`). This was implemented before exceptions, and the first target program was written against it (checking `result.ok` and branching manually). Both shipped in v0.1.0: exceptions (`try`/`catch`/`finally`/`throw`) landed as well, and the postfix `?` operator was added to make `Result`-based code ergonomic: `divide(a, b)?` returns the `Err` early or unwraps the value, removing the manual `if (!r.ok) return r;` boilerplate. The design rationale below (why `Result<T,E>` came first) still holds.
+**Decision:** Error propagation in Eskiu is done via `Result<T,E>` values (`struct Result<T,E> { int ok; T value; E error; }`). This was implemented before exceptions, and the first target program was written against it (checking `result.ok` and branching manually). Exceptions (`try`/`catch`/`finally`/`throw`) came soon after, and the postfix `?` operator was added to make `Result`-based code ergonomic: `divide(a, b)?` returns the `Err` early or unwraps the value, removing the manual `if (!r.ok) return r;` boilerplate. The design rationale below (why `Result<T,E>` came first) still holds.
 
 **Alternatives considered:**
 
@@ -160,15 +160,15 @@ Every design decision below was evaluated against two questions: does it get tha
 
 ---
 
-## 11. For-Loop Declaration Scope Fix
+## 11. For-Loop Declaration Scope
 
 **Decision:** The `init` clause of a `for` loop can be a variable declaration (`for (int i = 0; i < n; i++)`), and that variable is scoped to the entire loop (condition, step, and body), not just the init clause.
 
 **Problem:** The parser wraps a for-loop init declaration in a `BlockStmt` (a single-item block containing the `DeclPtr`). If the type checker treats this `BlockStmt` as an ordinary block, it pushes a scope for the init, evaluates the declaration, then pops the scope before checking the condition, making `i` invisible in `i < n`.
 
-**How it was fixed:** `visit(ForStmt*)` in the type checker detects when `init` is a `BlockStmt` and iterates its items directly in the for-loop's own scope rather than delegating to `visit(BlockStmt*)`. The scope push/pop wraps the entire for-loop body:
+**How it works:** `visit(ForStmt*)` in the type checker detects when `init` is a `BlockStmt` and iterates its items directly in the for-loop's own scope rather than delegating to `visit(BlockStmt*)`. The scope push/pop wraps the entire for-loop body:
 
-```
+```text
 pushScope()
   process init BlockStmt items (defines i)
   visit condition (i < n, sees i)
@@ -182,20 +182,20 @@ popScope()
 - *Special `ForInitDecl` AST node*: A dedicated node type that the type checker handles differently from `BlockStmt`. Cleaner semantically but requires a new AST node, a new visitor method on all three passes, and parser changes. The `BlockStmt` wrapper approach reuses existing infrastructure.
 - *Hoist the init declaration to the enclosing scope*: The init variable becomes visible outside the loop, matching pre-C99 behavior. This is what early C compilers did and what MSVC did until it was fixed. It is surprising and non-standard; rejected.
 
-**Why the fix matters:** C-style code uses `for (int i = 0; i < len; i++)` throughout. Without the scope fix, every for-loop with a declaration init fails at the type checker with "undefined variable i."
+**Why it matters:** C-style code uses `for (int i = 0; i < len; i++)` throughout. Without it, every for-loop with a declaration init fails at the type checker with "undefined variable i."
 
 ---
 
-## 12. Lazy Template Instantiation
+## 12. Lazy Generic Instantiation
 
-**Decision:** Template structs and functions are not instantiated when they are declared. They are instantiated the first time they are used. `struct Result<T,E>` in the source file adds an entry to `templateDecls["Result"]` but emits no LLVM IR. The first `let r: Result<int, string>` triggers `ensureTemplateInstantiated("Result_int_string", "Result", {"int","string"})` which creates `%Result_int_string = type { i32, i32, ptr }`.
+**Decision:** Generic structs and functions are not instantiated when they are declared. They are instantiated the first time they are used. `struct Result<T,E>` in the source file adds an entry to `templateDecls["Result"]` but emits no LLVM IR. The first `let r: Result<int, string>` triggers `ensureTemplateInstantiated("Result_int_string", "Result", {"int","string"})` which creates `%Result_int_string = type { i32, i32, ptr }`.
 
 **Alternatives considered:**
 
 - *Eager instantiation at declaration*: Instantiate all template combinations at declaration time by scanning all uses in a pre-pass. Requires a two-phase compilation model where the use sites are known before the template is processed. This is the C++ header model: the template definition must be visible at every use site, and the compiler instantiates it per translation unit. For a single-file or explicitly-imported model, eager instantiation means scanning the entire program before generating any IR.
 - *JIT instantiation at codegen, no type-checker involvement*: The type checker ignores templates; codegen handles everything. Rejected because type errors in template usage (wrong number of type arguments, field access on a non-existent field in a substituted type) would not be caught until codegen or link time.
 
-**Why lazy:** Lazy instantiation means the template machinery is activated only when a concrete type is needed. The type checker's `normalizeType("Result<int,string>")` performs substitution and registers `StructInfo` for `"Result_int_string"` the first time the type appears. Codegen's `ensureTemplateInstantiated` is idempotent: it checks `structTypes.count(mangled)` before doing any work. Both the type checker and codegen interpret the type spelling through the same `ty::Type::parse` grammar (see Decision 14), so the substitution and instantiation logic is shared rather than reimplemented per phase. Template functions follow the same pattern: `visit(TemplateCallExpr*)` mangles the name, saves/restores the insert point, sets `typeParamOverride`, and re-visits the `FunctionDecl` body exactly once per unique type argument combination.
+**Why lazy:** Lazy instantiation means the instantiation machinery runs only when a concrete type is needed. The type checker's `normalizeType("Result<int,string>")` performs substitution and registers `StructInfo` for `"Result_int_string"` the first time the type appears. Codegen's `ensureTemplateInstantiated` is idempotent: it checks `structTypes.count(mangled)` before doing any work. Both the type checker and codegen interpret the type spelling through the same `ty::Type::parse` grammar (see Decision 14), so the substitution and instantiation logic is shared rather than reimplemented per phase. Generic functions follow the same pattern: `visit(TemplateCallExpr*)` mangles the name, saves/restores the insert point, sets `typeParamOverride`, and re-visits the `FunctionDecl` body exactly once per unique type argument combination.
 
 ---
 
@@ -239,7 +239,7 @@ popScope()
 - *A garbage collector*: Rejected for the same reason as decision #2 (no GC): it breaks predictable, C-comparable performance and complicates the C ABI.
 - *Making the checks mandatory (non-null by default, always-on bounds checks)*: Rejected as breaking. Flipping `*T` to non-null would reject working C-style code, and always-on bounds checks would cost every release build. Opt-in keeps the zero-cost default and lets a codebase adopt safety incrementally.
 
-**Why opt-in compile-time safety:** It composes with the existing model instead of replacing it. `defer` / `errdefer` / `must_use` / `?*T` are all resolved at compile time with no runtime cost, and `--safe` is the one runtime guard, off by default. This continues the v0.4 correctness work (tightening the type system) rather than introducing a new ownership discipline, so a C programmer can pick up each feature independently without relearning how to hold a pointer.
+**Why opt-in compile-time safety:** It composes with the existing model instead of replacing it. `defer` / `errdefer` / `must_use` / `?*T` are all resolved at compile time with no runtime cost, and `--safe` is the one runtime guard, off by default. This continues the earlier correctness work (tightening the type system) rather than introducing a new ownership discipline, so a C programmer can pick up each feature independently without relearning how to hold a pointer.
 
 ---
 
