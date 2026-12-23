@@ -380,8 +380,10 @@ and are not normally called directly.</p>
 <pre><code class="language-cpp">class AsyncTransform {
 public:
     using InstanceArgs = std::map&lt;std::string, std::pair&lt;std::string, std::vector&lt;std::string&gt;&gt;&gt;;
+    using InstanceTypes = std::vector&lt;std::pair&lt;std::map&lt;std::string, std::string&gt;, std::string&gt;&gt;;
     AsyncTransform(const std::map&lt;Expr*, std::string&gt;* exprTypes = nullptr,
-                   const InstanceArgs* instanceArgs = nullptr);
+                   const InstanceArgs* instanceArgs = nullptr,
+                   const std::map&lt;Expr*, InstanceTypes&gt;* instanceExprTypes = nullptr);
     void run(Program* program);
 };
 </code></pre>
@@ -392,8 +394,10 @@ constructor that returns <code>*Future&lt;T&gt;</code>. Awaits are lowered acros
 (<code>if</code>/<code>else</code>, <code>while</code>, <code>do</code>/<code>while</code>, C-style <code>for</code>, <code>switch</code>, <code>match</code>, <code>for</code>-<code>in</code>
 and <code>try</code>/<code>catch</code>), including <code>break</code>/<code>continue</code> and early <code>return</code>, and an await
 may appear anywhere in an expression. The constructor takes the type checker's
-<code>expressionTypeMap()</code> and <code>instanceArgsMap()</code>, which the lowering uses to type the
-temporaries and frame fields it creates. The output is ordinary Eskiu AST that
+<code>expressionTypeMap()</code>, <code>instanceArgsMap()</code> and <code>instanceExprTypeMap()</code>, which the
+lowering uses to type the temporaries and frame fields it creates; the last one types
+the expressions of a generic async body per checked instance, and without it such an
+expression gets no type. The output is ordinary Eskiu AST that
 normal code generation handles, so the pass mutates the <code>Program</code> in place and
 returns nothing; a lowering error is thrown as <code>std::runtime_error</code> with a
 <code>file:line:col</code> location.</p>
@@ -448,13 +452,15 @@ non-owningly.</p>
   <code>&lt;mem&gt;</code>, which targets the user-supplied <code>esk_alloc</code>/<code>esk_free</code> when
   <code>__ESKIU_FREESTANDING__</code> is defined (<code>seedPredefinedMacros</code> defines it).</li>
 <li><code>resolvedExprTypes</code> / <code>semaInstanceArgs</code>: point at the <code>expressionTypeMap()</code> and
-  <code>instanceArgsMap()</code> of the type checker run on the transformed AST. Codegen reads
+  <code>instanceArgsMap()</code> of the type checker whose tables match the AST codegen sees: the
+  re-check after the async lowering, or the first checker when nothing was lowered. Codegen reads
   expression types from this table instead of re-deriving them.</li>
 <li><code>asan</code> / <code>ubsan</code>: apply the corresponding LLVM instrumentation pass to the
   module before object emission.</li>
-<li><code>safe</code>: inject a bounds check on every slice and fixed-array index; an
-  out-of-range access traps (<code>@llvm.trap</code>) instead of reading or writing past the
-  end. Off by default, so release builds are unaffected.</li>
+<li><code>safeChecks</code>: the <code>--safe[=LIST]</code> checks, a mask of <code>SafeBounds</code> (every slice and
+  fixed-array index is bounds-checked), <code>SafeOverflow</code> (signed <code>int</code>/<code>int64</code> <code>+ - *</code>
+  overflow) and <code>SafeNull</code> (a null pointer dereference); <code>SafeAll</code> is all three. A
+  failed check traps (<code>@llvm.trap</code>). <code>0</code> by default, so release builds are unaffected.</li>
 <li><code>optLevel</code> / <code>optimizeModule()</code>: <code>-O1</code>..<code>-O3</code> run the LLVM middle-end (mem2reg, SROA, inlining, GVN) over the module before object emission; <code>0</code> skips it (the default, naive IR straight to the backend).</li>
 </ul>
 <p><code>printIR()</code> prints the module's IR to stdout (valid before the module's ownership
@@ -467,7 +473,8 @@ returning <code>true</code> on success.</p>
 <pre><code class="language-cpp">std::shared_ptr&lt;Program&gt; loadProgram(const std::vector&lt;std::string&gt;&amp; inputs, const std::string&amp; triple,
                                      bool freestanding,
                                      std::map&lt;std::string, Macro&gt;* macrosOut = nullptr,
-                                     bool* lexFailed = nullptr);
+                                     bool* lexFailed = nullptr,
+                                     const std::string* primarySource = nullptr);
 void seedPredefinedMacros(std::map&lt;std::string, Macro&gt;&amp; macros, const std::string&amp; triple,
                           bool freestanding);
 std::vector&lt;std::string&gt; implicitLinkLibs(const std::map&lt;std::string, Macro&gt;&amp; macros,
@@ -476,18 +483,20 @@ bool linkExecutable(const std::string&amp; obj, const std::string&amp; out,
                     const std::vector&lt;std::string&gt;&amp; libs,
                     const std::vector&lt;std::string&gt;&amp; paths,
                     const std::vector&lt;std::string&gt;&amp; extra,
-                    bool sanitized = false);
+                    bool sanitized = false, const std::string&amp; triple = &quot;&quot;);
 int runExecutable(const std::string&amp; exe, const std::vector&lt;std::string&gt;&amp; progArgs);
 </code></pre>
 <p><code>loadProgram</code> reads, lexes and parses the input files the way a build does (the macros
 <code>seedPredefinedMacros</code> puts in for <code>triple</code>, <code>__FILE__</code>, imports resolved against
 the stdlib root, declarations of all inputs merged into one <code>Program</code>) and returns
-<code>nullptr</code> after printing a diagnostic; <code>macrosOut</code> receives the final macro table. The
+<code>nullptr</code> after printing a diagnostic; <code>macrosOut</code> receives the final macro table, and a
+<code>primarySource</code> is used as the text of the first input instead of reading the file. The
 build, the <code>--test-*</code>, <code>--hover-at</code> and <code>--definition-at</code> modes all use it. <code>implicitLinkLibs</code> returns the
 runtime libraries a program implies on the target the macros describe (<code>c++</code> or
 <code>stdc++</code> for exceptions, <code>pthread</code> for threads); <code>linkExecutable</code> invokes the C
 driver (<code>findCDriver</code>: <code>$CC</code>, then <code>cc</code>/<code>clang</code>/<code>gcc</code>) with <code>-l</code> libraries, <code>-L</code>
-paths and extra arguments. <code>runExecutable</code> backs <code>eskiuc run</code> and returns the
+paths and extra arguments; a <code>triple</code> picks the cross toolchain's driver and names it in
+the error when that toolchain is missing. <code>runExecutable</code> backs <code>eskiuc run</code> and returns the
 program's status, or <code>128+N</code> when signal <code>N</code> killed it.</p>
 <hr>
 <h2 id="pipeline-example">Pipeline Example</h2>
@@ -514,19 +523,25 @@ TypeChecker checker;
 checker.sourceFile = filename;
 if (!checker.check(program.get())) return 1;   // raw pointer; checker does not own the AST
 
-// 4. Lower async state machine (may throw std::runtime_error)
-AsyncTransform(&amp;checker.expressionTypeMap(), &amp;checker.instanceArgsMap()).run(program.get());
-
-// 4b. Re-run the type checker on the transformed AST: codegen consumes its
-//     resolved per-expression types (the type checker is the single resolver).
+// 4. A program with an async function: lower async state machine (may throw
+//    std::runtime_error), then re-run the type checker on the transformed AST, since
+//    codegen consumes its resolved per-expression types (the type checker is the
+//    single resolver). A program without one keeps the first checker's tables.
+//    programHasAsync is the driver's helper (main_modes.h): any `async` function.
+TypeChecker* resolved = &amp;checker;
 TypeChecker postCheck;
-postCheck.sourceFile = filename;
-if (!postCheck.check(program.get())) return 1;   // an internal error
+if (programHasAsync(program.get())) {
+    AsyncTransform(&amp;checker.expressionTypeMap(), &amp;checker.instanceArgsMap(),
+                   &amp;checker.instanceExprTypeMap()).run(program.get());
+    postCheck.sourceFile = filename;
+    if (!postCheck.check(program.get())) return 1;   // an internal error
+    resolved = &amp;postCheck;
+}
 
 // 5. Code-generate
 CodeGen codegen;
-codegen.resolvedExprTypes = &amp;postCheck.expressionTypeMap();
-codegen.semaInstanceArgs  = &amp;postCheck.instanceArgsMap();
+codegen.resolvedExprTypes = &amp;resolved-&gt;expressionTypeMap();
+codegen.semaInstanceArgs  = &amp;resolved-&gt;instanceArgsMap();
 codegen.targetTriple = ...;          // optional
 codegen.freestanding = freestanding; // optional
 if (!codegen.generateCode(program)) return 1;   // shared_ptr

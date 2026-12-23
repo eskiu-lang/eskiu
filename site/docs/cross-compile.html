@@ -395,7 +395,10 @@ on a 32-bit target (on WebAssembly the call traps on the signature mismatch).</p
 <p><code>--target wasm32-unknown-emscripten</code> builds for <a href="https://emscripten.org">emscripten</a>, the
 toolchain most web projects use. With no <code>$CC</code>, <code>eskiuc</code> links through <code>emcc</code>, so the
 output's extension chooses what emcc writes (<code>.js</code> with its <code>.wasm</code>, <code>.html</code>, or <code>.wasm</code>),
-and <code>--link-arg</code> passes emcc's settings:</p>
+and <code>--link-arg</code> passes emcc's settings. A program gets a heap that grows on demand and a
+1 MiB stack (<code>-sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=1048576</code>, where emscripten's own
+defaults are a fixed 16 MiB and 64 KiB); a <code>--link-arg=-s...</code> of its own overrides them.
+<code>atexit</code> handlers and output not yet flushed at exit need <code>-sEXIT_RUNTIME=1</code>:</p>
 <pre><code class="language-bash">eskiuc app.esk --target wasm32-unknown-emscripten -o app.js --link-arg=-sEXIT_RUNTIME=1
 node app.js
 </code></pre>
@@ -413,7 +416,7 @@ through its JavaScript-based runtime: the backend lowers each <code>invoke</code
 calls into it (clang's <code>-fexceptions</code> under emcc), and a program that throws or catches is
 linked with <code>-sDISABLE_EXCEPTION_CATCHING=0</code>. On the other wasm32 triples <code>try</code> and <code>throw</code>
 are a located error. Threads need emscripten's <code>-pthread</code> build. <code>tests/wasm/check.sh</code> runs the test corpus this way (emcc and node on
-<code>PATH</code>), skipping the tests listed in <code>tests/wasm/skip.txt</code> with the reason for each.</p>
+<code>PATH</code>, a test's C companion built by emcc), skipping the tests listed in <code>tests/wasm/skip.txt</code> with the reason for each.</p>
 <h2 id="android">Android</h2>
 <p>An Android triple carries the API level: <code>aarch64-linux-android24</code>,
 <code>armv7a-linux-androideabi24</code>, <code>x86_64-linux-android24</code>. With no <code>$CC</code>, <code>eskiuc</code> links with

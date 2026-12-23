@@ -240,10 +240,69 @@ figure img { border-radius: 14px; }
 <p>The format is based on <a href="https://keepachangelog.com/en/1.1.0/">Keep a Changelog</a>, and the
 project follows the compatibility rules in <a href="docs/stability.html">docs/lang/stability.md</a>.</p>
 <hr>
-<h2 id="0170-2026-11-26">[0.17.0] - 2026-11-26</h2>
+<h2 id="unreleased">[Unreleased]</h2>
 <details class="cl-full">
 <summary>Details</summary>
 <h3 id="added">Added</h3>
+<ul>
+<li>UDP in <code>&lt;net&gt;</code>: <code>net_udp_bind</code>, <code>net_udp_open</code>, <code>net_sendto</code>, <code>net_recvfrom</code>,
+  <code>net_udp_connect</code> and <code>net_set_broadcast</code>, over <code>NetAddr</code>, an IPv4 or IPv6 address and port
+  (<code>net_addr_parse</code>, <code>net_addr_resolve</code>, <code>NetAddr_format</code>, <code>NetAddr_equal</code>,
+  <code>net_local_addr</code>). A socket bound to <code>""</code> takes IPv6 and IPv4 peers; a datagram longer than
+  the buffer is cut the same way on every OS; on Windows a send to a closed port no longer
+  breaks the next receive. Design in <code>docs/dev/udp-design.md</code>.</li>
+<li><code>net_set_nonblocking</code> is in <code>&lt;net&gt;</code> (it was in <code>&lt;net_async&gt;</code>, which still has it through
+  <code>&lt;net&gt;</code>), for a program that polls a socket from its own loop.</li>
+<li><code>eskiuc repl</code> runs on Windows, exceptions included: the JIT registers the SEH unwind tables
+  of the code it loads and reaches DLL symbols through 64-bit addresses. All the REPL
+  transcripts run in the Windows CI.</li>
+<li><code>&lt;libc&gt;</code> declares <code>strtok</code> and <code>strtok_r</code> (on Windows, <code>strtok_r</code> calls the CRT's
+  <code>strtok_s</code>), so ported C code that splits strings builds without its own <code>extern</code>.</li>
+</ul>
+<h3 id="fixed">Fixed</h3>
+<ul>
+<li>
+<p>A function whose parameters are pointers spelled one way passes where a fn type spells
+  them the other way: the C++ compiler rejected <code>handle(*HttpRequest, *HttpResponse)</code> for
+  <code>http_serve</code>'s <code>fn(HttpRequest*, HttpResponse*)-&gt;void</code>, the tutorial's own example (the
+  self-hosted compiler accepted it).</p>
+</li>
+<li>
+<p><code>-Wformat</code> no longer checks <code>sscanf</code> and the rest of the scanf family as printf-style
+  functions: <code>sscanf(s, "%d", &amp;n)</code> warned that <code>%d</code> expects an int. Both compilers.</p>
+</li>
+<li>
+<p>On 32-bit targets (wasm32, 32-bit ARM, i686), <code>size_t</code>, <code>ssize_t</code> and <code>c_long</code> across
+  function values: an extern such as <code>memset</code> or <code>strlen</code> used as a <code>fn(...)</code> value took
+  and returned the C width while its callers passed an <code>int64</code> (on wasm32, a "function
+  signature mismatch" trap), and an Eskiu function C calls back through an extern's
+  <code>fn(..., size_t)</code> parameter received the C width where it expects an <code>int64</code>. Both
+  compilers.</p>
+</li>
+<li>
+<p>On emscripten, <code>&lt;dns&gt;</code>'s <code>addrinfo</code> and <code>&lt;net&gt;</code>'s <code>timeval</code> and receive and send
+  timeout options had the macOS layout and numbers: <code>dns_resolve</code> read the wrong fields
+  and <code>net_set_recv_timeout</code> and <code>net_set_send_timeout</code> set a different option.</p>
+</li>
+</ul>
+<h3 id="changed">Changed</h3>
+<ul>
+<li>
+<p>A program built for <code>wasm32-unknown-emscripten</code> gets a heap that grows on demand and a
+  1 MiB stack, where emscripten's defaults (a fixed 16 MiB heap, 64 KiB of stack) failed
+  programs that run natively. A <code>--link-arg=-s...</code> of the program's own still wins. Both
+  compilers.</p>
+</li>
+<li>
+<p>CI builds and tests the compiler against the newest LLVM (Homebrew's <code>llvm</code>, 23) as well
+  as LLVM 22, which the releases keep using.</p>
+</li>
+</ul>
+</details>
+<h2 id="0170-2026-11-26">[0.17.0] - 2026-11-26</h2>
+<details class="cl-full">
+<summary>Details</summary>
+<h3 id="added_1">Added</h3>
 <ul>
 <li>
 <p><code>--dev</code>, the profile to develop with: every <code>--safe</code> check and the <code>-Wall</code> lints, at the
@@ -282,7 +341,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
   does not, 2 for a wrong command line.</p>
 </li>
 </ul>
-<h3 id="changed">Changed</h3>
+<h3 id="changed_1">Changed</h3>
 <ul>
 <li>
 <p>A redefinition (struct, union, enum, function, global, type alias, interface, extern) is
@@ -334,7 +393,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
   "Exit codes"). The self-hosted driver does the same.</li>
 </ul>
 <hr>
-<h3 id="fixed">Fixed</h3>
+<h3 id="fixed_1">Fixed</h3>
 <ul>
 <li>
 <p>A keyword used as a name (<code>in</code>, <code>fn</code>, <code>match</code>, a type name) is reported as <code>expected a
@@ -459,7 +518,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
 <h2 id="0162">[0.16.2]</h2>
 <details class="cl-full">
 <summary>Details</summary>
-<h3 id="changed_1">Changed</h3>
+<h3 id="changed_2">Changed</h3>
 <ul>
 <li>
 <p>A struct, union or array parameter over 16 bytes passes between Eskiu functions as a
@@ -481,7 +540,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
   imports), now get <code>-Wformat</code>, <code>-Wdeprecated</code> and the <code>-Wall</code> checks. Both compilers.</p>
 </li>
 </ul>
-<h3 id="fixed_1">Fixed</h3>
+<h3 id="fixed_2">Fixed</h3>
 <ul>
 <li>The self-hosted compiler names the location in "cannot assign to read-only location 'b'",
   as eskiuc does.</li>
@@ -493,7 +552,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
 <h2 id="0161">[0.16.1]</h2>
 <details class="cl-full">
 <summary>Details</summary>
-<h3 id="added_1">Added</h3>
+<h3 id="added_2">Added</h3>
 <ul>
 <li><code>*T const</code> and <code>const *T const</code>, the star-first spellings of a const pointer (<code>T* const</code>,
   <code>const T* const</code>): the same type, in both compilers. The docs and the Book write pointers
@@ -503,7 +562,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
   function or extern whose last fixed parameter is <code>string fmt</code> (such as ui's <code>textf</code>), as
   it checks printf's. Both compilers.</li>
 </ul>
-<h3 id="fixed_2">Fixed</h3>
+<h3 id="fixed_3">Fixed</h3>
 <ul>
 <li>WebAssembly: a program that throws or catches links with newer emsdks, which no longer link
   in C++ mode by default when the driver is emcc (<code>__cxa_begin_catch</code> and <code>__cxa_end_catch</code>
@@ -522,7 +581,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
 <h2 id="0160">[0.16.0]</h2>
 <details class="cl-full">
 <summary>Details</summary>
-<h3 id="added_2">Added</h3>
+<h3 id="added_3">Added</h3>
 <ul>
 <li>
 <p>visionOS targets: <code>--target arm64-apple-xros1.0</code> (and <code>-simulator</code>) links through
@@ -542,13 +601,13 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
   large POST).</p>
 </li>
 </ul>
-<h3 id="changed_2">Changed</h3>
+<h3 id="changed_3">Changed</h3>
 <ul>
 <li>The compiler's sources (C++ and the self-hosted compiler) are split into files of about
   600 lines by topic, and the stdlib's larger modules keep their parts in private
   directories (<code>stdlib/_fetch/</code>, <code>stdlib/_json/</code>, ...) that tools skip. No behavior change.</li>
 </ul>
-<h3 id="fixed_3">Fixed</h3>
+<h3 id="fixed_4">Fixed</h3>
 <ul>
 <li>Editors (VS Code, IntelliJ, any LSP client): a file that is a part of a module
   (<code>import "part.esk";</code>) is checked in its module, so it sees the types and names the module
@@ -561,7 +620,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
 <h2 id="0151">[0.15.1]</h2>
 <details class="cl-full">
 <summary>Details</summary>
-<h3 id="added_3">Added</h3>
+<h3 id="added_4">Added</h3>
 <ul>
 <li><code>install.sh --with-ui</code> (<code>ESKIU_WITH_UI=1</code> for <code>install.ps1</code>) also installs the <code>ui</code> tool
   from eskiu-packages/ui's release, checked against its SHA256SUMS; <code>install.ps1</code> keeps
@@ -582,7 +641,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
 <li><code>eskiuc build FILE.esk</code> builds that file of the package (an example, a tool) with the
   package's dependencies, to <code>build/FILE</code>, in place of the package's main.</li>
 </ul>
-<h3 id="changed_3">Changed</h3>
+<h3 id="changed_4">Changed</h3>
 <ul>
 <li><code>eskiuc doctor</code> reports SDL3 the way a build gets it: the <code>[native.SDL3]</code> archive of a
   package (the current one or one already fetched), cached or still to download, else the
@@ -592,7 +651,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
   <code>noundef</code>, and a function <code>nounwind</code> when nothing it does can throw. Code at <code>-O2</code> is
   unchanged on the test corpus; <code>-O0</code> objects are about 4% smaller.</li>
 </ul>
-<h3 id="fixed_4">Fixed</h3>
+<h3 id="fixed_5">Fixed</h3>
 <ul>
 <li>Compiling a file of a package directly (<code>eskiuc src/main.esk</code>, what <code>ui</code> runs) used
   <code>eskiu.lock</code> as it was after a dependency was edited in <code>eskiu.toml</code> (switched from git to
@@ -620,7 +679,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
 <h2 id="0150">[0.15.0]</h2>
 <details class="cl-full">
 <summary>Details</summary>
-<h3 id="added_4">Added</h3>
+<h3 id="added_5">Added</h3>
 <ul>
 <li><code>--diagnostics=json</code> prints errors and warnings on stderr as JSON lines, one object per
   diagnostic: severity, a stable <code>id</code> per kind (<code>undefined-variable</code>), message, file,
@@ -684,7 +743,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
 <li><code>tests/index.sh</code> prints the test catalog from each test's first comment, and <code>run.sh</code>
   fails on a test without one.</li>
 </ul>
-<h3 id="changed_4">Changed</h3>
+<h3 id="changed_5">Changed</h3>
 <ul>
 <li>The compiler is faster: the <code>ui</code> kit gallery's <code>-O0</code> object (about 47,000 lines of IR,
   nearly all of it the <code>ui</code> library and the stdlib) builds in 0.29 s instead of 0.47 s, and
@@ -722,7 +781,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
   and fails when the editor modes exceed their time budget; a release fails when its
   Windows build does.</li>
 </ul>
-<h3 id="fixed_5">Fixed</h3>
+<h3 id="fixed_6">Fixed</h3>
 <ul>
 <li>The playground's rate limit trusts <code>X-Forwarded-For</code> only from the proxies in
   <code>TRUSTED_PROXIES</code> and takes the first untrusted hop from the right, so a client cannot
@@ -752,7 +811,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
 <h2 id="0141">[0.14.1]</h2>
 <details class="cl-full">
 <summary>Details</summary>
-<h3 id="added_5">Added</h3>
+<h3 id="added_6">Added</h3>
 <ul>
 <li>Native EIR backends that skip LLVM's code generator: <code>--emit-asm</code> (ARM64), <code>--emit-c</code>
   (C99), <code>--emit-obj</code>, and <code>--backend=eir</code>, which builds through the normal driver
@@ -777,7 +836,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
   <code>start</code>, and <code>Regex_iter</code> / <code>RegexIter_next</code> go through every match as Go's <code>FindAll</code>
   does (after an empty match the search moves on one code point).</li>
 </ul>
-<h3 id="fixed_6">Fixed</h3>
+<h3 id="fixed_7">Fixed</h3>
 <ul>
 <li>A field of a packed struct (<code>packed</code>, <code>#pragma pack(N)</code>, or a struct inside one) was read
   and written with its type's alignment although its address may not have it, which LLVM
@@ -845,7 +904,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
 <h2 id="0140">[0.14.0]</h2>
 <details class="cl-full">
 <summary>Details</summary>
-<h3 id="added_6">Added</h3>
+<h3 id="added_7">Added</h3>
 <ul>
 <li><code>catch (_)</code> catches any exception without binding a variable; it is the last catch of a
   <code>try</code>. <code>exception_text()</code>, inside any catch, describes what was caught as the
@@ -857,7 +916,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
   <code>--target</code> build: the archive for the target's platform is fetched and linked as for the
   host.</li>
 </ul>
-<h3 id="fixed_7">Fixed</h3>
+<h3 id="fixed_8">Fixed</h3>
 <ul>
 <li><code>--target x86_64-w64-mingw32</code> passed structs to C functions with the System V convention
   instead of the Windows x64 one, so a call into a DLL could crash. Every <code>--target</code> is now
@@ -993,7 +1052,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
 </ul>
 </details>
     </main>
-    <nav class="toc" aria-label="On this page"><span class="grp">On this page</span><a href="#0170-2026-11-26">[0.17.0] - 2026-11-26</a><a href="#0163">[0.16.3]</a><a href="#0162">[0.16.2]</a><a href="#0161">[0.16.1]</a><a href="#0160">[0.16.0]</a><a href="#0151">[0.15.1]</a><a href="#0150">[0.15.0]</a><a href="#0141">[0.14.1]</a><a href="#0140">[0.14.0]</a><a href="#0130">[0.13.0]</a></nav>
+    <nav class="toc" aria-label="On this page"><span class="grp">On this page</span><a href="#unreleased">[Unreleased]</a><a href="#0170-2026-11-26">[0.17.0] - 2026-11-26</a><a href="#0163">[0.16.3]</a><a href="#0162">[0.16.2]</a><a href="#0161">[0.16.1]</a><a href="#0160">[0.16.0]</a><a href="#0151">[0.15.1]</a><a href="#0150">[0.15.0]</a><a href="#0141">[0.14.1]</a><a href="#0140">[0.14.0]</a><a href="#0130">[0.13.0]</a></nav>
   </div>
   <footer class="foot">
     <div class="bar foot-in">
