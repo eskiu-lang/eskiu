@@ -7,7 +7,7 @@ project follows the compatibility rules in [docs/lang/stability.md](docs/lang/st
 
 ---
 
-## [Unreleased]
+## [0.17.1] - 2026-12-23
 
 ### Added
 
@@ -56,7 +56,21 @@ project follows the compatibility rules in [docs/lang/stability.md](docs/lang/st
 - CI builds and tests the compiler against the newest LLVM (Homebrew's `llvm`, 23) as well
   as LLVM 22, which the releases keep using.
 
-## [0.17.0] - 2026-11-26
+- The Book of Eskiu is a beginner's tutorial now: Part I teaches the language in order,
+  each chapter ends with a summary and exercises, the rules a beginner does not need yet
+  moved to the reference in Part II, and new sections cover installing on Windows, a mutex,
+  threads or async, UDP, Option or `?*T`, `eskiuc test` and the ui package.
+
+- The documentation was reviewed against the compiler: the tutorial follows a learning
+  path and teaches `defer`, slices, labeled `break`, `catch (_)`, async and scripts; a new
+  commands page covers the command line, packages, the object cache and editors
+  (`build.md` keeps building from source); the grammar has the syntax it was missing; the
+  spec's sections are numbered cleanly; patch releases are defined as breaking nothing.
+
+- The logo is a geometric cat head, in the README, the site, the book and the VS Code
+  extension.
+
+## [0.17.0]
 
 ### Added
 

@@ -220,10 +220,10 @@ figure img { border-radius: 14px; }
 <body><a class="skip-link" href="#main-content">Skip to content</a>
   <header class="top">
     <div class="bar top-in">
-      <a class="brand" href="index.html"><img src="../assets/logo.svg" alt="" />eskiu<span class="v">v0.17.0</span></a>
+      <a class="brand" href="index.html"><img src="../assets/logo.svg" alt="" />eskiu<span class="v">v0.17.1</span></a>
       <nav class="nav" aria-label="Main"><div class="nav-g"><button type="button" class="nav-t" aria-expanded="false" aria-controls="nav-language">Language<svg viewBox="0 0 10 10" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button><div class="nav-m" id="nav-language"><a href="language.html#language"><b>The language</b><span>Memory, types, errors and C interop</span></a><a href="language.html#compare"><b>How it compares</b><span>The choices behind Eskiu</span></a><a href="language.html#status"><b>Stability and maturity</b><span>What to expect before 1.0</span></a></div></div><div class="nav-g"><button type="button" class="nav-t" aria-expanded="false" aria-controls="nav-learn">Learn<svg viewBox="0 0 10 10" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button><div class="nav-m" id="nav-learn"><a href="quickstart.html"><b>Get started</b><span>Install it and run a first program</span></a><a href="the-book-of-eskiu.html"><b>The Book of Eskiu</b><span>The language, chapter by chapter</span></a><a href="agents.html"><b>For agents</b><span>Install, drive and test Eskiu from an agent</span></a></div></div><div class="nav-g cur"><button type="button" class="nav-t" aria-expanded="false" aria-controls="nav-docs">Documentation<svg viewBox="0 0 10 10" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button><div class="nav-m" id="nav-docs"><a href="docs/index.html"><b>Reference</b><span>The language, standard library and compiler</span></a><a href="platforms.html"><b>Platforms</b><span>Targets, toolchains and requirements</span></a><a href="docs/patterns.html"><b>Patterns and pitfalls</b><span>Captures, lifetimes, copies, cleanup, the C boundary</span></a><a href="docs/stability.html"><b>Stability policy</b><span>Compatibility between releases</span></a><a href="changelog.html" aria-current="page"><b>Release notes</b><span>What changed in each version</span></a></div></div><div class="nav-g"><button type="button" class="nav-t" aria-expanded="false" aria-controls="nav-ecosystem">Ecosystem<svg viewBox="0 0 10 10" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button><div class="nav-m" id="nav-ecosystem"><a href="ui.html"><b>Eskiu UI</b><span>Native apps for phones, desktops and the web</span></a><a href="gpu.html"><b>GPU</b><span>Compute, 3D models and machine learning on WebGPU</span></a><a href="packages.html"><b>Packages</b><span>Libraries that extend the language</span></a><a href="showcase.html"><b>Built with Eskiu</b><span>Projects and case studies</span></a></div></div><a class="nav-t" href="https://github.com/eskiu-lang/eskiu">GitHub</a></nav>
       <div class="top-right">
-        <a class="btn-install" href="index.html#install">Install 0.17.0</a>
+        <a class="btn-install" href="index.html#install">Install 0.17.1</a>
         <button class="menu-btn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="drawer">
           <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="17" y2="6"/><line x1="3" y1="10" x2="17" y2="10"/><line x1="3" y1="14" x2="17" y2="14"/></svg>
         </button>
@@ -240,7 +240,7 @@ figure img { border-radius: 14px; }
 <p>The format is based on <a href="https://keepachangelog.com/en/1.1.0/">Keep a Changelog</a>, and the
 project follows the compatibility rules in <a href="docs/stability.html">docs/lang/stability.md</a>.</p>
 <hr>
-<h2 id="unreleased">[Unreleased]</h2>
+<h2 id="0171-2026-12-23">[0.17.1] - 2026-12-23</h2>
 <details class="cl-full">
 <summary>Details</summary>
 <h3 id="added">Added</h3>
@@ -297,9 +297,26 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
 <p>CI builds and tests the compiler against the newest LLVM (Homebrew's <code>llvm</code>, 23) as well
   as LLVM 22, which the releases keep using.</p>
 </li>
+<li>
+<p>The Book of Eskiu is a beginner's tutorial now: Part I teaches the language in order,
+  each chapter ends with a summary and exercises, the rules a beginner does not need yet
+  moved to the reference in Part II, and new sections cover installing on Windows, a mutex,
+  threads or async, UDP, Option or <code>?*T</code>, <code>eskiuc test</code> and the ui package.</p>
+</li>
+<li>
+<p>The documentation was reviewed against the compiler: the tutorial follows a learning
+  path and teaches <code>defer</code>, slices, labeled <code>break</code>, <code>catch (_)</code>, async and scripts; a new
+  commands page covers the command line, packages, the object cache and editors
+  (<code>build.md</code> keeps building from source); the grammar has the syntax it was missing; the
+  spec's sections are numbered cleanly; patch releases are defined as breaking nothing.</p>
+</li>
+<li>
+<p>The logo is a geometric cat head, in the README, the site, the book and the VS Code
+  extension.</p>
+</li>
 </ul>
 </details>
-<h2 id="0170-2026-11-26">[0.17.0] - 2026-11-26</h2>
+<h2 id="0170">[0.17.0]</h2>
 <details class="cl-full">
 <summary>Details</summary>
 <h3 id="added_1">Added</h3>
@@ -1052,7 +1069,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
 </ul>
 </details>
     </main>
-    <nav class="toc" aria-label="On this page"><span class="grp">On this page</span><a href="#unreleased">[Unreleased]</a><a href="#0170-2026-11-26">[0.17.0] - 2026-11-26</a><a href="#0163">[0.16.3]</a><a href="#0162">[0.16.2]</a><a href="#0161">[0.16.1]</a><a href="#0160">[0.16.0]</a><a href="#0151">[0.15.1]</a><a href="#0150">[0.15.0]</a><a href="#0141">[0.14.1]</a><a href="#0140">[0.14.0]</a><a href="#0130">[0.13.0]</a></nav>
+    <nav class="toc" aria-label="On this page"><span class="grp">On this page</span><a href="#0171-2026-12-23">[0.17.1] - 2026-12-23</a><a href="#0170">[0.17.0]</a><a href="#0163">[0.16.3]</a><a href="#0162">[0.16.2]</a><a href="#0161">[0.16.1]</a><a href="#0160">[0.16.0]</a><a href="#0151">[0.15.1]</a><a href="#0150">[0.15.0]</a><a href="#0141">[0.14.1]</a><a href="#0140">[0.14.0]</a><a href="#0130">[0.13.0]</a></nav>
   </div>
   <footer class="foot">
     <div class="bar foot-in">
