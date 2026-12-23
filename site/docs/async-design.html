@@ -232,9 +232,9 @@ figure img { border-radius: 14px; }
     <nav class="drawer" id="drawer" aria-label="Main"><div class="dr-g"><span class="dr-h">Language</span><a href="../language.html#language">The language</a><a href="../language.html#compare">How it compares</a><a href="../language.html#status">Stability and maturity</a></div><div class="dr-g"><span class="dr-h">Learn</span><a href="../quickstart.html">Get started</a><a href="../the-book-of-eskiu.html">The Book of Eskiu</a><a href="../agents.html">For agents</a></div><div class="dr-g"><span class="dr-h">Documentation</span><a href="../docs/index.html">Reference</a><a href="../platforms.html">Platforms</a><a href="../docs/patterns.html">Patterns and pitfalls</a><a href="../docs/stability.html">Stability policy</a><a href="../changelog.html">Release notes</a></div><div class="dr-g"><span class="dr-h">Ecosystem</span><a href="../ui.html">Eskiu UI</a><a href="../gpu.html">GPU</a><a href="../packages.html">Packages</a><a href="../showcase.html">Built with Eskiu</a></div><a class="dr-gh" href="https://github.com/eskiu-lang/eskiu">GitHub</a></nav>
   </header>
   <div class="bar layout has-toc">
-    <aside class="side" aria-label="Documentation"><span class="grp">Language</span><nav><a href="index.html">Overview</a><a href="getting-started.html">Getting started</a><a href="spec.html">Spec</a><a href="patterns.html">Patterns</a><a href="grammar.html">Grammar</a><a href="build.html">Tooling</a><a href="stability.html">Stability</a><a href="glossary.html">Glossary</a></nav><span class="grp">Compiler internals</span><nav><a href="internals.html">Overview</a><a href="architecture.html">Architecture</a><a href="design.html">Design</a><a href="abi.html">ABI</a><a href="async-design.html" aria-current="page">Async</a><a href="self-hosting.html">Self-hosting</a><a href="http2-design.html">HTTP/2</a><a href="api.html">C++ API</a><a href="debugging.html">Debugging</a><a href="contributing.html">Contributing</a><a href="roadmap.html">Roadmap</a></nav></aside>
+    <aside class="side" aria-label="Documentation"><span class="grp">Language</span><nav><a href="index.html">Overview</a><a href="getting-started.html">Getting started</a><a href="spec.html">Spec</a><a href="patterns.html">Patterns</a><a href="grammar.html">Grammar</a><a href="commands.html">Tooling</a><a href="build.html">Build</a><a href="stability.html">Stability</a><a href="glossary.html">Glossary</a></nav><span class="grp">Compiler internals</span><nav><a href="internals.html">Overview</a><a href="architecture.html">Architecture</a><a href="design.html">Design</a><a href="abi.html">ABI</a><a href="async-design.html" aria-current="page">Async</a><a href="self-hosting.html">Self-hosting</a><a href="http2-design.html">HTTP/2</a><a href="api.html">C++ API</a><a href="debugging.html">Debugging</a><a href="contributing.html">Contributing</a><a href="dev-glossary.html">Glossary</a><a href="roadmap.html">Roadmap</a></nav></aside>
     <main class="content" id="main-content">
-      <details class="side-m"><summary>Compiler internals / Async design</summary><div class="inner"><span class="grp">Language</span><nav><a href="index.html">Overview</a><a href="getting-started.html">Getting started</a><a href="spec.html">Spec</a><a href="patterns.html">Patterns</a><a href="grammar.html">Grammar</a><a href="build.html">Tooling</a><a href="stability.html">Stability</a><a href="glossary.html">Glossary</a></nav><span class="grp">Compiler internals</span><nav><a href="internals.html">Overview</a><a href="architecture.html">Architecture</a><a href="design.html">Design</a><a href="abi.html">ABI</a><a href="async-design.html" aria-current="page">Async</a><a href="self-hosting.html">Self-hosting</a><a href="http2-design.html">HTTP/2</a><a href="api.html">C++ API</a><a href="debugging.html">Debugging</a><a href="contributing.html">Contributing</a><a href="roadmap.html">Roadmap</a></nav></div></details>
+      <details class="side-m"><summary>Compiler internals / Async design</summary><div class="inner"><span class="grp">Language</span><nav><a href="index.html">Overview</a><a href="getting-started.html">Getting started</a><a href="spec.html">Spec</a><a href="patterns.html">Patterns</a><a href="grammar.html">Grammar</a><a href="commands.html">Tooling</a><a href="build.html">Build</a><a href="stability.html">Stability</a><a href="glossary.html">Glossary</a></nav><span class="grp">Compiler internals</span><nav><a href="internals.html">Overview</a><a href="architecture.html">Architecture</a><a href="design.html">Design</a><a href="abi.html">ABI</a><a href="async-design.html" aria-current="page">Async</a><a href="self-hosting.html">Self-hosting</a><a href="http2-design.html">HTTP/2</a><a href="api.html">C++ API</a><a href="debugging.html">Debugging</a><a href="contributing.html">Contributing</a><a href="dev-glossary.html">Glossary</a><a href="roadmap.html">Roadmap</a></nav></div></details>
 <h1 id="async-await-design-contract">Async / Await: Design &amp; Contract</h1>
 <p>This note is the contract reference for Eskiu's async runtime: the <code>Future&lt;T&gt;</code>
 ABI, the atomic four-state handshake, and the waker model. These are the parts
@@ -347,7 +347,7 @@ field, but the four-value encoding and the ordering are part of the locked contr
 acquire/release; <code>value</code> is written before the publish to <code>READY</code> and read only
 after observing <code>READY</code>.</p>
 <h3 id="31-park-awaiter-on-its-home-thread-let-x-await-f">3.1 Park (awaiter, on its home thread): <code>let x = await F;</code></h3>
-<pre><code>F.waker = &lt;resume-me&gt;;                       // publish continuation
+<pre><code class="language-text">F.waker = &lt;resume-me&gt;;                       // publish continuation
 if (CAS(&amp;F.state, PENDING -&gt; WAITING)) {
     frame.awaiting = (FutureHdr*)F; return;  // parked; executor will resume us
 }
@@ -356,7 +356,7 @@ let x: T = F.value;  frame.awaiting = null;  Future_free(F);
 // ...continue with x...
 </code></pre>
 <h3 id="32-complete-producer-any-thread">3.2 Complete (producer, any thread)</h3>
-<pre><code>F.value = &lt;result&gt;;                          // write result first
+<pre><code class="language-text">F.value = &lt;result&gt;;                          // write result first
 F.on_drop = &lt;just-free F&gt;;                   // external resources already released
 old = SWAP(&amp;F.state, READY);                 // release
 if (old == WAITING) F.waker();               // awaiter parked -&gt; schedule its resume
@@ -370,7 +370,7 @@ producer that completes a future on another thread hands the resume to the
 awaiter's executor with <code>Executor_schedule</code>, which queues it and wakes that
 executor, so the continuation runs on the executor's own thread (§6).</p>
 <h3 id="33-drop-cancel-any-thread-future_dropfuturehdrf">3.3 Drop / cancel (any thread): <code>Future_drop((FutureHdr*)F)</code></h3>
-<pre><code>old = SWAP(&amp;F.state, CANCELLED);
+<pre><code class="language-text">old = SWAP(&amp;F.state, CANCELLED);
 if (old == READY) { Future_free(F); }        // completed already: just free memory
 else { F.on_drop(); }                        // PENDING/WAITING: release + cascade + free
 </code></pre>
@@ -394,7 +394,7 @@ Memory is freed exactly once, by whichever path reached terminal.</p>
 <code>stdlib/future.esk</code>, exercised by a cross-thread test.</p>
 <hr>
 <h2 id="4-lowering-an-async-function-to-a-state-machine-ast-transform">4. Lowering an <code>async</code> function to a state machine (AST transform)</h2>
-<pre><code class="language-eskiu">async int fetch_len(EventLoop* lp, int listen_fd, *uint8 buf) {
+<pre><code class="language-eskiu">async int fetch_len(*EventLoop lp, int listen_fd, *uint8 buf) {
     int fd = await net_accept_async(lp, listen_fd);        // await #1
     int n  = await net_read_async(lp, fd, buf, (int64)64); // await #2
     return n;
@@ -404,7 +404,7 @@ Memory is freed exactly once, by whichever path reached terminal.</p>
 <p>One struct per async function: embeds the return future (one allocation), resume state,
 the <code>awaiting</code> back-pointer (cascade-drop), params, and locals
 <strong>live across an await</strong>:</p>
-<pre><code class="language-eskiu">struct __fetch_len_frame {
+<pre><code class="language-text">struct __fetch_len_frame {
     Future&lt;int&gt; ret;       // &amp;frame.ret is the returned Future&lt;int&gt;*
     int         st;        // resume state
     FutureHdr*  awaiting;  // inner future currently parked on (null otherwise)
@@ -429,7 +429,7 @@ locking. The only cross-thread object is the <code>Future</code> header, synchro
   readability (the transform emits a state graph, <code>while (true) { if (st == N) {...} ... }</code>,
   so loops and branches that contain awaits can jump between states):</li>
 </ul>
-<pre><code>switch (f.st) {
+<pre><code class="language-text">switch (f.st) {
 case 0:
   Future&lt;int&gt;* g = net_accept_async(f.lp, f.listen_fd);
   f.waker_of_g = &lt;closure capturing f: &quot;f.st=1; __fetch_len_resume(f)&quot;&gt;;
@@ -469,7 +469,7 @@ generic async function that is never instantiated is left as is.</p>
 <p>Before the state split, a desugar (<code>hoist</code> / self-host <code>al_hoist</code>) moves every await,
 in evaluation order, into a <code>let</code> of its own, so the lowering only ever sees
 <code>let x = await E;</code>:</p>
-<pre><code class="language-eskiu">x += g() + await f();      // let __sp = g(); let __aw = await f(); x += __sp + __aw;
+<pre><code class="language-text">x += g() + await f();      // let __sp = g(); let __aw = await f(); x += __sp + __aw;
 a[i()] = await f();        // let __sp = i(); let __aw = await f(); a[__sp] = __aw;
 ok = c() &amp;&amp; await f();     // let __sc = false; if (c()) { let __aw = await f(); if (__aw) { __sc = true; } }
 while (await more()) B     // while (true) { let __aw = await more(); if (__aw) {} else break; B }
@@ -492,7 +492,7 @@ payload bindings to frame fields (typed by the checker's stamp, <code>bindingTyp
 <p>A <code>try</code> whose body or handlers await is split into states grouped in two regions (the
 body's and the handlers'). At the end of lowering, each state of a region is wrapped in
 a synthesized <code>try</code>:</p>
-<pre><code>try { &lt;state&gt; }
+<pre><code class="language-text">try { &lt;state&gt; }
 catch (T x) { &lt;defers pending in the region&gt;; fr.e = x; fr.st = &lt;handler state&gt;; }
 finally-on-unwind { &lt;defers pending in the region&gt;; &lt;the try's finally&gt; }   // then rethrow
 </code></pre>
@@ -649,7 +649,7 @@ cancellation). The cleanup then runs <strong>detached</strong>: the dropper's re
 nobody reads the result, so the frame becomes a task that owns itself until the cleanup
 ends. The hand-off uses three more values of <code>state</code>, reached only on this path and only
 by a coroutine future, so leaf futures and the four-state handshake are unchanged:</p>
-<pre><code>on_drop:        Future_drop(awaiting); atomic_store(&amp;ret.state, DETACHED /*4*/);
+<pre><code class="language-text">on_drop:        Future_drop(awaiting); atomic_store(&amp;ret.state, DETACHED /*4*/);
                 st = &lt;cleanup&gt;; resume();            // may park on the cleanup's own awaits
 Future_drop:    ... f.on_drop(); free_closure(waker); free_closure(on_drop);
                 if (CAS(&amp;f.state, DETACHED -&gt; ORPHANED /*5*/)) return;   // the cleanup owns f
@@ -720,7 +720,7 @@ holds the future any more.</p>
 <li><strong>Codegen</strong>. No async-specific path: the transform emits structs/switch/closures/
   casts/atomics that codegen already handles.</li>
 </ul>
-<p>The hand-written coroutine over <code>future.esk</code> is the behavioural oracle: the same
+<p>The hand-written coroutine over <code>future.esk</code> is the behavioral oracle: the same
 logic expressed in <code>async</code>/<code>await</code> must match it, and the suite adds a cancellation
 test (the leaf fd is deregistered and the frame freed) and a thread-affinity test
 (completion on a worker, resume observed on the home executor's thread).</p>

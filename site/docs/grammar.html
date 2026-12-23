@@ -232,9 +232,9 @@ figure img { border-radius: 14px; }
     <nav class="drawer" id="drawer" aria-label="Main"><div class="dr-g"><span class="dr-h">Language</span><a href="../language.html#language">The language</a><a href="../language.html#compare">How it compares</a><a href="../language.html#status">Stability and maturity</a></div><div class="dr-g"><span class="dr-h">Learn</span><a href="../quickstart.html">Get started</a><a href="../the-book-of-eskiu.html">The Book of Eskiu</a><a href="../agents.html">For agents</a></div><div class="dr-g"><span class="dr-h">Documentation</span><a href="../docs/index.html">Reference</a><a href="../platforms.html">Platforms</a><a href="../docs/patterns.html">Patterns and pitfalls</a><a href="../docs/stability.html">Stability policy</a><a href="../changelog.html">Release notes</a></div><div class="dr-g"><span class="dr-h">Ecosystem</span><a href="../ui.html">Eskiu UI</a><a href="../gpu.html">GPU</a><a href="../packages.html">Packages</a><a href="../showcase.html">Built with Eskiu</a></div><a class="dr-gh" href="https://github.com/eskiu-lang/eskiu">GitHub</a></nav>
   </header>
   <div class="bar layout has-toc">
-    <aside class="side" aria-label="Documentation"><span class="grp">Language</span><nav><a href="index.html">Overview</a><a href="getting-started.html">Getting started</a><a href="spec.html">Spec</a><a href="patterns.html">Patterns</a><a href="grammar.html" aria-current="page">Grammar</a><a href="build.html">Tooling</a><a href="stability.html">Stability</a><a href="glossary.html">Glossary</a></nav><span class="grp">Compiler internals</span><nav><a href="internals.html">Overview</a><a href="architecture.html">Architecture</a><a href="design.html">Design</a><a href="abi.html">ABI</a><a href="async-design.html">Async</a><a href="self-hosting.html">Self-hosting</a><a href="http2-design.html">HTTP/2</a><a href="api.html">C++ API</a><a href="debugging.html">Debugging</a><a href="contributing.html">Contributing</a><a href="roadmap.html">Roadmap</a></nav></aside>
+    <aside class="side" aria-label="Documentation"><span class="grp">Language</span><nav><a href="index.html">Overview</a><a href="getting-started.html">Getting started</a><a href="spec.html">Spec</a><a href="patterns.html">Patterns</a><a href="grammar.html" aria-current="page">Grammar</a><a href="commands.html">Tooling</a><a href="build.html">Build</a><a href="stability.html">Stability</a><a href="glossary.html">Glossary</a></nav><span class="grp">Compiler internals</span><nav><a href="internals.html">Overview</a><a href="architecture.html">Architecture</a><a href="design.html">Design</a><a href="abi.html">ABI</a><a href="async-design.html">Async</a><a href="self-hosting.html">Self-hosting</a><a href="http2-design.html">HTTP/2</a><a href="api.html">C++ API</a><a href="debugging.html">Debugging</a><a href="contributing.html">Contributing</a><a href="dev-glossary.html">Glossary</a><a href="roadmap.html">Roadmap</a></nav></aside>
     <main class="content" id="main-content">
-      <details class="side-m"><summary>Language / Grammar</summary><div class="inner"><span class="grp">Language</span><nav><a href="index.html">Overview</a><a href="getting-started.html">Getting started</a><a href="spec.html">Spec</a><a href="patterns.html">Patterns</a><a href="grammar.html" aria-current="page">Grammar</a><a href="build.html">Tooling</a><a href="stability.html">Stability</a><a href="glossary.html">Glossary</a></nav><span class="grp">Compiler internals</span><nav><a href="internals.html">Overview</a><a href="architecture.html">Architecture</a><a href="design.html">Design</a><a href="abi.html">ABI</a><a href="async-design.html">Async</a><a href="self-hosting.html">Self-hosting</a><a href="http2-design.html">HTTP/2</a><a href="api.html">C++ API</a><a href="debugging.html">Debugging</a><a href="contributing.html">Contributing</a><a href="roadmap.html">Roadmap</a></nav></div></details>
+      <details class="side-m"><summary>Language / Grammar</summary><div class="inner"><span class="grp">Language</span><nav><a href="index.html">Overview</a><a href="getting-started.html">Getting started</a><a href="spec.html">Spec</a><a href="patterns.html">Patterns</a><a href="grammar.html" aria-current="page">Grammar</a><a href="commands.html">Tooling</a><a href="build.html">Build</a><a href="stability.html">Stability</a><a href="glossary.html">Glossary</a></nav><span class="grp">Compiler internals</span><nav><a href="internals.html">Overview</a><a href="architecture.html">Architecture</a><a href="design.html">Design</a><a href="abi.html">ABI</a><a href="async-design.html">Async</a><a href="self-hosting.html">Self-hosting</a><a href="http2-design.html">HTTP/2</a><a href="api.html">C++ API</a><a href="debugging.html">Debugging</a><a href="contributing.html">Contributing</a><a href="dev-glossary.html">Glossary</a><a href="roadmap.html">Roadmap</a></nav></div></details>
 <h1 id="eskiu-grammar">Eskiu Grammar</h1>
 <p>A formal grammar for Eskiu, reflecting the actual recursive-descent parser
 (<code>parser/</code>) and lexer (<code>lexer/lexer.cpp</code>). It is the authoritative
@@ -289,9 +289,12 @@ then declarations, types, statements, and expressions (lowest precedence first).
 <p>Tokens are produced after the <a href="#preprocessor">preprocessor</a> pass. Whitespace and
 comments separate tokens and are otherwise insignificant.</p>
 <pre><code>IDENT      = [A-Za-z_] [A-Za-z0-9_]*
-INT_LIT    = [1-9][0-9]*  |  '0' [0-7]*  |  '0x' [0-9A-Fa-f]+   // leading 0 = octal (C rule)
-FLOAT_LIT  = [0-9]+ '.' [0-9]+ EXP?  |  [0-9]+ EXP
-EXP        = ('e' | 'E') ('+' | '-')? [0-9]+
+INT_LIT    = [1-9] DEC*  |  '0' OCTD*  |  ('0x' | '0X') '_'? HEXD+  |  ('0b' | '0B') '_'? BIND+
+                                                         // leading 0 = octal (C rule)
+FLOAT_LIT  = DEC+ '.' DEC+ EXP?  |  DEC+ EXP
+EXP        = ('e' | 'E') ('+' | '-')? DEC+
+DEC, OCTD, HEXD, BIND = a decimal, octal, hex or binary digit; a single '_' may sit
+                        between two digits of any literal: 1_000, 0xFF_FF, 1e1_0
 STRING_LIT = '&quot;' ( escape | not('&quot;') )* '&quot;'        // adjacent literals concatenate: &quot;a&quot; &quot;b&quot; == &quot;ab&quot;
 CHAR_LIT   = &quot;'&quot; ( escape | not(&quot;'&quot;) ) &quot;'&quot;
 escape     = '\' ( 'n' | 't' | 'r' | 'f' | 'v' | 'a' | 'b' | '\' | '&quot;' | &quot;'&quot; | '?'  // string and char share the set
@@ -337,11 +340,13 @@ directive lines become blank lines so source line numbers are preserved.</p>
 </code></pre>
 <p>Predefined macros: <code>__FILE__</code>, <code>__LINE__</code>, a target-OS macro
 (<code>__APPLE__</code>/<code>__linux__</code>/<code>_WIN32</code> and <code>_WIN64</code>), an architecture macro (<code>__aarch64__</code>/<code>__x86_64__</code>/<code>__arm__</code>),
-and <code>__ESKIU_FREESTANDING__</code> under <code>--freestanding</code>.</p>
+the platform macros clang defines for wasm32, Android, iOS and visionOS (<code>__wasm__</code>, <code>__ANDROID__</code>,
+<code>TARGET_OS_IPHONE</code>, ...; the full list is in the spec), and <code>__ESKIU_FREESTANDING__</code> under <code>--freestanding</code>.</p>
 <hr>
 <h2 id="program">Program</h2>
 <pre><code>program     = item*
-item        = import | declaration
+item        = import | declaration | statement   // statements at top level: a script with no
+                                                 // main() runs them in order (spec: scripts)
 
 import      = 'import' STRING_LIT ';'           // relative path
             | 'import' '&lt;' module-path '&gt;' ';'  // stdlib module
@@ -352,22 +357,24 @@ import      = 'import' STRING_LIT ';'           // relative path
     function-decl | struct-decl | union-decl | interface-decl | enum-decl
   | type-alias  | extern-decl  | intrinsic-decl | var-decl
 
-function-decl   = 'export'? ('async' | 'must_use')? type IDENT type-params? '(' param-list? ')' ( block | ';' )
+function-decl   = deprecated? 'export'? ('async' | 'must_use')? type IDENT type-params? '(' param-list? ')' ( block | ';' )
                 | type 'operator' overload-op '(' param-list ')' block   // operator overload
 overload-op     = '+' | '-' | '*' | '/' | '%' | '==' | '!=' | '&lt;' | '&gt;' | '&lt;=' | '&gt;='
                 | '&amp;' | '|' | '^' | '&lt;&lt;' | '&gt;&gt;' | '!' | '~' | '[' ']'
 extern-decl     = 'extern'    type IDENT '(' param-list? ')' ';'
                 | 'extern' 'const'? type IDENT ';'                       // C global variable
 intrinsic-decl  = 'intrinsic' type IDENT '(' param-list? ')' ';'
+deprecated      = 'deprecated' '(' STRING_LIT ')'               // contextual word, not a keyword
 
 type-params     = '&lt;' type-param (',' type-param)* '&gt;'
 type-param      = IDENT ( ':' IDENT ('+' IDENT)* )?   // optional interface constraint(s)
 
 param-list      = param (',' param)* (',' '...')?  |  '...'
-param           = 'escaping'? type IDENT
+param           = 'escaping'? type IDENT ('=' expr)?            // default value: constant, folded at the declaration
 
 struct-decl     = 'packed'? 'struct' IDENT type-params? '{' struct-member* '}'
 struct-member   = type IDENT (':' INT_LIT)? ';'                 // field, optional bitfield width
+                | type IDENT '=' expr ';'                       // field with a default value
                 | type ':' INT_LIT ';'                          // unnamed bitfield (width may be 0)
                 | type IDENT '(' param-list? ')' block          // method
 
@@ -397,8 +404,8 @@ already has static storage).</p>
 <pre><code>type        = '?'? 'const'? ptr* base suffix*      // leading '?' = checked nullable pointer `?*T`
 suffix      = array | '*' 'const'?                   // arrays and trailing pointers, any order
 base        = scalar-type
-            | IDENT ( '&lt;' type (',' type)* '&gt;' )?   // named type or template instance
-            | 'fn' '(' (type (',' type)*)? ')' '-&gt;' type   // function-pointer type
+            | IDENT ( '&lt;' type (',' type)* '&gt;' )?   // named type or generic instance
+            | 'fn' '(' (type (',' type)*)? ')' '-&gt;' type   // function type
 ptr         = '*' '?'?                               // leading-pointer (spec) spelling; `*?*T` (a `?`
                                                      // before another '*') points to a nullable pointer
 array       = '[' const-expr? ']'                    // integer constant expression; empty = slice `T[]`
@@ -433,6 +440,7 @@ break-stmt    = 'break' IDENT? ';'      // IDENT = a labeled enclosing loop (def
 continue-stmt = 'continue' IDENT? ';'   // IDENT = a labeled enclosing loop (default: innermost)
 throw-stmt    = 'throw' expr ';'
 expr-stmt     = expr ';'
+              | postfix-call block ';'?                // trailing block: f(a) { B } is f(a, void() { B })
 
 switch-stmt   = 'switch' '(' expr ')' '{' (switch-case | default-case)* '}'   // any order, at most one `default`
 switch-case   = 'case' expr ':' ( declaration | statement )*   // the switch body is one scope
@@ -442,7 +450,8 @@ match-stmt    = 'match' expr '{' match-arm+ '}'
 match-arm     = IDENT ( '(' IDENT (',' IDENT)* ')' )? '-&gt;' statement   // variant + payload bindings
               | '_' '-&gt;' statement                                     // default
 
-try-stmt      = 'try' block ( 'catch' '(' type IDENT ')' block )* ( 'finally' block )?
+try-stmt      = 'try' block ( 'catch' '(' type IDENT ')' block )* ( 'catch' '(' '_' ')' block )?
+                ( 'finally' block )?                     // catch (_) catches anything, last
 defer-stmt    = ( 'defer' | 'errdefer' ) statement   // block-exit cleanup, LIFO; errdefer runs only on the `?`-error path
 asm-stmt      = 'asm' '(' STRING_LIT ( ':' asm-operands                 // outputs: &quot;=r&quot; / &quot;+r&quot; / &quot;=m&quot; (lvalues)
                               ( ':' asm-operands                  // inputs: &quot;r&quot; / &quot;m&quot; / &quot;i&quot;; x86 GCC &quot;a&quot; &quot;Nd&quot; or LLVM &quot;{ax}&quot; &quot;N{dx}&quot;
@@ -483,6 +492,7 @@ postfix-op      = '(' arg-list? ')'          // call
                 | '?'                        // error propagation (Result)
                 | '++' | '--'                // post-increment / decrement
 arg-list        = expr (',' expr)*
+postfix-call    = postfix ending in a call '(' arg-list? ')'
 </code></pre>
 <p><code>?</code> is overloaded: <code>cond ? a : b</code> is the conditional (ternary) operator, while a
 postfix <code>expr?</code> (with no matching <code>:</code> ahead) is the Result error-propagation operator
@@ -493,14 +503,14 @@ level; the ternary sits just above it, also right-associative.</p>
 of any length parses without deep recursion. Nesting (parentheses, blocks, nested
 statements and lambdas) is limited to 100000 levels, past which the parser reports
 <code>nesting too deep</code>. A type nests at most 1000 levels (each pointer level, array
-dimension, template argument list and fn type counts one, and so does the innermost
+dimension, generic argument list and function type counts one, and so does the innermost
 type), past which the parser reports <code>type nesting too deep</code>.</p>
 <pre><code>primary =
     INT_LIT | FLOAT_LIT | STRING_LIT | CHAR_LIT | 'true' | 'false' | 'null'
   | IDENT
   | array-lit                                          // { e0, e1, … }  (initializes an array)
   | IDENT struct-init                                  // Name { … }
-  | IDENT '&lt;' type (',' type)* '&gt;' ( '(' arg-list? ')' | struct-init )  // turbofish call / templated literal
+  | IDENT '&lt;' type (',' type)* '&gt;' ( '(' arg-list? ')' | struct-init )  // explicit type arguments: generic call / generic struct literal
   | '(' expr ')'
   | lambda
   | 'sizeof' '(' type ')'           // a bare name, or a spelling over a known type (`*Node`)

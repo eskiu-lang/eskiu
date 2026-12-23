@@ -232,14 +232,14 @@ figure img { border-radius: 14px; }
     <nav class="drawer" id="drawer" aria-label="Main"><div class="dr-g"><span class="dr-h">Language</span><a href="../language.html#language">The language</a><a href="../language.html#compare">How it compares</a><a href="../language.html#status">Stability and maturity</a></div><div class="dr-g"><span class="dr-h">Learn</span><a href="../quickstart.html">Get started</a><a href="../the-book-of-eskiu.html">The Book of Eskiu</a><a href="../agents.html">For agents</a></div><div class="dr-g"><span class="dr-h">Documentation</span><a href="../docs/index.html">Reference</a><a href="../platforms.html">Platforms</a><a href="../docs/patterns.html">Patterns and pitfalls</a><a href="../docs/stability.html">Stability policy</a><a href="../changelog.html">Release notes</a></div><div class="dr-g"><span class="dr-h">Ecosystem</span><a href="../ui.html">Eskiu UI</a><a href="../gpu.html">GPU</a><a href="../packages.html">Packages</a><a href="../showcase.html">Built with Eskiu</a></div><a class="dr-gh" href="https://github.com/eskiu-lang/eskiu">GitHub</a></nav>
   </header>
   <div class="bar layout has-toc">
-    <aside class="side" aria-label="Documentation"><span class="grp">Language</span><nav><a href="index.html">Overview</a><a href="getting-started.html">Getting started</a><a href="spec.html">Spec</a><a href="patterns.html" aria-current="page">Patterns</a><a href="grammar.html">Grammar</a><a href="build.html">Tooling</a><a href="stability.html">Stability</a><a href="glossary.html">Glossary</a></nav><span class="grp">Compiler internals</span><nav><a href="internals.html">Overview</a><a href="architecture.html">Architecture</a><a href="design.html">Design</a><a href="abi.html">ABI</a><a href="async-design.html">Async</a><a href="self-hosting.html">Self-hosting</a><a href="http2-design.html">HTTP/2</a><a href="api.html">C++ API</a><a href="debugging.html">Debugging</a><a href="contributing.html">Contributing</a><a href="roadmap.html">Roadmap</a></nav></aside>
+    <aside class="side" aria-label="Documentation"><span class="grp">Language</span><nav><a href="index.html">Overview</a><a href="getting-started.html">Getting started</a><a href="spec.html">Spec</a><a href="patterns.html" aria-current="page">Patterns</a><a href="grammar.html">Grammar</a><a href="commands.html">Tooling</a><a href="build.html">Build</a><a href="stability.html">Stability</a><a href="glossary.html">Glossary</a></nav><span class="grp">Compiler internals</span><nav><a href="internals.html">Overview</a><a href="architecture.html">Architecture</a><a href="design.html">Design</a><a href="abi.html">ABI</a><a href="async-design.html">Async</a><a href="self-hosting.html">Self-hosting</a><a href="http2-design.html">HTTP/2</a><a href="api.html">C++ API</a><a href="debugging.html">Debugging</a><a href="contributing.html">Contributing</a><a href="dev-glossary.html">Glossary</a><a href="roadmap.html">Roadmap</a></nav></aside>
     <main class="content" id="main-content">
-      <details class="side-m"><summary>Language / Patterns and pitfalls</summary><div class="inner"><span class="grp">Language</span><nav><a href="index.html">Overview</a><a href="getting-started.html">Getting started</a><a href="spec.html">Spec</a><a href="patterns.html" aria-current="page">Patterns</a><a href="grammar.html">Grammar</a><a href="build.html">Tooling</a><a href="stability.html">Stability</a><a href="glossary.html">Glossary</a></nav><span class="grp">Compiler internals</span><nav><a href="internals.html">Overview</a><a href="architecture.html">Architecture</a><a href="design.html">Design</a><a href="abi.html">ABI</a><a href="async-design.html">Async</a><a href="self-hosting.html">Self-hosting</a><a href="http2-design.html">HTTP/2</a><a href="api.html">C++ API</a><a href="debugging.html">Debugging</a><a href="contributing.html">Contributing</a><a href="roadmap.html">Roadmap</a></nav></div></details>
+      <details class="side-m"><summary>Language / Patterns and pitfalls</summary><div class="inner"><span class="grp">Language</span><nav><a href="index.html">Overview</a><a href="getting-started.html">Getting started</a><a href="spec.html">Spec</a><a href="patterns.html" aria-current="page">Patterns</a><a href="grammar.html">Grammar</a><a href="commands.html">Tooling</a><a href="build.html">Build</a><a href="stability.html">Stability</a><a href="glossary.html">Glossary</a></nav><span class="grp">Compiler internals</span><nav><a href="internals.html">Overview</a><a href="architecture.html">Architecture</a><a href="design.html">Design</a><a href="abi.html">ABI</a><a href="async-design.html">Async</a><a href="self-hosting.html">Self-hosting</a><a href="http2-design.html">HTTP/2</a><a href="api.html">C++ API</a><a href="debugging.html">Debugging</a><a href="contributing.html">Contributing</a><a href="dev-glossary.html">Glossary</a><a href="roadmap.html">Roadmap</a></nav></div></details>
 <h1 id="patterns-and-pitfalls">Patterns and pitfalls</h1>
 <p>The semantics that shape everyday Eskiu code, each with the form that works and the
 mistake people make, and the message the compiler gives for it. <a href="spec.html">spec.md</a> has the
 full rules; the sections below link to them.</p>
-<p>Every example here is a test: the working ones are in
+<p>The examples are checked: the working forms of the first sections are in
 <a href="https://github.com/eskiu-lang/eskiu/blob/main/tests/guide_semantics.esk">tests/guide_semantics.esk</a> (its output is checked on every
 change, with both compilers), and each mistake is a file in <code>tests/errors/guide_*.esk</code> that
 must fail with the message shown.</p>
@@ -293,7 +293,7 @@ free_closure(saved);
 <li>A local lives until its function returns. Returning its address is an error:</li>
 </ul>
 <p><code>eskiu
-  int* make() { int x = 5; return &amp;x; }</code></p>
+  *int make() { int x = 5; return &amp;x; }</code></p>
 <p><code>error: returning the address of local 'x' (dangling pointer)</code></p>
 <p>Return the value, or allocate it with <code>alloc&lt;T&gt;</code> and give the caller the job of freeing it.
 - The compiler catches the direct case only. A pointer to a local stored in a struct, a
@@ -326,6 +326,61 @@ memory (<a href="spec.html#11-memory">spec 11</a>). Two helpers keep cleanup nex
 }
 </code></pre>
 <p>Without <code>defer</code>, each early return needs its own <code>free</code>, and the first one forgotten leaks.</p>
+<p><code>errdefer</code> is for the opposite case, a function that hands what it allocated to its caller
+on success. The cleanup must run only when a later step fails:</p>
+<pre><code class="language-eskiu">struct Buf { *uint8 data; int len; }
+
+Result&lt;int, string&gt; check(int n) {
+    if (n &gt; 64) { return Err&lt;int, string&gt;(&quot;too big&quot;); }
+    return Ok&lt;int, string&gt;(n);
+}
+
+Result&lt;*Buf, string&gt; make_buf(int n) {
+    *Buf b = alloc&lt;Buf&gt;(1);
+    errdefer free(b);                    // only if a `?` below fails
+    b.len = check(n)?;
+    b.data = alloc&lt;uint8&gt;(b.len);
+    return Ok&lt;*Buf, string&gt;(b);          // the caller owns b and b.data
+}
+</code></pre>
+<p>A <code>defer free(b)</code> there would free the buffer the caller is about to use.</p>
+<h3 id="containers-that-take-ownership">Containers that take ownership</h3>
+<p>Some stdlib functions take ownership of what you pass them, and the container then frees
+it. The JSON tree is one: <code>JsonValue_set</code> and <code>JsonValue_push</code> take the value, and
+<code>JsonValue_free</code> on the root frees every member. Free the root only, and do not put one
+value in two containers:</p>
+<pre><code class="language-eskiu">*JsonValue doc = JsonValue_object();
+*JsonValue tags = JsonValue_array();
+JsonValue_push(tags, JsonValue_string(&quot;systems&quot;));
+JsonValue_set(doc, &quot;tags&quot;, tags);      // doc owns tags now: do not free tags
+let out: String;  out.init(64);
+JsonValue_stringify(doc, &amp;out);        // {&quot;tags&quot;:[&quot;systems&quot;]}
+out.free();
+JsonValue_free(doc);                   // frees tags and its string too
+</code></pre>
+<p>A <code>List&lt;T&gt;</code> owns its storage but not what its elements point to: <code>List_free</code> releases the
+array, and elements that are pointers or <code>String</code>s are freed by you first. Each function's
+entry in <a href="spec.html#14-stdlib">spec 14</a> says who frees what it returns.</p>
+<h2 id="nullable-pointers">Nullable pointers</h2>
+<p>A plain <code>*T</code> may be null and nothing checks it. Declare a pointer that is allowed to be
+null as <code>?*T</code>, and the compiler rejects a dereference or a member access until a check
+proves it is not null at that point
+(<a href="spec.html#321-checked-nullable-pointers-t">spec 3.2.1</a>):</p>
+<pre><code class="language-eskiu">struct Conf { int port; }
+
+int port_of(?*Conf c) {
+    if (c == null) { return 80; }      // the early exit proves c is not null below
+    return c.port;
+}
+</code></pre>
+<p>The mistake is using it before the check:</p>
+<pre><code class="language-eskiu">int port_of(?*Conf c) { return c.port; }
+</code></pre>
+<pre><code>error: cannot access a member of a possibly-null pointer of type '?*Conf'; check it first (e.g. `if (x != null)`)
+</code></pre>
+<p>A check is an <code>if (p != null)</code>, an early exit, a loop condition, the left side of <code>&amp;&amp;</code> or
+<code>||</code>, or a ternary condition. An assignment to the pointer ends what the check proved, so
+check again after <code>p = next(p);</code>.</p>
 <h2 id="initialization">Initialization</h2>
 <ul>
 <li><code>alloc&lt;T&gt;(n)</code> returns zeroed memory: a pointer field is <code>null</code>, a number <code>0</code>, a <code>List</code>
@@ -349,7 +404,7 @@ that changes its parameter changes its own copy:</p>
 
 void change_copy(Big b) { b.v[0] = 99; }          // the caller's value is unchanged
 void change_through(*Big b) { b.v[0] = 99; }      // changes the caller's
-int first(const Big* b) { return b.v[0]; }      // reads without copying
+int first(const *Big b) { return b.v[0]; }      // reads without copying
 
 int[3] x = {1, 2, 3};
 int[3] y = x;                    // a copy: changing y leaves x as it was
@@ -357,11 +412,11 @@ int[3] y = x;                    // a copy: changing y leaves x as it was
 <p>The copy costs time proportional to the record's size. A record over 16 bytes passed to an
 Eskiu function goes as a pointer to a copy the caller makes, and assigning one copies its
 bytes with <code>memcpy</code>; neither is free for a large record. To read a large record without
-copying it, take a <code>const T*</code>; to change the caller's, take a <code>*T</code>.</p>
+copying it, take a <code>const *T</code>; to change the caller's, take a <code>*T</code>.</p>
 <h2 id="crossing-into-c">Crossing into C</h2>
 <p><code>extern</code> declares a C function and calls it with the platform's C calling convention,
 structs passed by value included, as Clang would for the same signature
-(<a href="spec.html#13-extern--c-interop">spec 13</a>). A struct's fields are laid out as C lays out the
+(<a href="spec.html#13-extern-c-interop">spec 13</a>). A struct's fields are laid out as C lays out the
 same fields, so a pointer to it can be handed to C.</p>
 <p>What changes at the boundary:</p>
 <ul>
@@ -378,7 +433,7 @@ same fields, so a pointer to it can be handed to C.</p>
   side changes.</li>
 </ul>
     </main>
-    <nav class="toc" aria-label="On this page"><span class="grp">On this page</span><a href="#captures-are-copies">Captures are copies</a><a href="#a-closure-that-outlives-the-call">A closure that outlives the call</a><a href="#pointers-do-not-keep-anything-alive">Pointers do not keep anything alive</a><a href="#who-frees-what">Who frees what</a><a href="#initialization">Initialization</a><a href="#records-and-arrays-are-values">Records and arrays are values</a><a href="#crossing-into-c">Crossing into C</a></nav>
+    <nav class="toc" aria-label="On this page"><span class="grp">On this page</span><a href="#captures-are-copies">Captures are copies</a><a href="#a-closure-that-outlives-the-call">A closure that outlives the call</a><a href="#pointers-do-not-keep-anything-alive">Pointers do not keep anything alive</a><a href="#who-frees-what">Who frees what</a><a href="#nullable-pointers">Nullable pointers</a><a href="#initialization">Initialization</a><a href="#records-and-arrays-are-values">Records and arrays are values</a><a href="#crossing-into-c">Crossing into C</a></nav>
   </div>
   <footer class="foot">
     <div class="bar foot-in">

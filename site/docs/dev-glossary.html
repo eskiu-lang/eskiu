@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Compiler glossary / Eskiu docs</title>
+  <meta name="description" content="Terms for the internals of the Eskiu compiler: its passes, AST nodes and the LLVM concepts the code generator uses. The terms of the language itself are in" />
+  <meta name="theme-color" content="#fbf8f3" />
+  <link rel="canonical" href="https://eskiu-lang.org/docs/dev-glossary.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Eskiu" />
+  <meta property="og:title" content="Compiler glossary / Eskiu docs" />
+  <meta property="og:description" content="Terms for the internals of the Eskiu compiler: its passes, AST nodes and the LLVM concepts the code generator uses. The terms of the language itself are in" />
+  <meta property="og:url" content="https://eskiu-lang.org/docs/dev-glossary.html" />
+  <meta property="og:image" content="https://eskiu-lang.org/assets/og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg" />
+  <link rel="apple-touch-icon" href="../../assets/icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet" />
+  <style>*, *::before, *::after { box-sizing: border-box; }
+:root {
+  --paper: #fafafa; --surface: #ffffff; --ink: #0a0a0a; --ink2: #3a3a3a; --muted: #5f5f5f; --faint: #8a8a8a;
+  --rule: #e2e2e5; --rule-hover: #bdbdc2; --purple: #4b33c4; --lilac: #efecfb; --lilac-2: #f5f3fd; --lilac-3: #d6cff3;
+  --on-accent: #ffffff; --code-bg: #f6f8fa; --head-bg: rgba(250, 250, 250, 0.88);
+  --serif: "Inter", -apple-system, "Segoe UI", sans-serif;
+  --sans: "Inter", -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --gutter: 24px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #0d0d0d; --surface: #141414; --ink: #ffffff; --ink2: #d4d4d4; --muted: #9a9a9a; --faint: #7a7a7a;
+    --rule: #262626; --rule-hover: #444444; --purple: #a594ff; --lilac: rgba(165, 148, 255, 0.14);
+    --lilac-2: rgba(165, 148, 255, 0.08); --lilac-3: rgba(165, 148, 255, 0.35); --on-accent: #0d0d0d;
+    --code-bg: #0a0a0a; --head-bg: rgba(13, 13, 13, 0.85);
+  }
+}
+@media (min-width: 900px) { :root { --gutter: 48px; } }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink2); font-family: var(--sans); font-size: 17px;
+       line-height: 1.7; -webkit-font-smoothing: antialiased; }
+a { color: var(--purple); text-decoration: none; }
+a:hover { color: var(--ink); }
+.bar { max-width: 1440px; margin: 0 auto; padding-inline: var(--gutter); }
+
+/* Header (shared look with the homepage) */
+.top { position: sticky; top: 0; z-index: 30; background: var(--head-bg);
+       backdrop-filter: saturate(1.4) blur(8px); border-bottom: 1px solid var(--rule); }
+.top-in { height: 72px; display: flex; align-items: center; gap: 40px; }
+.brand { display: flex; align-items: center; gap: 10px; font-family: var(--serif); font-weight: 800;
+         font-size: 24px; color: var(--ink); }
+.brand img { width: 34px; height: 34px; }
+.brand .v { font-family: var(--mono); font-weight: 400; font-size: 12px; color: var(--faint); margin-left: 2px; }
+.nav { display: none; gap: 26px; font-weight: 500; font-size: 16px; }
+.nav a { color: var(--ink); }
+.nav a:hover, .nav a[aria-current] { color: var(--purple); }
+.nav a[aria-current] { text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 1.5px; }
+.top-right { margin-left: auto; display: flex; align-items: center; gap: 14px; }
+.btn-install { display: none; background: var(--ink); color: var(--paper); font-weight: 700; font-size: 15px;
+               padding: 12px 20px; border-radius: 12px; }
+.btn-install:hover { background: var(--purple); color: var(--on-accent); }
+.menu-btn { width: 48px; height: 48px; border: 1px solid var(--rule); background: var(--surface); border-radius: 14px;
+            display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; color: var(--ink); }
+.drawer { display: none; border-top: 1px solid var(--rule); padding: 8px var(--gutter) 20px; }
+.drawer a { display: block; padding-block: 14px; font-size: 18px; font-weight: 500; color: var(--ink);
+            border-bottom: 1px solid var(--rule); }
+.top.open .drawer { display: block; }
+@media (min-width: 900px) { .btn-install { display: flex; } }
+@media (min-width: 1280px) {
+  .nav { display: flex; }
+  .menu-btn, .drawer, .top.open .drawer { display: none; }
+}
+
+/* Layout: sidebar | content | on this page */
+.layout { padding-block: 32px 88px; }
+.side { display: none; }
+.side .grp, .side-m .grp, .toc .grp { display: block; font-family: var(--mono); font-size: 12px;
+  letter-spacing: 0.06em; text-transform: uppercase; color: var(--purple); margin: 0 0 8px; }
+.side nav + .grp, .side-m nav + .grp { margin-top: 28px; }
+.side a, .side-m a { display: block; font-size: 15px; color: var(--ink2); padding: 7px 12px; border-radius: 10px; }
+.side a:hover, .side-m a:hover { color: var(--ink); background: var(--lilac-2); }
+.side a[aria-current], .side-m a[aria-current] { color: var(--ink); background: var(--lilac); font-weight: 700; }
+.side-m { margin: 0 0 36px; background: var(--surface); border: 1px solid var(--rule); border-radius: 14px; }
+.side-m summary { min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 0 18px; font-weight: 700; color: var(--ink); cursor: pointer; list-style: none; }
+.side-m summary::-webkit-details-marker { display: none; }
+.side-m summary::after { content: "+"; font-family: var(--mono); font-size: 20px; color: var(--purple); }
+.side-m[open] summary::after { content: "-"; }
+.side-m .inner { padding: 4px 8px 16px; border-top: 1px solid var(--rule); }
+.side-m .grp { padding: 14px 12px 0; }
+.toc { display: none; }
+@media (min-width: 900px) {
+  .layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 56px; padding-block: 48px 104px; }
+  .side { display: block; position: sticky; top: 104px; align-self: start; max-height: calc(100vh - 128px); overflow: auto; }
+  .side-m { display: none; }
+}
+@media (min-width: 1240px) {
+  .layout.has-toc { grid-template-columns: 220px minmax(0, 780px) 200px; justify-content: space-between; }
+  .toc { display: block; position: sticky; top: 104px; align-self: start; max-height: calc(100vh - 128px);
+         overflow: auto; border-left: 1px solid var(--rule); padding-left: 16px; }
+  .toc a { display: block; font-size: 14px; line-height: 1.4; color: var(--muted); padding: 5px 0; }
+  .toc a:hover { color: var(--purple); }
+}
+
+/* Content */
+.content { min-width: 0; max-width: 780px; overflow-wrap: break-word; }
+.content h1, .content h2, .content h3, .content h4 { color: var(--ink); scroll-margin-top: 96px; }
+.content h1 { font-family: var(--serif); font-weight: 800; font-size: clamp(40px, 5vw, 56px);
+              letter-spacing: -0.03em; line-height: 1.04; margin: 0 0 24px; }
+.content h2 { font-family: var(--serif); font-weight: 600; font-size: clamp(26px, 3vw, 32px);
+              letter-spacing: -0.02em; line-height: 1.15; margin: 56px 0 16px; }
+.content h3 { font-size: 20px; font-weight: 700; line-height: 1.3; margin: 36px 0 10px; }
+.content h4 { font-size: 16px; font-weight: 700; margin: 28px 0 8px; }
+.content h1 code, .content h2 code, .content h3 code { font-size: 0.85em; }
+.content p { margin: 0 0 18px; }
+.content ul, .content ol { margin: 0 0 18px; padding-left: 1.3em; }
+.content li { margin-bottom: 6px; }
+.content li > ul, .content li > ol { margin: 6px 0 0; }
+.content strong { font-weight: 700; color: var(--ink); }
+.content hr { border: none; border-top: 1px solid var(--rule); margin: 48px 0; }
+.content p a, .content li a, .content td a { text-decoration: underline; text-decoration-color: var(--lilac-3);
+  text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+.content p a:hover, .content li a:hover, .content td a:hover { text-decoration-color: var(--purple); }
+.content blockquote { margin: 0 0 24px; background: var(--lilac-2); border-radius: 14px; padding: 16px 20px; }
+.content blockquote p:last-child { margin-bottom: 0; }
+.content code { font-family: var(--mono); font-size: 0.88em; color: var(--ink); background: var(--lilac-2);
+                padding: 0.12em 0.38em; border-radius: 6px; }
+.content pre { margin: 0 6px 28px 0; background: var(--surface); border: 1px solid var(--rule); border-radius: 14px;
+               padding: 18px 20px; overflow-x: auto; font-family: var(--mono); font-size: 13.5px; line-height: 1.7;
+               color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04); }
+.content :not(pre) > code { overflow-wrap: anywhere; }
+.content pre code { background: none; padding: 0; font-size: inherit; border-radius: 0; }
+.tablewrap { overflow-x: auto; margin: 0 0 28px; background: var(--surface); border: 1px solid var(--rule); border-radius: 14px; }
+.content table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.55; }
+.content th, .content td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.content th { font-family: var(--mono); font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.05em;
+              color: var(--muted); background: var(--paper); border-bottom: 1px solid var(--rule); white-space: nowrap; }
+.content tbody tr:last-child td { border-bottom: none; }
+.content td code { white-space: nowrap; }
+@media (min-width: 900px) { .content pre { font-size: 14px; padding: 20px 24px; } }
+@media (max-width: 600px) { .content th, .content td { padding: 8px 10px; white-space: normal; } .content table { font-size: 14px; } }
+
+/* Footer (shared look with the homepage) */
+.foot { border-top: 1px solid var(--rule); }
+.foot-in { padding-block: 40px 48px; display: flex; flex-direction: column; gap: 22px; font-size: 16px; color: var(--ink2); }
+.foot .brand { font-size: 26px; }
+.foot-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; }
+.foot-links a { color: var(--ink); padding-block: 12px; }
+.foot-links a:hover { color: var(--purple); }
+@media (min-width: 900px) {
+  .foot-in { flex-direction: row; align-items: center; gap: 12px 32px; padding-block: 36px; }
+  .foot .brand { font-size: 22px; }
+  .foot-links { display: flex; gap: 26px; margin-left: auto; }
+}
+details.cl-full { margin: 4px 0 28px; border: 1px solid var(--rule); border-radius: 12px; padding: 0 16px; }
+details.cl-full > summary { cursor: pointer; padding: 10px 0; font-family: var(--mono); font-size: 13px; color: var(--purple); }
+details.cl-full[open] { padding-bottom: 8px; }
+
+/* Main navigation: grouped menus (generated by build-docs.py, apply_nav) */
+.nav { align-items: center; gap: 4px; }
+.nav-g { position: relative; }
+.nav-t { display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: none; font-family: var(--sans); font-weight: 500; font-size: 16px; color: var(--ink); cursor: pointer; }
+.nav-t:hover, .nav-g:hover > .nav-t, .nav-g:focus-within > .nav-t { background: var(--lilac-2); color: var(--ink); }
+.nav-t svg { transition: transform 0.15s; }
+.nav-g:hover > .nav-t svg, .nav-g:focus-within > .nav-t svg { transform: rotate(180deg); }
+.nav-g.cur > .nav-t { color: var(--purple); }
+.nav-m { position: absolute; top: 100%; left: -6px; z-index: 40; display: none; flex-direction: column; gap: 2px; width: 320px; margin-top: 8px; padding: 8px; background: var(--surface); border: 1px solid var(--rule); border-radius: 16px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04); }
+.nav-m::before { content: ""; position: absolute; left: 0; right: 0; top: -12px; height: 12px; }
+.nav-g:hover > .nav-m, .nav-g:focus-within > .nav-m { display: flex; }
+.nav .nav-m a { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 10px; color: var(--ink); text-decoration: none; }
+.nav .nav-m a:hover { background: var(--lilac-2); color: var(--ink); }
+.nav-m b { font-weight: 700; font-size: 15px; }
+.nav-m span { font-size: 13.5px; line-height: 1.4; color: var(--muted); }
+.nav .nav-m a[aria-current] b { color: var(--purple); }
+.dr-g { padding-block: 10px; border-bottom: 1px solid var(--rule); }
+.dr-h { display: block; padding-block: 6px; font-family: var(--mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); }
+.drawer .dr-g a { border-bottom: 0; padding-block: 9px; font-size: 17px; }
+.drawer .dr-g a[aria-current] { color: var(--purple); }
+.drawer .dr-gh { border-bottom: 0; }
+@media (min-width: 1100px) {
+  .nav { display: flex; }
+  .menu-btn, .drawer, .top.open .drawer { display: none; }
+}
+
+/* ReactVision-style refinements: sans headings, gray labels, pill buttons, quiet cards */
+h1, h2, h3, .brand { letter-spacing: -0.02em; }
+.article h2 { font-weight: 700; }
+.eyebrow { font-family: var(--sans); font-weight: 600; font-size: 12px; letter-spacing: 0.12em; color: var(--muted); }
+.btn-install, .cta-btns a, .chips a { border-radius: 9999px; }
+.btn-install { padding: 10px 18px; font-size: 14px; font-weight: 600; }
+.btn-install:hover { background: var(--ink); opacity: 0.85; color: var(--paper); }
+.menu-btn { border-radius: 9999px; border: 1px solid var(--rule); }
+.btn-w { border-radius: 14px; }
+.btn-w:hover { background: var(--surface); border-color: var(--rule-hover); color: var(--ink); }
+.chips a:hover { background: var(--surface); border-color: var(--rule-hover); color: var(--ink); }
+pre { background: var(--code-bg); }
+code { background: var(--lilac-2); }
+figure img { border-radius: 14px; }
+.cta-band { background: var(--surface); color: var(--ink); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.cta-band h2 { color: var(--ink); }
+.cta-band p { color: var(--muted); }
+.cta-btns a { border: 1px solid var(--rule); height: 44px; font-size: 15px; font-weight: 600; }
+.cta-dark { background: var(--ink); color: var(--paper); border-color: var(--ink) !important; }
+.cta-dark:hover { opacity: 0.85; background: var(--ink); color: var(--paper); }
+.cta-line { color: var(--ink); background: var(--surface); }
+.cta-line:hover { background: var(--surface); color: var(--ink); border-color: var(--rule-hover); }
+.nav-m { border-radius: 14px; box-shadow: 0 16px 40px -20px rgba(0, 0, 0, 0.25); }
+.pull { border: 1px solid var(--rule); background: var(--surface); border-radius: 14px; }
+@media (prefers-color-scheme: dark) { img[src$="reactvision.png"], .user img { filter: invert(1); mix-blend-mode: normal; } }
+.side .grp, .side-m .grp, .toc .grp, .dr-h { font-family: var(--sans); font-weight: 600; font-size: 12px; letter-spacing: 0.12em; color: var(--muted); }
+.content th { font-family: var(--sans); font-weight: 600; letter-spacing: 0.08em; }
+.content pre { background: #0f0e15; border-color: #23202f; color: #e7e4f5; }
+.content pre code { color: inherit; }</style>
+<link rel="stylesheet" href="../layout.css?v=c8d525ba23" />
+</head>
+<body><a class="skip-link" href="#main-content">Skip to content</a>
+  <header class="top">
+    <div class="bar top-in">
+      <a class="brand" href="../index.html"><img src="../../assets/logo.svg" alt="" />eskiu<span class="v">v0.17.0</span></a>
+      <nav class="nav" aria-label="Main"><div class="nav-g"><button type="button" class="nav-t" aria-expanded="false" aria-controls="nav-language">Language<svg viewBox="0 0 10 10" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button><div class="nav-m" id="nav-language"><a href="../language.html#language"><b>The language</b><span>Memory, types, errors and C interop</span></a><a href="../language.html#compare"><b>How it compares</b><span>The choices behind Eskiu</span></a><a href="../language.html#status"><b>Stability and maturity</b><span>What to expect before 1.0</span></a></div></div><div class="nav-g"><button type="button" class="nav-t" aria-expanded="false" aria-controls="nav-learn">Learn<svg viewBox="0 0 10 10" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button><div class="nav-m" id="nav-learn"><a href="../quickstart.html"><b>Get started</b><span>Install it and run a first program</span></a><a href="../the-book-of-eskiu.html"><b>The Book of Eskiu</b><span>The language, chapter by chapter</span></a><a href="../agents.html"><b>For agents</b><span>Install, drive and test Eskiu from an agent</span></a></div></div><div class="nav-g cur"><button type="button" class="nav-t" aria-expanded="false" aria-controls="nav-docs">Documentation<svg viewBox="0 0 10 10" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button><div class="nav-m" id="nav-docs"><a href="../docs/index.html"><b>Reference</b><span>The language, standard library and compiler</span></a><a href="../platforms.html"><b>Platforms</b><span>Targets, toolchains and requirements</span></a><a href="../docs/patterns.html"><b>Patterns and pitfalls</b><span>Captures, lifetimes, copies, cleanup, the C boundary</span></a><a href="../docs/stability.html"><b>Stability policy</b><span>Compatibility between releases</span></a><a href="../changelog.html"><b>Release notes</b><span>What changed in each version</span></a></div></div><div class="nav-g"><button type="button" class="nav-t" aria-expanded="false" aria-controls="nav-ecosystem">Ecosystem<svg viewBox="0 0 10 10" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button><div class="nav-m" id="nav-ecosystem"><a href="../ui.html"><b>Eskiu UI</b><span>Native apps for phones, desktops and the web</span></a><a href="../gpu.html"><b>GPU</b><span>Compute, 3D models and machine learning on WebGPU</span></a><a href="../packages.html"><b>Packages</b><span>Libraries that extend the language</span></a><a href="../showcase.html"><b>Built with Eskiu</b><span>Projects and case studies</span></a></div></div><a class="nav-t" href="https://github.com/eskiu-lang/eskiu">GitHub</a></nav>
+      <div class="top-right">
+        <a class="btn-install" href="../index.html#install">Install 0.17.0</a>
+        <button class="menu-btn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="drawer">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="17" y2="6"/><line x1="3" y1="10" x2="17" y2="10"/><line x1="3" y1="14" x2="17" y2="14"/></svg>
+        </button>
+      </div>
+    </div>
+    <nav class="drawer" id="drawer" aria-label="Main"><div class="dr-g"><span class="dr-h">Language</span><a href="../language.html#language">The language</a><a href="../language.html#compare">How it compares</a><a href="../language.html#status">Stability and maturity</a></div><div class="dr-g"><span class="dr-h">Learn</span><a href="../quickstart.html">Get started</a><a href="../the-book-of-eskiu.html">The Book of Eskiu</a><a href="../agents.html">For agents</a></div><div class="dr-g"><span class="dr-h">Documentation</span><a href="../docs/index.html">Reference</a><a href="../platforms.html">Platforms</a><a href="../docs/patterns.html">Patterns and pitfalls</a><a href="../docs/stability.html">Stability policy</a><a href="../changelog.html">Release notes</a></div><div class="dr-g"><span class="dr-h">Ecosystem</span><a href="../ui.html">Eskiu UI</a><a href="../gpu.html">GPU</a><a href="../packages.html">Packages</a><a href="../showcase.html">Built with Eskiu</a></div><a class="dr-gh" href="https://github.com/eskiu-lang/eskiu">GitHub</a></nav>
+  </header>
+  <div class="bar layout has-toc">
+    <aside class="side" aria-label="Documentation"><span class="grp">Language</span><nav><a href="index.html">Overview</a><a href="getting-started.html">Getting started</a><a href="spec.html">Spec</a><a href="patterns.html">Patterns</a><a href="grammar.html">Grammar</a><a href="commands.html">Tooling</a><a href="build.html">Build</a><a href="stability.html">Stability</a><a href="glossary.html">Glossary</a></nav><span class="grp">Compiler internals</span><nav><a href="internals.html">Overview</a><a href="architecture.html">Architecture</a><a href="design.html">Design</a><a href="abi.html">ABI</a><a href="async-design.html">Async</a><a href="self-hosting.html">Self-hosting</a><a href="http2-design.html">HTTP/2</a><a href="api.html">C++ API</a><a href="debugging.html">Debugging</a><a href="contributing.html">Contributing</a><a href="dev-glossary.html" aria-current="page">Glossary</a><a href="roadmap.html">Roadmap</a></nav></aside>
+    <main class="content" id="main-content">
+      <details class="side-m"><summary>Compiler internals / Compiler glossary</summary><div class="inner"><span class="grp">Language</span><nav><a href="index.html">Overview</a><a href="getting-started.html">Getting started</a><a href="spec.html">Spec</a><a href="patterns.html">Patterns</a><a href="grammar.html">Grammar</a><a href="commands.html">Tooling</a><a href="build.html">Build</a><a href="stability.html">Stability</a><a href="glossary.html">Glossary</a></nav><span class="grp">Compiler internals</span><nav><a href="internals.html">Overview</a><a href="architecture.html">Architecture</a><a href="design.html">Design</a><a href="abi.html">ABI</a><a href="async-design.html">Async</a><a href="self-hosting.html">Self-hosting</a><a href="http2-design.html">HTTP/2</a><a href="api.html">C++ API</a><a href="debugging.html">Debugging</a><a href="contributing.html">Contributing</a><a href="dev-glossary.html" aria-current="page">Glossary</a><a href="roadmap.html">Roadmap</a></nav></div></details>
+<h1 id="compiler-glossary">Compiler Glossary</h1>
+<p>Terms for the internals of the Eskiu compiler: its passes, AST nodes and the LLVM concepts the code generator uses. The terms of the language itself are in the <a href="glossary.html">language glossary</a>.</p>
+<h2 id="a">A</h2>
+<p><strong>Abstract Syntax Tree (AST)</strong>
+Tree-structured representation of a program's syntactic form after parsing. Each node corresponds to a language construct such as a function declaration, binary expression, or loop. The type checker and code generator both traverse the AST using the visitor pattern. See also: ASTVisitor, parser.</p>
+<p><strong>alloca</strong>
+LLVM IR instruction that allocates space on the stack frame of the current function and returns a pointer to it. Every local variable in Eskiu compiles to an <code>alloca</code> in the function's entry block, followed by <code>store</code>/<code>load</code> instructions. Stack allocations are automatically reclaimed when the function returns.</p>
+<p><strong>ASTVisitor</strong>
+Abstract base class that defines a <code>visit</code> method for each AST node type. Concrete subclasses (e.g., <code>TypeChecker</code>, <code>CodeGen</code>) implement these methods to traverse the tree without embedding logic inside the node classes themselves. See also: visitor pattern.</p>
+<h2 id="b">B</h2>
+<p><strong>basic block</strong>
+Maximal sequence of LLVM IR instructions with no branches except at the end. Every function body is a graph of basic blocks. Control-flow constructs (if, while, for) cause the code generator to create new basic blocks and wire them with branch instructions. See also: IRBuilder.</p>
+<p><strong>BlockItem</strong>
+Union type used internally in the parser and AST to represent a single item inside a block statement: either a declaration (VarDecl, StructDecl) or an executable statement. Storing both as <code>BlockItem</code> allows the parser to handle declaration-in-block uniformly. See also: BlockStmt, declaration, statement.</p>
+<p><strong>BlockStmt</strong>
+AST node representing a <code>{ ... }</code> block. Contains an ordered list of <code>BlockItem</code> entries and introduces a new nested scope. Functions, if-branches, loops, and standalone braces all produce a <code>BlockStmt</code>. See also: scope, BlockItem.</p>
+<p><strong>bootstrap fixpoint</strong>
+The point at which a self-hosted compiler reproduces its own output. Eskiu's bootstrap builds the Eskiu-written compiler three times: the C++ <code>eskiuc</code> builds it (cc0), cc0 builds it (cc1), and cc1 builds it (cc2). cc1 and cc2 emit byte-identical IR for the compiler's own source, which proves the self-hosted compiler is a fixpoint. See also: self-hosting.</p>
+<h2 id="c">C</h2>
+<p><strong>codegen</strong>
+Short form of "code generation." Refers to the code-generation pass of the Eskiu compiler, implemented across <code>codegen/codegen_*.cpp</code> (split by topic), which walks the AST and emits LLVM IR instructions via <code>IRBuilder</code>. Also used informally to describe any pass that produces output code. See also: IRBuilder, LLVM IR.</p>
+<h2 id="e">E</h2>
+<p><strong>ExternDecl</strong>
+AST node representing a declaration of a function whose implementation lives in an external C library. Syntax: <code>extern int printf(string fmt, ...);</code>. The type checker records the function signature; the code generator emits an LLVM <code>declare</code> instruction so the linker can resolve it. A struct passed or returned by value follows the target's C calling convention, and a parameter of fn type is a C function pointer (the call passes a top-level function by name or <code>null</code>). See also: variadic, declaration.</p>
+<h2 id="f">F</h2>
+<p><strong>FunctionDecl</strong>
+AST node representing a function definition, including its name, parameter list, return type, and body (<code>BlockStmt</code>). During type checking, parameters are pushed into a new scope and the body is validated against the declared return type. During code generation, a new LLVM <code>Function</code> object is created and populated. See also: declaration, scope.</p>
+<p><strong>fuzzer / differential oracle</strong>
+A generative test harness (<code>tests/fuzz/eskiu_fuzz.py</code>) that synthesizes random valid Eskiu programs and compiles each at <code>-O0</code> and <code>-O2</code>, then compares their output. A mismatch is a differential failure: it catches miscompiles that pass the LLVM verifier yet behave differently across optimization levels. See also: codegen, LLVM IR.</p>
+<h2 id="g">G</h2>
+<p><strong>GEP (getelementptr)</strong>
+LLVM IR instruction that computes the address of a sub-element of an aggregate type (array or struct) without loading data. Used by the Eskiu code generator to access struct fields and array elements. GEP does pointer arithmetic at the IR level and produces a typed pointer to the target element.</p>
+<h2 id="i">I</h2>
+<p><strong>IRBuilder</strong>
+LLVM C++ API class (<code>llvm::IRBuilder&lt;&gt;</code>) that provides a cursor-based interface for inserting IR instructions into a basic block. Eskiu's code generator holds a single <code>IRBuilder</code> instance and repositions it as it enters new blocks. See also: basic block, codegen.</p>
+<h2 id="l">L</h2>
+<p><strong>lexer</strong>
+The first phase of the Eskiu compiler, implemented in <code>lexer/</code>. Reads the raw source text character by character and produces a flat sequence of tokens annotated with type, value, line, and column. The lexer handles whitespace, comments, string literals, numeric literals, keywords, and punctuation. See also: token, TokenType, parser.</p>
+<p><strong>LLVM module</strong>
+The top-level LLVM IR container (<code>llvm::Module</code>) that holds all function definitions, global variables, and external declarations produced for a single compilation unit. The code generator creates one module per compilation: all input files and their imports are merged into one program first. The module is printed as LLVM IR text when <code>--test-codegen</code> is passed.</p>
+<h2 id="o">O</h2>
+<p><strong>opaque pointer</strong>
+LLVM pointer type in LLVM 15+ (<code>ptr</code>) that carries no element-type information; replaced typed pointers (<code>i32*</code>, <code>i8*</code>, etc.). Eskiu targets opaque-pointer mode and uses GEP with explicit type hints to navigate aggregate structures. See also: GEP, pointer type.</p>
+<h2 id="p">P</h2>
+<p><strong>parser</strong>
+The phase of the Eskiu compiler after the lexer, implemented in <code>parser/</code>. Consumes the token stream produced by the lexer and builds the AST using recursive descent. Handles declarations, statements, and expressions with explicit precedence climbing. See also: recursive descent, AST, precedence.</p>
+<p><strong>phase</strong>
+A stage of the compiler pipeline: preprocessing and lexing, parsing, type checking, the async transform, and code generation. Each phase is a separate pass over the program (see <code>docs/dev/architecture.md</code>). See also: codegen, type checker, semantic analysis.</p>
+<h2 id="r">R</h2>
+<p><strong>recursive descent</strong>
+Parsing strategy in which each grammar rule is implemented as a mutually recursive function. Eskiu's parser is a hand-written recursive-descent parser; <code>parseDeclaration</code>, <code>parseStatement</code>, and <code>parseExpression</code> call each other according to the grammar's structure. See also: parser.</p>
+<h2 id="s">S</h2>
+<p><strong>self-hosting</strong>
+A compiler written in the language it compiles. The whole Eskiu compiler (lexer, preprocessor, parser, type checker, and code generator) is reimplemented in Eskiu under <code>selfhost/</code>, validated for parity against the production C++ <code>eskiuc</code> and against itself through a 3-stage bootstrap fixpoint. The code generator is feature-complete against the C++ corpus. See also: bootstrap fixpoint, codegen.</p>
+<p><strong>semantic analysis</strong>
+The compiler phase that validates program meaning beyond syntactic correctness. In Eskiu this is the type checker: it verifies type compatibility, resolves identifiers, checks struct-field existence, validates function call arities and types, and enforces return-type consistency. See also: type checker, scope.</p>
+<p><strong>sret (structure return)</strong>
+The calling convention for returning a struct too large to fit in registers: the caller passes a hidden pointer to a result slot, the LLVM function itself returns <code>void</code>, and the body writes the result through that pointer. The code generator applies sret automatically to large aggregate return types. See also: codegen, struct.</p>
+<p><strong>StructDecl</strong>
+AST node representing a struct type definition, including the struct's name, its field list (name + type pairs), and any method declarations. Registered in the struct registry during semantic analysis so that <code>MemberExpr</code> nodes can look up field types. See also: struct, declaration.</p>
+<p><strong>symbol table</strong>
+A data structure mapping identifier names to their resolved types and declarations within a scope. Eskiu's type checker maintains a stack of symbol-table frames, pushing a new frame on block entry and popping it on block exit. Used to resolve variable references and detect undeclared identifiers. See also: scope, identifier.</p>
+<h2 id="t">T</h2>
+<p><strong>token</strong>
+The smallest meaningful unit produced by the lexer. Each token carries a <code>TokenType</code>, its raw lexeme string, and a source location (line, column). Examples: keyword <code>int</code>, identifier <code>result</code>, punctuation <code>{</code>, integer literal <code>42</code>, string literal <code>"hello"</code>. See also: TokenType, lexer.</p>
+<p><strong>TokenType</strong>
+Enumeration of all token categories recognized by the Eskiu lexer. Includes keywords (<code>INT</code>, <code>RETURN</code>, <code>IF</code>, <code>WHILE</code>, ...), literals (<code>INT_LIT</code>, <code>FLOAT_LIT</code>, <code>STRING_LIT</code>, <code>CHAR_LIT</code>), identifiers (<code>IDENT</code>), operators, punctuation, and <code>EOF_TOKEN</code>. Used in the parser's <code>check()</code>, <code>match()</code> and <code>consume()</code> helpers to drive grammar rules. See also: token, lexer.</p>
+<p><strong>type checker</strong>
+The compiler component that traverses the AST, infers or verifies the type of every expression, validates declarations, and reports semantic errors. It maintains the symbol table and struct registry. The implementation is split by topic across <code>sema/type_checker*.cpp</code> and <code>sema/typecheck_*.cpp</code>, and it operates over a structured <code>ty::Type</code> IR (<code>sema/type.{h,cpp}</code>); the type checker is the single resolver via type unification. See also: semantic analysis, type inference, symbol table, ty::Type IR, type unification.</p>
+<p><strong>type normalization</strong>
+The process of canonicalizing type names to a single internal representation before comparison or storage. In Eskiu the type checker's <code>normalizeType</code> expands type aliases to their targets, tags struct and interface names (<code>Point</code> becomes <code>struct:Point</code>), instantiates and mangles generic types (<code>Result&lt;int,string&gt;</code> becomes <code>struct:Result_int_string</code>), and treats <code>*T</code> and <code>T*</code> as the same pointer type, so the type checker and code generator operate on a consistent set of type descriptors. See also: type checker, pointer type.</p>
+<p><strong>type unification</strong>
+The process of reconciling two <code>ty::Type</code> values into a single consistent type: for example matching a call argument against a parameter, or inferring a generic type parameter from the types supplied at a call site. Unification makes the type checker the single authority on type resolution, so code generation no longer re-derives types from name strings. See also: ty::Type IR, type checker, type inference.</p>
+<p><strong><code>ty::Type</code> IR</strong>
+The compiler's structured, in-memory representation of types (<code>sema/type.{h,cpp}</code>), replacing earlier reliance on raw type-name strings. Each <code>ty::Type</code> describes a type by kind (primitive, pointer, struct, interface, generic instantiation, function, and so on) and its components, so the type checker compares and resolves types by structure rather than by string matching. The type checker, working over it, is the single type resolver. See also: type checker, type unification, type normalization.</p>
+<h2 id="v">V</h2>
+<p><strong>VarDecl</strong>
+AST node representing the declaration of a local or global variable. Stores the variable's name, declared type (may be inferred), and optional initializer expression. The type checker validates that the initializer type matches the declared type; the code generator emits an <code>alloca</code> and an optional <code>store</code>. Supports both C-style (<code>int x = 5;</code>) and <code>let</code>-style (<code>let x: int = 5;</code>) syntax. See also: alloca, declaration, type inference.</p>
+<p><strong>visitor pattern</strong>
+Object-oriented design pattern in which an external object (the visitor) defines operations on the nodes of a data structure without modifying those nodes. Eskiu's AST nodes expose an <code>accept(ASTVisitor*)</code> method; the type checker and code generator each implement <code>ASTVisitor</code> to walk the tree. This separates compiler passes from AST node definitions. See also: ASTVisitor, AST.</p>
+    </main>
+    <nav class="toc" aria-label="On this page"><span class="grp">On this page</span><a href="#a">A</a><a href="#b">B</a><a href="#c">C</a><a href="#e">E</a><a href="#f">F</a><a href="#g">G</a><a href="#i">I</a><a href="#l">L</a><a href="#o">O</a><a href="#p">P</a><a href="#r">R</a><a href="#s">S</a><a href="#t">T</a><a href="#v">V</a></nav>
+  </div>
+  <footer class="foot">
+    <div class="bar foot-in">
+      <span class="brand">eskiu</span>
+      <span>MIT</span>
+      <nav class="foot-links" aria-label="Footer"><a href="../about.html">About Eskiu</a><a href="index.html">Docs</a>
+        <a href="../the-book-of-eskiu.html">Book</a>
+        <a href="internals.html">Internals</a>
+        <a href="../changelog.html">Changelog</a>
+        <a href="../llms.txt">llms.txt</a>
+        <a href="https://github.com/eskiu-lang/eskiu">GitHub</a>
+        <a href="https://reactvision.xyz">ReactVision</a>
+      </nav>
+    </div>
+  </footer>
+<script src="../navigation.js?v=cdf0e91001"></script>
+</body>
+</html>

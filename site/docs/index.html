@@ -232,14 +232,18 @@ figure img { border-radius: 14px; }
     <nav class="drawer" id="drawer" aria-label="Main"><div class="dr-g"><span class="dr-h">Language</span><a href="../language.html#language">The language</a><a href="../language.html#compare">How it compares</a><a href="../language.html#status">Stability and maturity</a></div><div class="dr-g"><span class="dr-h">Learn</span><a href="../quickstart.html">Get started</a><a href="../the-book-of-eskiu.html">The Book of Eskiu</a><a href="../agents.html">For agents</a></div><div class="dr-g"><span class="dr-h">Documentation</span><a href="../docs/index.html" aria-current="page">Reference</a><a href="../platforms.html">Platforms</a><a href="../docs/patterns.html">Patterns and pitfalls</a><a href="../docs/stability.html">Stability policy</a><a href="../changelog.html">Release notes</a></div><div class="dr-g"><span class="dr-h">Ecosystem</span><a href="../ui.html">Eskiu UI</a><a href="../gpu.html">GPU</a><a href="../packages.html">Packages</a><a href="../showcase.html">Built with Eskiu</a></div><a class="dr-gh" href="https://github.com/eskiu-lang/eskiu">GitHub</a></nav>
   </header>
   <div class="bar layout has-toc">
-    <aside class="side" aria-label="Documentation"><span class="grp">Language</span><nav><a href="index.html" aria-current="page">Overview</a><a href="getting-started.html">Getting started</a><a href="spec.html">Spec</a><a href="patterns.html">Patterns</a><a href="grammar.html">Grammar</a><a href="build.html">Tooling</a><a href="stability.html">Stability</a><a href="glossary.html">Glossary</a></nav><span class="grp">Compiler internals</span><nav><a href="internals.html">Overview</a><a href="architecture.html">Architecture</a><a href="design.html">Design</a><a href="abi.html">ABI</a><a href="async-design.html">Async</a><a href="self-hosting.html">Self-hosting</a><a href="http2-design.html">HTTP/2</a><a href="api.html">C++ API</a><a href="debugging.html">Debugging</a><a href="contributing.html">Contributing</a><a href="roadmap.html">Roadmap</a></nav></aside>
+    <aside class="side" aria-label="Documentation"><span class="grp">Language</span><nav><a href="index.html" aria-current="page">Overview</a><a href="getting-started.html">Getting started</a><a href="spec.html">Spec</a><a href="patterns.html">Patterns</a><a href="grammar.html">Grammar</a><a href="commands.html">Tooling</a><a href="build.html">Build</a><a href="stability.html">Stability</a><a href="glossary.html">Glossary</a></nav><span class="grp">Compiler internals</span><nav><a href="internals.html">Overview</a><a href="architecture.html">Architecture</a><a href="design.html">Design</a><a href="abi.html">ABI</a><a href="async-design.html">Async</a><a href="self-hosting.html">Self-hosting</a><a href="http2-design.html">HTTP/2</a><a href="api.html">C++ API</a><a href="debugging.html">Debugging</a><a href="contributing.html">Contributing</a><a href="dev-glossary.html">Glossary</a><a href="roadmap.html">Roadmap</a></nav></aside>
     <main class="content" id="main-content">
-      <details class="side-m"><summary>Language / Documentation</summary><div class="inner"><span class="grp">Language</span><nav><a href="index.html" aria-current="page">Overview</a><a href="getting-started.html">Getting started</a><a href="spec.html">Spec</a><a href="patterns.html">Patterns</a><a href="grammar.html">Grammar</a><a href="build.html">Tooling</a><a href="stability.html">Stability</a><a href="glossary.html">Glossary</a></nav><span class="grp">Compiler internals</span><nav><a href="internals.html">Overview</a><a href="architecture.html">Architecture</a><a href="design.html">Design</a><a href="abi.html">ABI</a><a href="async-design.html">Async</a><a href="self-hosting.html">Self-hosting</a><a href="http2-design.html">HTTP/2</a><a href="api.html">C++ API</a><a href="debugging.html">Debugging</a><a href="contributing.html">Contributing</a><a href="roadmap.html">Roadmap</a></nav></div></details>
-<h1 id="eskiu-language-reference">Eskiu Language Reference</h1>
-<p>Eskiu is a statically typed systems programming language: native code through LLVM, explicit memory and the C ABI, from firmware to native apps. <code>eskiuc run file.esk</code> also runs a source file directly, like Python or Ruby. This is the full language reference. New to Eskiu? Start with the <a href="getting-started.html">tutorial</a>.</p>
-<p><strong>Current version: v0.17.0</strong>; 0.13.0 was the first public release. Code that compiles with 0.16.0 keeps
-compiling in every 0.16.x, and later changes are announced by warnings first
-(<a href="stability.html">stability.md</a>). What the release contains is in the
+      <details class="side-m"><summary>Language / Documentation</summary><div class="inner"><span class="grp">Language</span><nav><a href="index.html" aria-current="page">Overview</a><a href="getting-started.html">Getting started</a><a href="spec.html">Spec</a><a href="patterns.html">Patterns</a><a href="grammar.html">Grammar</a><a href="commands.html">Tooling</a><a href="build.html">Build</a><a href="stability.html">Stability</a><a href="glossary.html">Glossary</a></nav><span class="grp">Compiler internals</span><nav><a href="internals.html">Overview</a><a href="architecture.html">Architecture</a><a href="design.html">Design</a><a href="abi.html">ABI</a><a href="async-design.html">Async</a><a href="self-hosting.html">Self-hosting</a><a href="http2-design.html">HTTP/2</a><a href="api.html">C++ API</a><a href="debugging.html">Debugging</a><a href="contributing.html">Contributing</a><a href="dev-glossary.html">Glossary</a><a href="roadmap.html">Roadmap</a></nav></div></details>
+<h1 id="eskiu-documentation">Eskiu Documentation</h1>
+<p>Eskiu is a statically typed systems programming language: native code through LLVM, explicit memory and the C ABI, from firmware to native apps. <code>eskiuc run file.esk</code> also runs a source file directly, like a Python or Ruby script.</p>
+<p><strong>Start here.</strong> New to Eskiu? Work through the <a href="getting-started.html">tutorial</a>, then read
+<a href="patterns.html">patterns.md</a> for the mistakes it saves you from. Keep the
+<a href="spec.html">language reference</a> open for exact rules, and <a href="commands.html">commands.md</a> for
+the command line, packages and editors.</p>
+<p><strong>Current version: v0.17.0</strong>. Code that compiles with a 0.N.0 release keeps compiling in every
+0.N.x release, and later changes are announced by warnings first
+(<a href="stability.html">stability.md</a>). What each release contains is in the
 <a href="https://github.com/eskiu-lang/eskiu/blob/main/CHANGELOG.md">changelog</a>.</p>
 <hr>
 <h2 id="documentation-map">Documentation Map</h2>
@@ -254,7 +258,7 @@ compiling in every 0.16.x, and later changes are announced by warnings first
 <tbody>
 <tr>
 <td><a href="getting-started.html">getting-started.md</a></td>
-<td>Hands-on tutorial: build, hello world, all features</td>
+<td>Tutorial: install, a first program, then the language step by step</td>
 <td>You're new to Eskiu</td>
 </tr>
 <tr>
@@ -273,9 +277,14 @@ compiling in every 0.16.x, and later changes are announced by warnings first
 <td>You need the precise concrete syntax</td>
 </tr>
 <tr>
+<td><a href="commands.html">commands.md</a></td>
+<td><code>eskiuc run</code>, packages and their tests, the object cache, <code>--time</code>, exit codes, the phase dump modes, editors</td>
+<td>You build, test or ship Eskiu code</td>
+</tr>
+<tr>
 <td><a href="build.html">build.md</a></td>
 <td>Build the compiler from source on macOS, Linux and Windows</td>
-<td>You need to set up a dev environment</td>
+<td>You work on the compiler itself</td>
 </tr>
 <tr>
 <td><a href="stability.html">stability.md</a></td>
@@ -284,8 +293,8 @@ compiling in every 0.16.x, and later changes are announced by warnings first
 </tr>
 <tr>
 <td><a href="glossary.html">glossary.md</a></td>
-<td>Terminology definitions</td>
-<td>You encounter an unfamiliar term</td>
+<td>The terms the docs use</td>
+<td>You meet an unfamiliar term</td>
 </tr>
 </tbody>
 </table></div>
@@ -294,106 +303,71 @@ compiling in every 0.16.x, and later changes are announced by warnings first
 <div class="tablewrap"><table>
 <thead>
 <tr>
-<th>Category</th>
-<th>Features</th>
+<th>Area</th>
+<th>What Eskiu has</th>
+<th>Reference</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>Types</strong></td>
-<td><code>int</code>, <code>int8</code>-<code>int64</code>, <code>uint</code>-<code>uint64</code>, <code>float</code>, <code>double</code>, <code>bool</code>, <code>char</code>, <code>string</code>, <code>void</code>, <code>*T</code> pointers, <code>?*T</code> checked nullable pointers, <code>T[N]</code> fixed arrays, <code>T[]</code> slices, <code>union</code>, <code>type</code> aliases</td>
+<td>Types</td>
+<td><code>int</code>, <code>int8</code> to <code>int64</code>, <code>uint</code> to <code>uint64</code>, <code>float</code>, <code>double</code>, <code>bool</code>, <code>char</code>, <code>string</code>; pointers <code>*T</code> and checked nullable pointers <code>?*T</code>; arrays <code>T[N]</code>, slices <code>T[]</code>, <code>type</code> aliases</td>
+<td><a href="spec.html#3-types">§3</a></td>
 </tr>
 <tr>
-<td><strong>Literals</strong></td>
-<td>Decimal, hex <code>0xFF</code>, octal <code>0755</code>, float (<code>1.5</code>, <code>2.5e-3</code>), string (with adjacent concat), char, bool, null; no suffixes (<code>3.5f</code>, <code>1_000</code> are errors)</td>
+<td>Operators and control flow</td>
+<td>C operators and precedence, <code>++</code>/<code>--</code>, <code>?:</code>, overloading; <code>if</code>, <code>for</code>, <code>for (x in ...)</code>, <code>while</code>, <code>do</code>/<code>while</code>, <code>switch</code>, labeled <code>break</code>/<code>continue</code>, <code>defer</code>/<code>errdefer</code></td>
+<td><a href="spec.html#5-operators">§5</a>, <a href="spec.html#7-control-flow">§7</a></td>
 </tr>
 <tr>
-<td><strong>Operators</strong></td>
-<td>Arithmetic <code>+ - * / %</code>, bitwise <code>&amp; \| ^ ~ &lt;&lt; &gt;&gt;</code>, comparison, logical, compound <code>+= -=</code> etc., <code>++</code>/<code>--</code>, ternary <code>c ? a : b</code>, typed pointer arith <code>ptr+n</code> (advances by <code>sizeof(*ptr)</code>), <code>sizeof(T)</code>, user-defined <code>operator</code> overloads</td>
+<td>Functions</td>
+<td>C-style definitions, default parameter values, variadics, <code>must_use</code>, <code>deprecated</code>, <code>export</code> for C callers, scripts without <code>main</code></td>
+<td><a href="spec.html#6-functions">§6</a></td>
 </tr>
 <tr>
-<td><strong>Control flow</strong></td>
-<td><code>if</code>/<code>else</code>, <code>for</code> (with decl init), <code>for (x in ...)</code>, <code>while</code>, <code>do</code>/<code>while</code>, <code>switch</code>/<code>case</code>, <code>match</code>, <code>break</code>/<code>continue</code> (optionally labeled), <code>return</code>, <code>defer</code>/<code>errdefer</code></td>
+<td>Structs, unions, enums</td>
+<td>Methods with <code>self</code>, bitfields, <code>packed</code>; sum types (enum variants with payloads) with exhaustive <code>match</code></td>
+<td><a href="spec.html#8-structs">§8</a></td>
 </tr>
 <tr>
-<td><strong>Functions</strong></td>
-<td>C-style, <code>extern</code> C ABI (functions and global variables), variadic, template <code>fn&lt;T&gt;(T x)</code>, default parameter values (<code>src_file()</code>/<code>src_line()</code>/<code>src_col()</code> record the call site), <code>export</code> C entry points (<code>--emit-header</code> writes their C header)</td>
+<td>Interfaces and generics</td>
+<td>Structural interfaces with vtable dispatch; monomorphized generic structs and functions, constraints <code>&lt;T: A + B&gt;</code></td>
+<td><a href="spec.html#9-interfaces">§9</a>, <a href="spec.html#10-generics">§10</a></td>
 </tr>
 <tr>
-<td><strong>Lambdas / Closures</strong></td>
-<td><code>int(int x) { return x * 2; }</code>: anonymous functions; <code>fn(T,...)-&gt;R</code> fat-pointer types; closure capture by value; higher-order functions</td>
+<td>Memory</td>
+<td>Stack by default; <code>alloc&lt;T&gt;(n)</code> and <code>free</code>; allocators over your own buffer (<code>&lt;alloc&gt;</code>); opt-in run-time checks (<code>--safe</code>)</td>
+<td><a href="spec.html#11-memory">§11</a></td>
 </tr>
 <tr>
-<td><strong>Threads</strong></td>
-<td><code>thread_create(fn()-&gt;void)</code> / <code>thread_join(*void)</code>: OS thread keywords; closure fat pointer maps directly to pthread ABI</td>
+<td>Errors</td>
+<td><code>Result&lt;T, E&gt;</code> with <code>?</code>, and exceptions (<code>try</code>/<code>catch</code>/<code>finally</code>/<code>throw</code>)</td>
+<td><a href="spec.html#69-exception-handling">§6.9</a>, <a href="spec.html#610-which-error-mechanism-to-use">§6.10</a></td>
 </tr>
 <tr>
-<td><strong>Exceptions</strong></td>
-<td><code>try</code>/<code>catch</code>/<code>finally</code>/<code>throw</code>: LLVM <code>invoke</code>/<code>landingpad</code>, Itanium ABI; multiple <code>catch</code> clauses; the driver links the C++ runtime</td>
+<td>Closures and concurrency</td>
+<td>Lambdas, closures and function types <code>fn(T)-&gt;R</code>, trailing blocks; OS threads; <code>async</code>/<code>await</code> over an event loop</td>
+<td><a href="spec.html#65-lambdas-and-closures">§6.5</a>, <a href="spec.html#68-async-functions-and-await">§6.8</a></td>
 </tr>
 <tr>
-<td><strong>Async / await</strong></td>
-<td><code>async</code> function lowered to a resumable state-machine coroutine; a call yields <code>*Future&lt;T&gt;</code>; <code>await</code> suspends until ready. Runtime in <code>&lt;future&gt;</code>/<code>&lt;executor&gt;</code>/<code>&lt;eventloop&gt;</code></td>
+<td>C interop</td>
+<td><code>extern</code> functions and globals, C structs and callbacks across the target's C ABI, <code>#pragma link</code></td>
+<td><a href="spec.html#13-extern-c-interop">§13</a></td>
 </tr>
 <tr>
-<td><strong>Enums / match</strong></td>
-<td><code>enum</code> of named integer constants; payload-bearing variants form algebraic data types (tagged unions), destructured with exhaustive <code>match</code>; generic enums (<code>Option&lt;T&gt;</code>, <code>Either&lt;A,B&gt;</code>)</td>
+<td>Low-level code</td>
+<td><code>volatile</code>, inline assembly, freestanding builds, a C-style preprocessor</td>
+<td><a href="spec.html#15-inline-assembly">§15</a>, <a href="spec.html#18-preprocessor">§18</a></td>
 </tr>
 <tr>
-<td><strong>Structs</strong></td>
-<td>Fields, methods with <code>self</code>, struct literal init <code>Point { x: 1, y: 2 }</code>, bitfields <code>f: N</code>, <code>packed</code> layout</td>
+<td>Targets</td>
+<td>macOS, Linux and Windows natively; WebAssembly, iOS, Android, 32-bit ARM and x86 and bare metal by cross-compiling</td>
+<td><a href="cross-compile.html">cross-compile.md</a></td>
 </tr>
 <tr>
-<td><strong>Templates</strong></td>
-<td><code>struct Result&lt;T,E&gt;</code>, <code>fn Ok&lt;T,E&gt;(T v)</code>: monomorphic instantiation; bounded generics <code>&lt;T: Iface&gt;</code> / <code>&lt;T: A + B&gt;</code> (a primitive satisfies a constraint via a free function)</td>
-</tr>
-<tr>
-<td><strong>Collections</strong></td>
-<td><code>&lt;list&gt;</code> <code>List&lt;T&gt;</code>, <code>&lt;map&gt;</code> <code>Map&lt;V&gt;</code> (string-keyed) / <code>HashMap&lt;K,V&gt;</code>, <code>&lt;string&gt;</code> <code>String</code>, <code>&lt;bytes&gt;</code> binary-safe <code>Bytes</code> buffer</td>
-</tr>
-<tr>
-<td><strong>Interfaces</strong></td>
-<td><code>interface Drawable { void draw(); }</code>: structural typing (method signatures must match), vtable dispatch; an interface value (<code>let d: Drawable = &amp;c;</code>) can be a local, field, parameter or return value</td>
-</tr>
-<tr>
-<td><strong>Memory</strong></td>
-<td>Stack default; heap via <code>&lt;mem&gt;</code> <code>alloc&lt;T&gt;(n)</code> / <code>free</code>; explicit allocators <code>&lt;alloc&gt;</code> via <code>alloc_with</code>; typed pointer arithmetic</td>
-</tr>
-<tr>
-<td><strong>volatile</strong></td>
-<td><code>volatile let reg: *uint8 = (*uint8) 0x3F8;</code>: MMIO-safe loads/stores</td>
-</tr>
-<tr>
-<td><strong>Inline asm</strong></td>
-<td><code>asm("cli");</code> simple form; <code>asm("outb ${0:b}, $1" :: "{ax}"(v), "N{dx}"(p) : "memory");</code> extended form (LLVM operand references <code>$0</code>/<code>$1</code> and LLVM constraint codes)</td>
-</tr>
-<tr>
-<td><strong>Freestanding</strong></td>
-<td><code>--freestanding</code> flag: <code>&lt;mem&gt;</code> <code>alloc&lt;T&gt;</code>/<code>free</code> call <code>esk_alloc</code>/<code>esk_free</code>; user-supplied in kernel</td>
-</tr>
-<tr>
-<td><strong>Cross-compile</strong></td>
-<td><code>--target TRIPLE</code> (AArch64, x86-64, 32-bit ARM, 32-bit x86, WebAssembly), plus <code>--mcpu</code> / <code>--mattr</code> / <code>--reloc</code>; hard-float ARM for the 3DS, COFF for Windows, emscripten and WASI, Android through the NDK, iOS through Xcode; <code>.a</code> and <code>.so</code> library outputs and <code>--subsystem=windows</code>. See <a href="cross-compile.html">cross-compile.md</a></td>
-</tr>
-<tr>
-<td><strong>Multi-file</strong></td>
-<td><code>import &lt;result&gt;</code> stdlib modules / <code>import "file.esk"</code> relative local files</td>
-</tr>
-<tr>
-<td><strong>Preprocessor</strong></td>
-<td><code>#define</code> (object- and function-like), <code>#undef</code>, <code>#ifdef</code>/<code>#ifndef</code>, <code>#if</code>/<code>#elif</code> with <code>defined(X)</code>, <code>#else</code>/<code>#endif</code>, <code>#error</code>, <code>#pragma pack</code>, <code>#pragma link</code>; predefined OS and architecture macros</td>
-</tr>
-<tr>
-<td><strong>Errors</strong></td>
-<td><code>error: file.esk:8:22: message</code> for lexer, preprocessor, parser and type errors, naming the file the error is in</td>
-</tr>
-<tr>
-<td><strong>HTTP/2</strong></td>
-<td><code>&lt;http2&gt;</code> frame codec + connection/stream state machine, <code>&lt;hpack&gt;</code> header compression, <code>&lt;tls&gt;</code> (h2 over OpenSSL with ALPN), <code>&lt;http2_server&gt;</code> (h2c): full multiplexed HTTP/2 stack</td>
-</tr>
-<tr>
-<td><strong>Stdlib</strong></td>
-<td>Core (<code>&lt;result&gt;</code>, <code>&lt;list&gt;</code>, <code>&lt;string&gt;</code>, <code>&lt;math&gt;</code>, <code>&lt;io&gt;</code>, <code>&lt;mem&gt;</code>, <code>&lt;fs&gt;</code>, <code>&lt;path&gt;</code>, <code>&lt;base64&gt;</code>, <code>&lt;json&gt;</code>, <code>&lt;time&gt;</code>, <code>&lt;env&gt;</code>); memory (<code>&lt;alloc&gt;</code>, <code>&lt;sysheap&gt;</code>); concurrency (<code>&lt;threading&gt;</code>, <code>&lt;atomic&gt;</code>); the async runtime (<code>&lt;eventloop&gt;</code>, <code>&lt;future&gt;</code>, <code>&lt;executor&gt;</code>, <code>&lt;net_async&gt;</code>, <code>&lt;timer&gt;</code>, <code>&lt;channel&gt;</code>, <code>&lt;futureval&gt;</code>); sum types (<code>&lt;either&gt;</code>); networking (<code>&lt;net&gt;</code>, <code>&lt;http&gt;</code>, <code>&lt;http_async&gt;</code>); and the HTTP/2 stack (<code>&lt;http2&gt;</code>, <code>&lt;hpack&gt;</code>, <code>&lt;tls&gt;</code>, <code>&lt;http2_server&gt;</code>)</td>
+<td>Standard library</td>
+<td>Core (<code>&lt;result&gt;</code>, <code>&lt;list&gt;</code>, <code>&lt;map&gt;</code>, <code>&lt;string&gt;</code>, <code>&lt;math&gt;</code>, <code>&lt;io&gt;</code>, <code>&lt;mem&gt;</code>, <code>&lt;bytes&gt;</code>, <code>&lt;sort&gt;</code>, <code>&lt;random&gt;</code>); files and processes (<code>&lt;fs&gt;</code>, <code>&lt;path&gt;</code>, <code>&lt;process&gt;</code>, <code>&lt;env&gt;</code>, <code>&lt;dotenv&gt;</code>, <code>&lt;args&gt;</code>, <code>&lt;term&gt;</code>, <code>&lt;log&gt;</code>); data (<code>&lt;json&gt;</code>, <code>&lt;csv&gt;</code>, <code>&lt;base64&gt;</code>, <code>&lt;hash&gt;</code>, <code>&lt;uuid&gt;</code>, <code>&lt;url&gt;</code>, <code>&lt;regex&gt;</code>, <code>&lt;multipart&gt;</code>, <code>&lt;time&gt;</code>); memory (<code>&lt;alloc&gt;</code>, <code>&lt;sysheap&gt;</code>); concurrency (<code>&lt;threading&gt;</code>, <code>&lt;atomic&gt;</code>); the async runtime (<code>&lt;eventloop&gt;</code>, <code>&lt;future&gt;</code>, <code>&lt;executor&gt;</code>, <code>&lt;net_async&gt;</code>, <code>&lt;timer&gt;</code>, <code>&lt;channel&gt;</code>, <code>&lt;futureval&gt;</code>); sum types (<code>&lt;either&gt;</code>); networking (<code>&lt;net&gt;</code> with TCP and UDP, <code>&lt;dns&gt;</code>, <code>&lt;http&gt;</code>, <code>&lt;http_async&gt;</code>, <code>&lt;fetch&gt;</code>, <code>&lt;fetch_tls&gt;</code>); and the HTTP/2 stack (<code>&lt;http2&gt;</code>, <code>&lt;hpack&gt;</code>, <code>&lt;tls&gt;</code>, <code>&lt;http2_server&gt;</code>)</td>
+<td><a href="spec.html#14-stdlib">§14</a></td>
 </tr>
 </tbody>
 </table></div>
@@ -457,8 +431,11 @@ compiling in every 0.16.x, and later changes are announced by warnings first
 <h3 id="operator-precedence-lowest-highest">Operator precedence (lowest highest)</h3>
 <pre><code>assignment  = += -= *= /= %= &amp;= |= ^= &lt;&lt;= &gt;&gt;=
 ternary     ?:
-logical     || &amp;&amp;
-bitwise     | ^ &amp;
+logical or  ||
+logical and &amp;&amp;
+bitwise or  |
+bitwise xor ^
+bitwise and &amp;
 equality    == !=
 relational  &lt; &gt; &lt;= &gt;=
 shift       &lt;&lt; &gt;&gt;
@@ -505,6 +482,14 @@ postfix     f() a[i] a.b ++ -- ?
 <td>Compile to a temp executable and run it</td>
 </tr>
 <tr>
+<td><code>eskiuc repl [file.esk ...]</code></td>
+<td>Interactive session over the JIT</td>
+</tr>
+<tr>
+<td><code>eskiuc new</code> / <code>add</code> / <code>build</code> / <code>test</code> / <code>fetch</code></td>
+<td>Package commands (see <a href="commands.html#package-commands">commands.md</a>)</td>
+</tr>
+<tr>
 <td><code>eskiuc doctor</code></td>
 <td>What this machine has for native, package and cross builds, and what is missing</td>
 </tr>
@@ -515,6 +500,22 @@ postfix     f() a[i] a.b ++ -- ?
 <tr>
 <td><code>-Wall</code> / <code>-Wextra</code></td>
 <td>Lint warnings / signed-unsigned comparison warnings</td>
+</tr>
+<tr>
+<td><code>-w</code> / <code>-Werror</code></td>
+<td>No warnings / every warning is an error</td>
+</tr>
+<tr>
+<td><code>--time</code></td>
+<td>Wall time of each compile phase</td>
+</tr>
+<tr>
+<td><code>--cache</code> / <code>--no-cache</code></td>
+<td>Reuse the object of an identical compile (default on) / do not</td>
+</tr>
+<tr>
+<td><code>--subsystem=console\|windows</code></td>
+<td>Windows subsystem of the linked program</td>
 </tr>
 <tr>
 <td><code>--diagnostics=json</code></td>
@@ -579,6 +580,10 @@ postfix     f() a[i] a.b ++ -- ?
 <tr>
 <td><code>--definition-at LINE:COL</code></td>
 <td>Print definition location of symbol at position</td>
+</tr>
+<tr>
+<td><code>--complete-at</code> / <code>--references-at LINE:COL</code>, <code>--symbols</code>, <code>--overlay=PATH=FILE</code></td>
+<td>Editor modes: completions, references, the outline, unsaved text</td>
 </tr>
 <tr>
 <td><code>--version</code></td>

@@ -1,0 +1,785 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Commands and tooling / Eskiu docs</title>
+  <meta name="description" content="What eskiuc does besides compiling one file: running and timing builds, the object cache," />
+  <meta name="theme-color" content="#fbf8f3" />
+  <link rel="canonical" href="https://eskiu-lang.org/docs/commands.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Eskiu" />
+  <meta property="og:title" content="Commands and tooling / Eskiu docs" />
+  <meta property="og:description" content="What eskiuc does besides compiling one file: running and timing builds, the object cache," />
+  <meta property="og:url" content="https://eskiu-lang.org/docs/commands.html" />
+  <meta property="og:image" content="https://eskiu-lang.org/assets/og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg" />
+  <link rel="apple-touch-icon" href="../../assets/icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet" />
+  <style>*, *::before, *::after { box-sizing: border-box; }
+:root {
+  --paper: #fafafa; --surface: #ffffff; --ink: #0a0a0a; --ink2: #3a3a3a; --muted: #5f5f5f; --faint: #8a8a8a;
+  --rule: #e2e2e5; --rule-hover: #bdbdc2; --purple: #4b33c4; --lilac: #efecfb; --lilac-2: #f5f3fd; --lilac-3: #d6cff3;
+  --on-accent: #ffffff; --code-bg: #f6f8fa; --head-bg: rgba(250, 250, 250, 0.88);
+  --serif: "Inter", -apple-system, "Segoe UI", sans-serif;
+  --sans: "Inter", -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --gutter: 24px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #0d0d0d; --surface: #141414; --ink: #ffffff; --ink2: #d4d4d4; --muted: #9a9a9a; --faint: #7a7a7a;
+    --rule: #262626; --rule-hover: #444444; --purple: #a594ff; --lilac: rgba(165, 148, 255, 0.14);
+    --lilac-2: rgba(165, 148, 255, 0.08); --lilac-3: rgba(165, 148, 255, 0.35); --on-accent: #0d0d0d;
+    --code-bg: #0a0a0a; --head-bg: rgba(13, 13, 13, 0.85);
+  }
+}
+@media (min-width: 900px) { :root { --gutter: 48px; } }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink2); font-family: var(--sans); font-size: 17px;
+       line-height: 1.7; -webkit-font-smoothing: antialiased; }
+a { color: var(--purple); text-decoration: none; }
+a:hover { color: var(--ink); }
+.bar { max-width: 1440px; margin: 0 auto; padding-inline: var(--gutter); }
+
+/* Header (shared look with the homepage) */
+.top { position: sticky; top: 0; z-index: 30; background: var(--head-bg);
+       backdrop-filter: saturate(1.4) blur(8px); border-bottom: 1px solid var(--rule); }
+.top-in { height: 72px; display: flex; align-items: center; gap: 40px; }
+.brand { display: flex; align-items: center; gap: 10px; font-family: var(--serif); font-weight: 800;
+         font-size: 24px; color: var(--ink); }
+.brand img { width: 34px; height: 34px; }
+.brand .v { font-family: var(--mono); font-weight: 400; font-size: 12px; color: var(--faint); margin-left: 2px; }
+.nav { display: none; gap: 26px; font-weight: 500; font-size: 16px; }
+.nav a { color: var(--ink); }
+.nav a:hover, .nav a[aria-current] { color: var(--purple); }
+.nav a[aria-current] { text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 1.5px; }
+.top-right { margin-left: auto; display: flex; align-items: center; gap: 14px; }
+.btn-install { display: none; background: var(--ink); color: var(--paper); font-weight: 700; font-size: 15px;
+               padding: 12px 20px; border-radius: 12px; }
+.btn-install:hover { background: var(--purple); color: var(--on-accent); }
+.menu-btn { width: 48px; height: 48px; border: 1px solid var(--rule); background: var(--surface); border-radius: 14px;
+            display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; color: var(--ink); }
+.drawer { display: none; border-top: 1px solid var(--rule); padding: 8px var(--gutter) 20px; }
+.drawer a { display: block; padding-block: 14px; font-size: 18px; font-weight: 500; color: var(--ink);
+            border-bottom: 1px solid var(--rule); }
+.top.open .drawer { display: block; }
+@media (min-width: 900px) { .btn-install { display: flex; } }
+@media (min-width: 1280px) {
+  .nav { display: flex; }
+  .menu-btn, .drawer, .top.open .drawer { display: none; }
+}
+
+/* Layout: sidebar | content | on this page */
+.layout { padding-block: 32px 88px; }
+.side { display: none; }
+.side .grp, .side-m .grp, .toc .grp { display: block; font-family: var(--mono); font-size: 12px;
+  letter-spacing: 0.06em; text-transform: uppercase; color: var(--purple); margin: 0 0 8px; }
+.side nav + .grp, .side-m nav + .grp { margin-top: 28px; }
+.side a, .side-m a { display: block; font-size: 15px; color: var(--ink2); padding: 7px 12px; border-radius: 10px; }
+.side a:hover, .side-m a:hover { color: var(--ink); background: var(--lilac-2); }
+.side a[aria-current], .side-m a[aria-current] { color: var(--ink); background: var(--lilac); font-weight: 700; }
+.side-m { margin: 0 0 36px; background: var(--surface); border: 1px solid var(--rule); border-radius: 14px; }
+.side-m summary { min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 0 18px; font-weight: 700; color: var(--ink); cursor: pointer; list-style: none; }
+.side-m summary::-webkit-details-marker { display: none; }
+.side-m summary::after { content: "+"; font-family: var(--mono); font-size: 20px; color: var(--purple); }
+.side-m[open] summary::after { content: "-"; }
+.side-m .inner { padding: 4px 8px 16px; border-top: 1px solid var(--rule); }
+.side-m .grp { padding: 14px 12px 0; }
+.toc { display: none; }
+@media (min-width: 900px) {
+  .layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 56px; padding-block: 48px 104px; }
+  .side { display: block; position: sticky; top: 104px; align-self: start; max-height: calc(100vh - 128px); overflow: auto; }
+  .side-m { display: none; }
+}
+@media (min-width: 1240px) {
+  .layout.has-toc { grid-template-columns: 220px minmax(0, 780px) 200px; justify-content: space-between; }
+  .toc { display: block; position: sticky; top: 104px; align-self: start; max-height: calc(100vh - 128px);
+         overflow: auto; border-left: 1px solid var(--rule); padding-left: 16px; }
+  .toc a { display: block; font-size: 14px; line-height: 1.4; color: var(--muted); padding: 5px 0; }
+  .toc a:hover { color: var(--purple); }
+}
+
+/* Content */
+.content { min-width: 0; max-width: 780px; overflow-wrap: break-word; }
+.content h1, .content h2, .content h3, .content h4 { color: var(--ink); scroll-margin-top: 96px; }
+.content h1 { font-family: var(--serif); font-weight: 800; font-size: clamp(40px, 5vw, 56px);
+              letter-spacing: -0.03em; line-height: 1.04; margin: 0 0 24px; }
+.content h2 { font-family: var(--serif); font-weight: 600; font-size: clamp(26px, 3vw, 32px);
+              letter-spacing: -0.02em; line-height: 1.15; margin: 56px 0 16px; }
+.content h3 { font-size: 20px; font-weight: 700; line-height: 1.3; margin: 36px 0 10px; }
+.content h4 { font-size: 16px; font-weight: 700; margin: 28px 0 8px; }
+.content h1 code, .content h2 code, .content h3 code { font-size: 0.85em; }
+.content p { margin: 0 0 18px; }
+.content ul, .content ol { margin: 0 0 18px; padding-left: 1.3em; }
+.content li { margin-bottom: 6px; }
+.content li > ul, .content li > ol { margin: 6px 0 0; }
+.content strong { font-weight: 700; color: var(--ink); }
+.content hr { border: none; border-top: 1px solid var(--rule); margin: 48px 0; }
+.content p a, .content li a, .content td a { text-decoration: underline; text-decoration-color: var(--lilac-3);
+  text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+.content p a:hover, .content li a:hover, .content td a:hover { text-decoration-color: var(--purple); }
+.content blockquote { margin: 0 0 24px; background: var(--lilac-2); border-radius: 14px; padding: 16px 20px; }
+.content blockquote p:last-child { margin-bottom: 0; }
+.content code { font-family: var(--mono); font-size: 0.88em; color: var(--ink); background: var(--lilac-2);
+                padding: 0.12em 0.38em; border-radius: 6px; }
+.content pre { margin: 0 6px 28px 0; background: var(--surface); border: 1px solid var(--rule); border-radius: 14px;
+               padding: 18px 20px; overflow-x: auto; font-family: var(--mono); font-size: 13.5px; line-height: 1.7;
+               color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04); }
+.content :not(pre) > code { overflow-wrap: anywhere; }
+.content pre code { background: none; padding: 0; font-size: inherit; border-radius: 0; }
+.tablewrap { overflow-x: auto; margin: 0 0 28px; background: var(--surface); border: 1px solid var(--rule); border-radius: 14px; }
+.content table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.55; }
+.content th, .content td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.content th { font-family: var(--mono); font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.05em;
+              color: var(--muted); background: var(--paper); border-bottom: 1px solid var(--rule); white-space: nowrap; }
+.content tbody tr:last-child td { border-bottom: none; }
+.content td code { white-space: nowrap; }
+@media (min-width: 900px) { .content pre { font-size: 14px; padding: 20px 24px; } }
+@media (max-width: 600px) { .content th, .content td { padding: 8px 10px; white-space: normal; } .content table { font-size: 14px; } }
+
+/* Footer (shared look with the homepage) */
+.foot { border-top: 1px solid var(--rule); }
+.foot-in { padding-block: 40px 48px; display: flex; flex-direction: column; gap: 22px; font-size: 16px; color: var(--ink2); }
+.foot .brand { font-size: 26px; }
+.foot-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; }
+.foot-links a { color: var(--ink); padding-block: 12px; }
+.foot-links a:hover { color: var(--purple); }
+@media (min-width: 900px) {
+  .foot-in { flex-direction: row; align-items: center; gap: 12px 32px; padding-block: 36px; }
+  .foot .brand { font-size: 22px; }
+  .foot-links { display: flex; gap: 26px; margin-left: auto; }
+}
+details.cl-full { margin: 4px 0 28px; border: 1px solid var(--rule); border-radius: 12px; padding: 0 16px; }
+details.cl-full > summary { cursor: pointer; padding: 10px 0; font-family: var(--mono); font-size: 13px; color: var(--purple); }
+details.cl-full[open] { padding-bottom: 8px; }
+
+/* Main navigation: grouped menus (generated by build-docs.py, apply_nav) */
+.nav { align-items: center; gap: 4px; }
+.nav-g { position: relative; }
+.nav-t { display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: none; font-family: var(--sans); font-weight: 500; font-size: 16px; color: var(--ink); cursor: pointer; }
+.nav-t:hover, .nav-g:hover > .nav-t, .nav-g:focus-within > .nav-t { background: var(--lilac-2); color: var(--ink); }
+.nav-t svg { transition: transform 0.15s; }
+.nav-g:hover > .nav-t svg, .nav-g:focus-within > .nav-t svg { transform: rotate(180deg); }
+.nav-g.cur > .nav-t { color: var(--purple); }
+.nav-m { position: absolute; top: 100%; left: -6px; z-index: 40; display: none; flex-direction: column; gap: 2px; width: 320px; margin-top: 8px; padding: 8px; background: var(--surface); border: 1px solid var(--rule); border-radius: 16px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04); }
+.nav-m::before { content: ""; position: absolute; left: 0; right: 0; top: -12px; height: 12px; }
+.nav-g:hover > .nav-m, .nav-g:focus-within > .nav-m { display: flex; }
+.nav .nav-m a { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 10px; color: var(--ink); text-decoration: none; }
+.nav .nav-m a:hover { background: var(--lilac-2); color: var(--ink); }
+.nav-m b { font-weight: 700; font-size: 15px; }
+.nav-m span { font-size: 13.5px; line-height: 1.4; color: var(--muted); }
+.nav .nav-m a[aria-current] b { color: var(--purple); }
+.dr-g { padding-block: 10px; border-bottom: 1px solid var(--rule); }
+.dr-h { display: block; padding-block: 6px; font-family: var(--mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); }
+.drawer .dr-g a { border-bottom: 0; padding-block: 9px; font-size: 17px; }
+.drawer .dr-g a[aria-current] { color: var(--purple); }
+.drawer .dr-gh { border-bottom: 0; }
+@media (min-width: 1100px) {
+  .nav { display: flex; }
+  .menu-btn, .drawer, .top.open .drawer { display: none; }
+}
+
+/* ReactVision-style refinements: sans headings, gray labels, pill buttons, quiet cards */
+h1, h2, h3, .brand { letter-spacing: -0.02em; }
+.article h2 { font-weight: 700; }
+.eyebrow { font-family: var(--sans); font-weight: 600; font-size: 12px; letter-spacing: 0.12em; color: var(--muted); }
+.btn-install, .cta-btns a, .chips a { border-radius: 9999px; }
+.btn-install { padding: 10px 18px; font-size: 14px; font-weight: 600; }
+.btn-install:hover { background: var(--ink); opacity: 0.85; color: var(--paper); }
+.menu-btn { border-radius: 9999px; border: 1px solid var(--rule); }
+.btn-w { border-radius: 14px; }
+.btn-w:hover { background: var(--surface); border-color: var(--rule-hover); color: var(--ink); }
+.chips a:hover { background: var(--surface); border-color: var(--rule-hover); color: var(--ink); }
+pre { background: var(--code-bg); }
+code { background: var(--lilac-2); }
+figure img { border-radius: 14px; }
+.cta-band { background: var(--surface); color: var(--ink); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.cta-band h2 { color: var(--ink); }
+.cta-band p { color: var(--muted); }
+.cta-btns a { border: 1px solid var(--rule); height: 44px; font-size: 15px; font-weight: 600; }
+.cta-dark { background: var(--ink); color: var(--paper); border-color: var(--ink) !important; }
+.cta-dark:hover { opacity: 0.85; background: var(--ink); color: var(--paper); }
+.cta-line { color: var(--ink); background: var(--surface); }
+.cta-line:hover { background: var(--surface); color: var(--ink); border-color: var(--rule-hover); }
+.nav-m { border-radius: 14px; box-shadow: 0 16px 40px -20px rgba(0, 0, 0, 0.25); }
+.pull { border: 1px solid var(--rule); background: var(--surface); border-radius: 14px; }
+@media (prefers-color-scheme: dark) { img[src$="reactvision.png"], .user img { filter: invert(1); mix-blend-mode: normal; } }
+.side .grp, .side-m .grp, .toc .grp, .dr-h { font-family: var(--sans); font-weight: 600; font-size: 12px; letter-spacing: 0.12em; color: var(--muted); }
+.content th { font-family: var(--sans); font-weight: 600; letter-spacing: 0.08em; }
+.content pre { background: #0f0e15; border-color: #23202f; color: #e7e4f5; }
+.content pre code { color: inherit; }</style>
+<link rel="stylesheet" href="../layout.css?v=c8d525ba23" />
+</head>
+<body><a class="skip-link" href="#main-content">Skip to content</a>
+  <header class="top">
+    <div class="bar top-in">
+      <a class="brand" href="../index.html"><img src="../../assets/logo.svg" alt="" />eskiu<span class="v">v0.17.0</span></a>
+      <nav class="nav" aria-label="Main"><div class="nav-g"><button type="button" class="nav-t" aria-expanded="false" aria-controls="nav-language">Language<svg viewBox="0 0 10 10" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button><div class="nav-m" id="nav-language"><a href="../language.html#language"><b>The language</b><span>Memory, types, errors and C interop</span></a><a href="../language.html#compare"><b>How it compares</b><span>The choices behind Eskiu</span></a><a href="../language.html#status"><b>Stability and maturity</b><span>What to expect before 1.0</span></a></div></div><div class="nav-g"><button type="button" class="nav-t" aria-expanded="false" aria-controls="nav-learn">Learn<svg viewBox="0 0 10 10" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button><div class="nav-m" id="nav-learn"><a href="../quickstart.html"><b>Get started</b><span>Install it and run a first program</span></a><a href="../the-book-of-eskiu.html"><b>The Book of Eskiu</b><span>The language, chapter by chapter</span></a><a href="../agents.html"><b>For agents</b><span>Install, drive and test Eskiu from an agent</span></a></div></div><div class="nav-g cur"><button type="button" class="nav-t" aria-expanded="false" aria-controls="nav-docs">Documentation<svg viewBox="0 0 10 10" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button><div class="nav-m" id="nav-docs"><a href="../docs/index.html"><b>Reference</b><span>The language, standard library and compiler</span></a><a href="../platforms.html"><b>Platforms</b><span>Targets, toolchains and requirements</span></a><a href="../docs/patterns.html"><b>Patterns and pitfalls</b><span>Captures, lifetimes, copies, cleanup, the C boundary</span></a><a href="../docs/stability.html"><b>Stability policy</b><span>Compatibility between releases</span></a><a href="../changelog.html"><b>Release notes</b><span>What changed in each version</span></a></div></div><div class="nav-g"><button type="button" class="nav-t" aria-expanded="false" aria-controls="nav-ecosystem">Ecosystem<svg viewBox="0 0 10 10" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button><div class="nav-m" id="nav-ecosystem"><a href="../ui.html"><b>Eskiu UI</b><span>Native apps for phones, desktops and the web</span></a><a href="../gpu.html"><b>GPU</b><span>Compute, 3D models and machine learning on WebGPU</span></a><a href="../packages.html"><b>Packages</b><span>Libraries that extend the language</span></a><a href="../showcase.html"><b>Built with Eskiu</b><span>Projects and case studies</span></a></div></div><a class="nav-t" href="https://github.com/eskiu-lang/eskiu">GitHub</a></nav>
+      <div class="top-right">
+        <a class="btn-install" href="../index.html#install">Install 0.17.0</a>
+        <button class="menu-btn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="drawer">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="17" y2="6"/><line x1="3" y1="10" x2="17" y2="10"/><line x1="3" y1="14" x2="17" y2="14"/></svg>
+        </button>
+      </div>
+    </div>
+    <nav class="drawer" id="drawer" aria-label="Main"><div class="dr-g"><span class="dr-h">Language</span><a href="../language.html#language">The language</a><a href="../language.html#compare">How it compares</a><a href="../language.html#status">Stability and maturity</a></div><div class="dr-g"><span class="dr-h">Learn</span><a href="../quickstart.html">Get started</a><a href="../the-book-of-eskiu.html">The Book of Eskiu</a><a href="../agents.html">For agents</a></div><div class="dr-g"><span class="dr-h">Documentation</span><a href="../docs/index.html">Reference</a><a href="../platforms.html">Platforms</a><a href="../docs/patterns.html">Patterns and pitfalls</a><a href="../docs/stability.html">Stability policy</a><a href="../changelog.html">Release notes</a></div><div class="dr-g"><span class="dr-h">Ecosystem</span><a href="../ui.html">Eskiu UI</a><a href="../gpu.html">GPU</a><a href="../packages.html">Packages</a><a href="../showcase.html">Built with Eskiu</a></div><a class="dr-gh" href="https://github.com/eskiu-lang/eskiu">GitHub</a></nav>
+  </header>
+  <div class="bar layout has-toc">
+    <aside class="side" aria-label="Documentation"><span class="grp">Language</span><nav><a href="index.html">Overview</a><a href="getting-started.html">Getting started</a><a href="spec.html">Spec</a><a href="patterns.html">Patterns</a><a href="grammar.html">Grammar</a><a href="commands.html" aria-current="page">Tooling</a><a href="build.html">Build</a><a href="stability.html">Stability</a><a href="glossary.html">Glossary</a></nav><span class="grp">Compiler internals</span><nav><a href="internals.html">Overview</a><a href="architecture.html">Architecture</a><a href="design.html">Design</a><a href="abi.html">ABI</a><a href="async-design.html">Async</a><a href="self-hosting.html">Self-hosting</a><a href="http2-design.html">HTTP/2</a><a href="api.html">C++ API</a><a href="debugging.html">Debugging</a><a href="contributing.html">Contributing</a><a href="dev-glossary.html">Glossary</a><a href="roadmap.html">Roadmap</a></nav></aside>
+    <main class="content" id="main-content">
+      <details class="side-m"><summary>Language / Commands and tooling</summary><div class="inner"><span class="grp">Language</span><nav><a href="index.html">Overview</a><a href="getting-started.html">Getting started</a><a href="spec.html">Spec</a><a href="patterns.html">Patterns</a><a href="grammar.html">Grammar</a><a href="commands.html" aria-current="page">Tooling</a><a href="build.html">Build</a><a href="stability.html">Stability</a><a href="glossary.html">Glossary</a></nav><span class="grp">Compiler internals</span><nav><a href="internals.html">Overview</a><a href="architecture.html">Architecture</a><a href="design.html">Design</a><a href="abi.html">ABI</a><a href="async-design.html">Async</a><a href="self-hosting.html">Self-hosting</a><a href="http2-design.html">HTTP/2</a><a href="api.html">C++ API</a><a href="debugging.html">Debugging</a><a href="contributing.html">Contributing</a><a href="dev-glossary.html">Glossary</a><a href="roadmap.html">Roadmap</a></nav></div></details>
+<h1 id="commands-and-tooling">Commands and tooling</h1>
+<p>What <code>eskiuc</code> does besides compiling one file: running and timing builds, the object cache,
+exit codes, packages and their tests, the modes that print what each compiler phase produced,
+and editor support. The compiler flags themselves are listed in the
+<a href="spec.html#16-cli-flags">spec, §16</a>; building <code>eskiuc</code> from source is in <a href="build.html">build.md</a>.</p>
+<h2 id="getting-help">Getting help</h2>
+<p><code>eskiuc --help</code> lists the compiler's options; <code>eskiuc COMMAND --help</code> (or <code>-h</code>) prints the
+usage of a command (<code>new</code>, <code>add</code>, <code>build</code>, <code>run</code>, <code>test</code>, <code>fetch</code>, <code>fmt</code>, <code>repl</code>,
+<code>doctor</code>) and does nothing else. For <code>run</code>, only a <code>--help</code> before the script is the
+command's: one after it is the program's argument.</p>
+<h2 id="compiling-running-and-formatting">Compiling, running and formatting</h2>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>eskiuc file.esk -o prog</code></td>
+<td>Compile and link an executable (a <code>.o</code> name, or <code>-c</code>, stops at the object file)</td>
+</tr>
+<tr>
+<td><code>eskiuc run file.esk [-- ARGS]</code></td>
+<td>Compile to a temporary executable, run it with <code>ARGS</code> and delete it; the exit code is the program's</td>
+</tr>
+<tr>
+<td><code>eskiuc repl [file.esk ...]</code></td>
+<td>An interactive session: each input is compiled and run as you type it (<a href="spec.html#163-the-repl">spec, REPL</a>)</td>
+</tr>
+<tr>
+<td><code>eskiuc fmt [--check] [--width N] file.esk ...</code></td>
+<td>Format files in place, or report the ones that would change</td>
+</tr>
+<tr>
+<td><code>eskiuc doctor</code></td>
+<td>List what this machine has for native, package and cross builds, and what to install for the rest</td>
+</tr>
+<tr>
+<td><code>eskiuc file.esk --dev -o prog</code></td>
+<td>The development profile: every <code>--safe</code> check and the <code>-Wall</code> lints</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="timing-a-build">Timing a build</h2>
+<p><code>--time</code> prints the wall time of each phase of a compile on stderr: loading and parsing,
+type checking, IR generation, optimization, writing the object, linking, and the total.
+<code>ESKIU_TIME_PHASES=1</code> in the environment does the same for every compile (a Makefile's,
+say). See <a href="https://github.com/eskiu-lang/eskiu/blob/main/docs/dev/compile-speed.md">compile speed</a> for what each phase is.</p>
+<pre><code>$ eskiuc --time -O2 app.esk -o app
+phase start                 0.0 ms  (total      0.0 ms)
+phase load+parse           21.4 ms  (total     21.4 ms)
+...
+phase emit-object        1830.2 ms  (total   1985.0 ms)
+phase link                 40.1 ms  (total   2025.1 ms)
+phase total              2025.3 ms
+</code></pre>
+<h2 id="object-cache">Object cache</h2>
+<p>By default the compiler keeps the object of each compile that writes an executable or an object file,
+and a later compile of the same sources with the same compiler, target and flags reuses
+it: only loading, parsing and the link run again. A test suite built one file at a time
+gets the most from it, since most of its files do not change between runs. An edit to any
+file the program imports (the standard library and packages included), another flag,
+another target or another build of the compiler makes a new object. The warnings of the
+compile are printed again on a reuse.</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Variable or flag</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>(default), <code>--cache</code></td>
+<td>Use the cache.</td>
+</tr>
+<tr>
+<td><code>--no-cache</code>, <code>ESKIU_NO_CACHE=1</code>, <code>ESKIU_CACHE=0</code></td>
+<td>Do not use it (the variables reach every compile of a Makefile).</td>
+</tr>
+<tr>
+<td><code>ESKIU_CACHE_DIR=DIR</code></td>
+<td>Keep the objects in <code>DIR</code> instead of the default places below.</td>
+</tr>
+<tr>
+<td><code>ESKIU_CACHE_SIZE=MIB</code></td>
+<td>Size limit in MiB (default 1024); past it the least recently used objects are removed.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Where the objects go, without <code>ESKIU_CACHE_DIR</code>:</p>
+<ul>
+<li>A program in a package (the nearest directory up from its root file with an <code>eskiu.toml</code>)
+  keeps them in the package's <code>.eskiu-cache</code> directory. The directory holds a <code>.gitignore</code>
+  that ignores it, so git never shows it, and removing the package removes its cache.</li>
+<li>Any other file keeps them in the user's cache directory: <code>~/Library/Caches/eskiu/obj</code> on
+  macOS, <code>$XDG_CACHE_HOME/eskiu/obj</code> (else <code>~/.cache/eskiu/obj</code>) on Linux,
+  <code>%LOCALAPPDATA%\eskiu\cache\obj</code> on Windows.</li>
+</ul>
+<p>Each cache directory also has a <code>CACHEDIR.TAG</code>, which backup tools that honor it skip.
+<code>--time</code> shows whether the compile was a <code>cache hit</code> or a <code>cache miss</code>. Deleting the
+directory empties the cache. See <a href="https://github.com/eskiu-lang/eskiu/blob/main/docs/dev/compile-speed.md#the-object-cache">compile speed</a>
+for the key and measurements.</p>
+<h2 id="exit-codes">Exit codes</h2>
+<p>Every command exits with:</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>Success.</td>
+</tr>
+<tr>
+<td>1</td>
+<td>The work failed: a compile error, a failed link, a test that failed, a file that does not exist, <code>fmt --check</code> with files to format.</td>
+</tr>
+<tr>
+<td>2</td>
+<td>The command line is wrong: an unknown option, an option without its value or with a bad one (<code>-O9</code>, <code>--safe=nope</code>), no input file, a wrong argument to a command. Nothing was done.</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>eskiuc run</code> and <code>eskiuc run</code> inside a package exit with the program's own code instead
+(128+N when signal N killed it). A usage error is one line on stderr:</p>
+<pre><code>error: unknown option '--frob' (see 'eskiuc --help')
+error: fmt: unknown option '--frob' (see 'eskiuc fmt --help')
+</code></pre>
+<h2 id="package-commands">Package commands</h2>
+<p><code>eskiuc</code> also manages packages: a directory with an <code>eskiu.toml</code> manifest, its
+dependencies pinned in <code>eskiu.lock</code>. Fetching git dependencies needs the <code>git</code> command on
+<code>PATH</code>. See "Packages" in the <a href="getting-started.html#packages">getting started guide</a> for the
+manifest format.</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>eskiuc new NAME</code></td>
+<td>Create <code>NAME/eskiu.toml</code>, <code>NAME/src/main.esk</code> (hello world) and <code>NAME/.gitignore</code>.</td>
+</tr>
+<tr>
+<td><code>eskiuc add NAME --git URL [--rev REV]</code></td>
+<td>Add a git dependency to <code>eskiu.toml</code>, fetch it and update the lock. <code>REV</code> is a tag, branch or commit (default: the remote's default branch).</td>
+</tr>
+<tr>
+<td><code>eskiuc add NAME --path DIR</code></td>
+<td>Add a local dependency, used in place.</td>
+</tr>
+<tr>
+<td><code>eskiuc build [FILE.esk] [-o OUT] [FLAGS]</code></td>
+<td>Fetch what the lock names and is missing, then compile the package's main file to <code>build/NAME</code> (or <code>OUT</code>). With a <code>.esk</code> file named, compile that file instead (an example or a tool of the package, with its dependencies) to <code>build/FILE</code>. Other flags go to the compiler.</td>
+</tr>
+<tr>
+<td><code>eskiuc run [--dev] [--] [ARGS]</code></td>
+<td>Build, then run the program with <code>ARGS</code>. A leading <code>--dev</code> builds it with the development profile (<code>--safe</code> and <code>-Wall</code>). With a <code>.esk</code> file named, <code>eskiuc run file.esk</code> compiles that file as before.</td>
+</tr>
+<tr>
+<td><code>eskiuc test [FILTER...] [-j N] [--timeout S] [--json] [FLAGS]</code></td>
+<td>Compile and run the package's <code>tests/*.esk</code>, several at a time; a test passes when it exits with 0. The flags go to the compiler: <code>eskiuc test --dev</code> runs the tests with the <code>--safe</code> checks on. See <a href="#running-a-packages-tests">Running a package's tests</a>.</td>
+</tr>
+<tr>
+<td><code>eskiuc fetch</code></td>
+<td>Resolve every dependency again (fetching the git mirrors) and rewrite <code>eskiu.lock</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Git packages live in <code>~/.eskiu/pkgs/NAME/COMMIT</code>; set <code>ESKIU_HOME</code> to move that tree
+(<code>$ESKIU_HOME/pkgs</code>). The lock is plain text, one tab-separated line per package, sorted
+by name:</p>
+<pre><code>jsonx   git    https://github.com/x/jsonx   v1.2.0   &lt;full commit hash&gt;
+myapp   root   .
+util    path   /home/me/util
+</code></pre>
+<p>The <code>root</code> line is the package itself, so <code>import &lt;myapp/helper&gt;;</code> finds its own
+<code>src/helper.esk</code>. Both compilers read this file to resolve package imports.</p>
+<p>A package's prebuilt native libraries (<code>[native.NAME]</code>, see
+<a href="#native-libraries">native libraries</a>) are downloaded with <code>curl</code> into
+<code>~/.eskiu/native/SHA256</code> by the first build that links one (or the host ones by
+<code>eskiuc fetch</code>) and checked against their SHA-256; a build in the package links them
+with no <code>-L</code>, with either compiler (<code>eskiuc</code> or the self-hosted <code>eskiuc-esk</code>). The lock
+does not list them: the manifest's SHA-256 names each one. <code>ESKIU_SYSTEM_LIBS=NAME,...</code>
+links the system's library in place of the archive, and a build whose download fails
+falls back to the system's library when there is one, with a warning (see
+<a href="#native-libraries">native libraries</a>). A web build copies the files a
+package lists in <code>[web] assets</code> next to its output (<a href="#web-assets">web assets</a>).</p>
+<h3 id="native-libraries">Native libraries</h3>
+<p>A package that binds a C library can ship it: a <code>[native.NAME]</code> table lists one prebuilt
+archive per platform for the library that <code>#pragma link("NAME")</code> (or <code>-lNAME</code>) links, with
+its SHA-256 and the directory inside it that holds the libraries.</p>
+<pre><code class="language-toml">[native.onnxruntime]
+macos-arm64  = { url = &quot;https://github.com/microsoft/onnxruntime/releases/download/v1.31.0/onnxruntime-osx-arm64-1.31.0.tgz&quot;,
+                 sha256 = &quot;1031b36d...&quot;, lib = &quot;onnxruntime-osx-arm64-1.31.0/lib&quot; }
+linux-x86_64 = { url = &quot;...&quot;, sha256 = &quot;...&quot;, lib = &quot;onnxruntime-linux-x64-1.31.0/lib&quot; }
+</code></pre>
+<p>The platforms are <code>macos-arm64</code>, <code>macos-x86_64</code>, <code>linux-x86_64</code>, <code>linux-arm64</code>,
+<code>windows-x86_64</code>, <code>windows-arm64</code>, <code>ios-arm64</code>, <code>ios-arm64-simulator</code>,
+<code>ios-x86_64-simulator</code>, <code>android-arm64</code> and <code>android-x86_64</code>; <code>lib</code> defaults to <code>lib</code>. The
+first build for a platform that links the library, inside the package or a package that
+depends on it (by <code>eskiuc build</code>, <code>run</code>, <code>test</code>, <code>eskiuc file.esk</code>, or a <code>--target</code> cross
+build), downloads the archive with <code>curl</code>, refuses it when its SHA-256 differs, and unpacks
+it (<code>tar</code>, or <code>unzip</code> for a <code>.zip</code> on Linux) into <code>~/.eskiu/native/SHA256</code>, once. An
+archive whose <code>lib</code> directory is a symbolic link, or holds one that leads out of the
+archive, is refused too;
+<code>eskiuc fetch</code> downloads every host one ahead. The build then links against that directory
+and records it as the program's run-time path; on Windows the DLLs are copied next to the
+program. A program that does not link the library downloads nothing, and a platform the
+table leaves out links it from the system as before. Both compilers read the table.</p>
+<p>To link the system's copy of a library instead of the archive (a distribution package, a
+build of your own, or a machine with no network), name it in <code>ESKIU_SYSTEM_LIBS</code>,
+separated by commas (<code>*</code> names every one):</p>
+<pre><code class="language-bash">ESKIU_SYSTEM_LIBS=SDL3 eskiuc build
+ESKIU_SYSTEM_LIBS=SDL3,wgpu_native eskiuc run
+</code></pre>
+<p>The archive is then neither downloaded nor linked, and the build looks for <code>libNAME</code> in
+<code>LIBRARY_PATH</code>, the directory <code>pkg-config</code> gives for it (the C++ <code>eskiuc</code> only), and the
+usual library directories (<code>/opt/homebrew/lib</code>, <code>/usr/local/lib</code>, <code>/usr/lib</code> and the
+others), adding its directory as <code>-L</code> and run-time path. When the download of an archive
+fails (no network) and the system has the library, the build prints a warning and links
+the system's instead; without one it stops with the download error. Both apply to builds
+for this machine; a <code>--target</code> build for another one skips a listed archive and takes the
+library from its own <code>-L</code>. <code>eskiuc doctor</code> shows which one a build of SDL3 would use.</p>
+<h3 id="web-assets">Web assets</h3>
+<p>A package whose code needs files next to the page in a browser (a WebAssembly module it
+loads, a worker script) lists them in a <code>[web]</code> table, as paths inside the package:</p>
+<pre><code class="language-toml">[web]
+assets = [&quot;web/gpu-naga.wasm&quot;]
+</code></pre>
+<p>A build for <code>wasm32-unknown-emscripten</code> in the package, or in a package that depends on
+it, copies each one (a file, or a directory with its contents) into the directory of the
+output (<code>build/app.html</code> gets <code>build/gpu-naga.wasm</code>), with either compiler. An asset that
+does not exist, or that has the file name of another package's, is a warning. Symbolic
+links are not followed: an asset that is one, or lies under one, is skipped with a warning,
+and a link inside an asset directory is not copied.</p>
+<h3 id="running-a-packages-tests">Running a package's tests</h3>
+<p><code>eskiuc test</code> compiles each <code>tests/NAME.esk</code> to <code>build/tests/NAME</code> and runs it with no
+arguments and stdin from the null device. Its compile and run output go to
+<code>build/tests/NAME.log</code>; the end of the log is shown under a test that did not pass.</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FILTER</code></td>
+<td>Run only the tests whose name contains <code>FILTER</code>, matches it as a glob (<code>*</code>, <code>?</code>, <code>[...]</code>, quoted for the shell), or whose file it names (<code>tests/NAME.esk</code>). Several filters select the tests any one selects.</td>
+</tr>
+<tr>
+<td><code>-j N</code>, <code>--jobs N</code></td>
+<td>Run <code>N</code> tests at a time (default: half the logical cores, at least 1). Each job compiles its test, then runs it.</td>
+</tr>
+<tr>
+<td><code>--timeout SECONDS</code></td>
+<td>Kill a test that runs longer than this (default 60, <code>0</code> for no limit). The compile has no limit.</td>
+</tr>
+<tr>
+<td><code>--json</code></td>
+<td>Print one JSON object per test on stdout as it finishes, then a summary object, instead of the text lines.</td>
+</tr>
+<tr>
+<td>other flags</td>
+<td>Compiler flags (<code>-O2</code>, <code>--safe</code>, <code>-Wall</code>, ...), passed to every test's compile. An unknown one is a usage error.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Each test ends with one status: <code>pass</code> (exit code 0), <code>fail</code> (another exit code),
+<code>build-failed</code> (the compiler failed), <code>timeout</code> (killed after <code>--timeout</code>) or <code>crashed</code>
+(killed by a signal: a segmentation fault, an abort). The exit code is 0 when every
+selected test passed, 1 when one did not or when no test matched a filter, and 2 for a
+wrong command line. The text output:</p>
+<pre><code>PASS inventory
+FAIL cooldowns (exit 3)
+    expected 4, got 3
+FAIL bad_ptr (crashed: SIGSEGV)
+FAIL loop (timeout after 60.0 s)
+FAIL typo (build failed)
+    error: tests/typo.esk:4:9: undefined variable 'x'
+1 passed, 4 failed (1 build-failed, 1 timeout, 1 crashed) in 61.3 s, 5 jobs
+failed: cooldowns bad_ptr loop typo
+</code></pre>
+<p>With <code>--json</code>, the lines come in the order the tests finish:</p>
+<pre><code>{&quot;type&quot;:&quot;test&quot;,&quot;name&quot;:&quot;cooldowns&quot;,&quot;source&quot;:&quot;/home/me/game/tests/cooldowns.esk&quot;,&quot;status&quot;:&quot;fail&quot;,&quot;exit_code&quot;:3,&quot;signal&quot;:null,&quot;build_ms&quot;:1912.4,&quot;run_ms&quot;:8.1,&quot;log&quot;:&quot;/home/me/game/build/tests/cooldowns.log&quot;}
+{&quot;type&quot;:&quot;summary&quot;,&quot;total&quot;:5,&quot;passed&quot;:1,&quot;failed&quot;:4,&quot;build_failed&quot;:1,&quot;timeout&quot;:1,&quot;crashed&quot;:1,&quot;duration_ms&quot;:61302.7,&quot;jobs&quot;:5}
+</code></pre>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>type</code></td>
+<td><code>"test"</code>, or <code>"summary"</code> for the last line</td>
+</tr>
+<tr>
+<td><code>name</code></td>
+<td>the test's name, its file name without <code>.esk</code></td>
+</tr>
+<tr>
+<td><code>source</code></td>
+<td>the path of its <code>.esk</code> file</td>
+</tr>
+<tr>
+<td><code>status</code></td>
+<td><code>"pass"</code>, <code>"fail"</code>, <code>"build-failed"</code>, <code>"timeout"</code> or <code>"crashed"</code></td>
+</tr>
+<tr>
+<td><code>exit_code</code></td>
+<td>the test's exit code (for <code>build-failed</code>, the compiler's); <code>null</code> for <code>timeout</code> and <code>crashed</code></td>
+</tr>
+<tr>
+<td><code>signal</code></td>
+<td>the number of the signal that killed a <code>crashed</code> test, else <code>null</code></td>
+</tr>
+<tr>
+<td><code>build_ms</code></td>
+<td>the compile's wall time in milliseconds</td>
+</tr>
+<tr>
+<td><code>run_ms</code></td>
+<td>the run's wall time in milliseconds; <code>null</code> when the build failed</td>
+</tr>
+<tr>
+<td><code>log</code></td>
+<td>the file holding the build and run output</td>
+</tr>
+<tr>
+<td><code>total</code>, <code>passed</code>, <code>failed</code></td>
+<td>(summary) tests run, passed, and not passed</td>
+</tr>
+<tr>
+<td><code>build_failed</code>, <code>timeout</code>, <code>crashed</code></td>
+<td>(summary) how many of the failed ended so</td>
+</tr>
+<tr>
+<td><code>duration_ms</code>, <code>jobs</code></td>
+<td>(summary) the whole run's wall time, and the tests run at a time</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="publishing-a-package">Publishing a package</h3>
+<p>A package is any git repository with an <code>eskiu.toml</code>; <code>eskiuc add NAME --git URL --rev TAG</code>
+adds it from wherever it lives, so publishing one is tagging a release (<code>v0.1.0</code>). The
+<a href="https://github.com/eskiu-lang/index">package index</a> lists published packages so people can
+find them: a pull request there adds <code>packages/NAME.toml</code> with the package's name (as in its
+<code>eskiu.toml</code>), repository, a one-line description and its license, and a check reads the
+repository before it is merged. The <a href="https://eskiu-lang.org/packages.html">package catalog</a>
+lists every package in the index. The packages the project maintains live in
+<a href="https://github.com/eskiu-packages">eskiu-packages</a> and are listed the same way.</p>
+<h2 id="looking-inside-the-compiler">Looking inside the compiler</h2>
+<p>These modes stop after one phase and print what it produced. None of them writes an object
+file. They predefine the same macros as a real build (so <code>#ifdef __APPLE__</code> picks the same
+branch), and each exits with a non-zero status when it reports an error. Start with the
+earliest phase whose output is already wrong.</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Phase</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--test-lexer</code></td>
+<td>Lexer</td>
+<td>One token per line with its kind, text and position</td>
+</tr>
+<tr>
+<td><code>--test-parser</code></td>
+<td>Parser</td>
+<td>The AST as an indented tree</td>
+</tr>
+<tr>
+<td><code>--test-typechecker</code></td>
+<td>Type checker</td>
+<td>Errors, then <code>Type checking succeeded!</code> or <code>failed!</code></td>
+</tr>
+<tr>
+<td><code>--test-codegen</code></td>
+<td>Code generator</td>
+<td>The LLVM IR</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="-test-lexer"><code>--test-lexer</code></h3>
+<p>Tokenizes the input and prints every token with its type, value, and source location.</p>
+<pre><code class="language-bash">./build/eskiuc examples/hello.esk --test-lexer
+</code></pre>
+<p>Expected output (truncated):</p>
+<pre><code>Tokenizing: examples/hello.esk
+========================================================
+  Line   1, Col   1           IMPORT  'import'
+  Line   1, Col   8               LT  '&lt;'
+  Line   1, Col   9            IDENT  'io'
+  Line   1, Col  11               GT  '&gt;'
+  Line   1, Col  12        SEMICOLON  ';'
+  Line   3, Col   1              INT  'int'
+  Line   3, Col   5            IDENT  'add'
+  ...
+========================================================
+Total tokens: 52
+</code></pre>
+<h3 id="-test-parser"><code>--test-parser</code></h3>
+<p>Parses the token stream and prints the AST in indented form.</p>
+<pre><code class="language-bash">./build/eskiuc examples/hello.esk --test-parser
+</code></pre>
+<p>Expected output (truncated):</p>
+<pre><code>Parsing: examples/hello.esk
+========================================================
+Program
+  ExternDecl: printf -&gt; int
+    Parameters:
+      string fmt
+      ... ...
+  FunctionDecl: add -&gt; int
+    Parameters:
+      int a
+      int b
+    Body:
+      BlockStmt
+        ReturnStmt
+          BinaryExpr: +
+            Left:
+              IdentExpr: a
+            Right:
+              IdentExpr: b
+  FunctionDecl: main -&gt; int
+    ...
+</code></pre>
+<h3 id="-test-typechecker"><code>--test-typechecker</code></h3>
+<p>Runs semantic analysis. Prints <code>Type checking succeeded!</code> on success, or typed errors on failure.</p>
+<pre><code class="language-bash">./build/eskiuc examples/hello.esk --test-typechecker
+</code></pre>
+<p>Expected output on a valid file:</p>
+<pre><code>Type checking: examples/hello.esk
+========================================================
+========================================================
+Type checking succeeded!
+</code></pre>
+<p>Example error output for <code>int f() { return 1.5; }</code>:</p>
+<pre><code>error: e.esk:1:11: return type mismatch: expected int, got double (cannot assign a floating-point value ('double') to integer type 'int' without an explicit cast (it drops the fraction))
+========================================================
+Type checking failed!
+</code></pre>
+<h3 id="-test-codegen"><code>--test-codegen</code></h3>
+<p>Runs the full pipeline through LLVM IR emission and prints the IR to stdout.</p>
+<pre><code class="language-bash">./build/eskiuc examples/hello.esk --test-codegen
+</code></pre>
+<p>A non-empty IR module with no <code>error:</code> lines on stderr indicates a passing build.</p>
+<p>To batch-test all <code>.esk</code> files in the examples directory:</p>
+<pre><code class="language-bash">for f in examples/*.esk; do
+  echo &quot;=== $f ===&quot;
+  ./build/eskiuc &quot;$f&quot; --test-typechecker
+done
+</code></pre>
+<h2 id="editors">Editors</h2>
+<p>The <code>editor/vscode/</code> directory contains a VS Code extension for Eskiu.</p>
+<h3 id="install">Install</h3>
+<p>Package the extension and install the <code>.vsix</code> (from the repository root):</p>
+<pre><code class="language-bash">cd editor/vscode
+npx @vscode/vsce package --allow-missing-repository --skip-license
+code --install-extension eskiu-language-*.vsix
+</code></pre>
+<p>For development, link the folder instead: <code>ln -s "$PWD/editor/vscode" ~/.vscode/extensions/eskiu-language</code>, then reload the window. The extension uses the <code>eskiuc</code> on your <code>PATH</code>. See <code>editor/vscode/README.md</code> for details.</p>
+<h3 id="features">Features</h3>
+<p>Errors and warnings as you type, completion, hover with types and signatures, signature
+help, go to definition, find references and rename, an outline, formatting and a Run
+command. The extension gets each answer from <code>eskiuc</code> itself, on your unsaved text:</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Feature</th>
+<th><code>eskiuc</code> mode</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Errors as you type</td>
+<td><code>--test-typechecker --diagnostics=json</code> (with <code>--overlay</code> for unsaved files)</td>
+</tr>
+<tr>
+<td>Hover, go to definition</td>
+<td><code>--hover-at LINE:COL</code>, <code>--definition-at LINE:COL</code></td>
+</tr>
+<tr>
+<td>Completion</td>
+<td><code>--complete-at LINE:COL</code></td>
+</tr>
+<tr>
+<td>References and rename</td>
+<td><code>--references-at LINE:COL</code></td>
+</tr>
+<tr>
+<td>Outline</td>
+<td><code>--symbols</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><code>LINE:COL</code> is 1-based. The modes print plain text and work from a shell too:</p>
+<pre><code class="language-bash">eskiuc file.esk --hover-at 10:5
+eskiuc file.esk --definition-at 10:5
+</code></pre>
+<h3 id="other-editors">Other editors</h3>
+<p><code>editor/vscode/server.js</code> is a language server with the same features, for editors that
+speak LSP (Neovim, Helix, Zed); the IntelliJ plugin in <code>editor/intellij/</code> uses it too. Its
+setup for each editor is in <code>editor/vscode/README.md</code>.</p>
+<p>For tools that read compiler errors, <code>--diagnostics=json</code> prints each error and
+warning on stderr as one JSON object per line, with a stable <code>id</code> per kind of
+diagnostic, the position and range, and any "did you mean" hint:</p>
+<pre><code class="language-bash">eskiuc bad.esk --diagnostics=json
+# {&quot;severity&quot;:&quot;error&quot;,&quot;id&quot;:&quot;undefined-variable&quot;,&quot;message&quot;:&quot;undefined variable 'cout'&quot;,&quot;file&quot;:&quot;bad.esk&quot;,&quot;line&quot;:3,&quot;col&quot;:12,&quot;end_line&quot;:3,&quot;end_col&quot;:16,&quot;hints&quot;:[&quot;did you mean 'count'?&quot;],&quot;notes&quot;:[]}
+</code></pre>
+    </main>
+    <nav class="toc" aria-label="On this page"><span class="grp">On this page</span><a href="#getting-help">Getting help</a><a href="#compiling-running-and-formatting">Compiling, running and formatting</a><a href="#timing-a-build">Timing a build</a><a href="#object-cache">Object cache</a><a href="#exit-codes">Exit codes</a><a href="#package-commands">Package commands</a><a href="#looking-inside-the-compiler">Looking inside the compiler</a><a href="#editors">Editors</a></nav>
+  </div>
+  <footer class="foot">
+    <div class="bar foot-in">
+      <span class="brand">eskiu</span>
+      <span>MIT</span>
+      <nav class="foot-links" aria-label="Footer"><a href="../about.html">About Eskiu</a><a href="index.html">Docs</a>
+        <a href="../the-book-of-eskiu.html">Book</a>
+        <a href="internals.html">Internals</a>
+        <a href="../changelog.html">Changelog</a>
+        <a href="../llms.txt">llms.txt</a>
+        <a href="https://github.com/eskiu-lang/eskiu">GitHub</a>
+        <a href="https://reactvision.xyz">ReactVision</a>
+      </nav>
+    </div>
+  </footer>
+<script src="../navigation.js?v=cdf0e91001"></script>
+</body>
+</html>

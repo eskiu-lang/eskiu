@@ -232,9 +232,9 @@ figure img { border-radius: 14px; }
     <nav class="drawer" id="drawer" aria-label="Main"><div class="dr-g"><span class="dr-h">Language</span><a href="../language.html#language">The language</a><a href="../language.html#compare">How it compares</a><a href="../language.html#status">Stability and maturity</a></div><div class="dr-g"><span class="dr-h">Learn</span><a href="../quickstart.html">Get started</a><a href="../the-book-of-eskiu.html">The Book of Eskiu</a><a href="../agents.html">For agents</a></div><div class="dr-g"><span class="dr-h">Documentation</span><a href="../docs/index.html">Reference</a><a href="../platforms.html">Platforms</a><a href="../docs/patterns.html">Patterns and pitfalls</a><a href="../docs/stability.html">Stability policy</a><a href="../changelog.html">Release notes</a></div><div class="dr-g"><span class="dr-h">Ecosystem</span><a href="../ui.html">Eskiu UI</a><a href="../gpu.html">GPU</a><a href="../packages.html">Packages</a><a href="../showcase.html">Built with Eskiu</a></div><a class="dr-gh" href="https://github.com/eskiu-lang/eskiu">GitHub</a></nav>
   </header>
   <div class="bar layout has-toc">
-    <aside class="side" aria-label="Documentation"><span class="grp">Language</span><nav><a href="index.html">Overview</a><a href="getting-started.html">Getting started</a><a href="spec.html" aria-current="page">Spec</a><a href="patterns.html">Patterns</a><a href="grammar.html">Grammar</a><a href="build.html">Tooling</a><a href="stability.html">Stability</a><a href="glossary.html">Glossary</a></nav><span class="grp">Compiler internals</span><nav><a href="internals.html">Overview</a><a href="architecture.html">Architecture</a><a href="design.html">Design</a><a href="abi.html">ABI</a><a href="async-design.html">Async</a><a href="self-hosting.html">Self-hosting</a><a href="http2-design.html">HTTP/2</a><a href="api.html">C++ API</a><a href="debugging.html">Debugging</a><a href="contributing.html">Contributing</a><a href="roadmap.html">Roadmap</a></nav></aside>
+    <aside class="side" aria-label="Documentation"><span class="grp">Language</span><nav><a href="index.html">Overview</a><a href="getting-started.html">Getting started</a><a href="spec.html" aria-current="page">Spec</a><a href="patterns.html">Patterns</a><a href="grammar.html">Grammar</a><a href="commands.html">Tooling</a><a href="build.html">Build</a><a href="stability.html">Stability</a><a href="glossary.html">Glossary</a></nav><span class="grp">Compiler internals</span><nav><a href="internals.html">Overview</a><a href="architecture.html">Architecture</a><a href="design.html">Design</a><a href="abi.html">ABI</a><a href="async-design.html">Async</a><a href="self-hosting.html">Self-hosting</a><a href="http2-design.html">HTTP/2</a><a href="api.html">C++ API</a><a href="debugging.html">Debugging</a><a href="contributing.html">Contributing</a><a href="dev-glossary.html">Glossary</a><a href="roadmap.html">Roadmap</a></nav></aside>
     <main class="content" id="main-content">
-      <details class="side-m"><summary>Language / Language spec</summary><div class="inner"><span class="grp">Language</span><nav><a href="index.html">Overview</a><a href="getting-started.html">Getting started</a><a href="spec.html" aria-current="page">Spec</a><a href="patterns.html">Patterns</a><a href="grammar.html">Grammar</a><a href="build.html">Tooling</a><a href="stability.html">Stability</a><a href="glossary.html">Glossary</a></nav><span class="grp">Compiler internals</span><nav><a href="internals.html">Overview</a><a href="architecture.html">Architecture</a><a href="design.html">Design</a><a href="abi.html">ABI</a><a href="async-design.html">Async</a><a href="self-hosting.html">Self-hosting</a><a href="http2-design.html">HTTP/2</a><a href="api.html">C++ API</a><a href="debugging.html">Debugging</a><a href="contributing.html">Contributing</a><a href="roadmap.html">Roadmap</a></nav></div></details>
+      <details class="side-m"><summary>Language / Language spec</summary><div class="inner"><span class="grp">Language</span><nav><a href="index.html">Overview</a><a href="getting-started.html">Getting started</a><a href="spec.html" aria-current="page">Spec</a><a href="patterns.html">Patterns</a><a href="grammar.html">Grammar</a><a href="commands.html">Tooling</a><a href="build.html">Build</a><a href="stability.html">Stability</a><a href="glossary.html">Glossary</a></nav><span class="grp">Compiler internals</span><nav><a href="internals.html">Overview</a><a href="architecture.html">Architecture</a><a href="design.html">Design</a><a href="abi.html">ABI</a><a href="async-design.html">Async</a><a href="self-hosting.html">Self-hosting</a><a href="http2-design.html">HTTP/2</a><a href="api.html">C++ API</a><a href="debugging.html">Debugging</a><a href="contributing.html">Contributing</a><a href="dev-glossary.html">Glossary</a><a href="roadmap.html">Roadmap</a></nav></div></details>
 <h1 id="eskiu-language-specification">Eskiu Language Specification</h1>
 <p><strong>Version:</strong> v0.17.0</p>
 <hr>
@@ -242,12 +242,15 @@ figure img { border-radius: 14px; }
 <p>Eskiu is a statically typed, compiled systems language. It lowers to native code through LLVM, manages memory explicitly (no garbage collector), and interoperates directly with C. A <code>.esk</code> file can also be run on the spot with <code>eskiuc run</code> (or a <code>#!/usr/bin/env -S eskiuc run</code> shebang), so the same source is both a compiled artifact and a runnable script. This document is the language reference: syntax, type system, semantics, and ABI.</p>
 <p>Core properties:</p>
 <ul>
-<li>Statically typed with explicit type annotations</li>
-<li>Manual memory management, no garbage collector</li>
-<li>Compiles to native code via LLVM: AArch64 and x86-64 (macOS, Linux, Windows), plus cross-compilation to 32-bit ARM and 32-bit x86</li>
-<li>Structs with methods, monomorphic templates, and structural interfaces</li>
-<li>Lambdas and <code>fn(T)-&gt;R</code> function pointer types</li>
-<li>Multi-file programs via <code>import</code></li>
+<li>Statically typed: every variable, parameter and field has a declared type</li>
+<li>Explicit memory: <code>alloc</code>/<code>free</code>, allocators and <code>defer</code>; no garbage collector</li>
+<li>C compatibility: C syntax and integer rules, and <code>extern</code> declarations laid out and called as the target's C compiler does</li>
+<li>Structs with methods, unions, sum types (<code>enum</code> variants with payloads) with exhaustive <code>match</code>, structural interfaces and monomorphized generics</li>
+<li>Lambdas, closures and function types <code>fn(T)-&gt;R</code></li>
+<li>Error handling with <code>Result&lt;T, E&gt;</code> and <code>?</code>, and with exceptions (<code>try</code>/<code>catch</code>/<code>finally</code>)</li>
+<li><code>async</code>/<code>await</code> over an event loop, and OS threads</li>
+<li>Native code through LLVM for AArch64 and x86-64 (macOS, Linux, Windows), and cross-compilation to WebAssembly (emscripten, WASI), iOS, Android, 32-bit ARM and 32-bit x86, or bare metal</li>
+<li>Multi-file programs via <code>import</code>, and packages</li>
 <li>Error locations reported as <code>file.esk:line:col: message</code></li>
 </ul>
 <p>The full compilation pipeline:</p>
@@ -275,7 +278,7 @@ clang file.o -o file        # link it yourself
 </code></pre>
 <h3 id="22-identifiers">2.2 Identifiers</h3>
 <p>An identifier begins with a letter (<code>a</code>-<code>z</code>, <code>A</code>-<code>Z</code>) or underscore (<code>_</code>), followed by zero or more letters, digits (<code>0</code>-<code>9</code>), or underscores. Identifiers are case-sensitive: <code>point</code> and <code>Point</code> are distinct. Identifiers and operators are ASCII: a UTF-8 character outside a string literal, a character literal or a comment is a lexical error that names it (<code>non-ASCII character 'ñ' outside a string or comment</code>). Strings and comments may hold any UTF-8 text.</p>
-<pre><code class="language-eskiu">my_var    _internal    Count    x1
+<pre><code class="language-text">my_var    _internal    Count    x1
 </code></pre>
 <h3 id="23-keywords">2.3 Keywords</h3>
 <p>The following identifiers are reserved and may not be used as variable or function names:</p>
@@ -295,13 +298,13 @@ sizeof  free_closure  union  enum
 </code></pre>
 <h3 id="24-literals">2.4 Literals</h3>
 <p><strong>Integer decimal literals</strong> are sequences of decimal digits:</p>
-<pre><code class="language-eskiu">0    42    1000
+<pre><code class="language-text">0    42    1000
 </code></pre>
 <p><strong>Integer hex literals</strong> are prefixed with <code>0x</code> followed by hexadecimal digits (<code>0</code>-<code>9</code>, <code>a</code>-<code>f</code>, <code>A</code>-<code>F</code>):</p>
-<pre><code class="language-eskiu">0xFF    0x0F    0xDEAD    0xBEEF
+<pre><code class="language-text">0xFF    0x0F    0xDEAD    0xBEEF
 </code></pre>
 <p><strong>Integer binary literals</strong> are prefixed with <code>0b</code> (or <code>0B</code>) followed by <code>0</code> and <code>1</code> digits:</p>
-<pre><code class="language-eskiu">0b1011    0B1000_0001    0b0
+<pre><code class="language-text">0b1011    0B1000_0001    0b0
 </code></pre>
 <p><strong>Digit separators.</strong> A <code>_</code> between two digits is ignored, in every kind of numeric
 literal: <code>1_000_000</code>, <code>0xFF_FF</code>, <code>0b1111_0000</code>, <code>1_234.5</code>, <code>1e1_0</code>. One more <code>_</code> may follow
@@ -309,16 +312,16 @@ the <code>0x</code>/<code>0b</code> prefix (<code>0x_FF</code>). A <code>_</code
 is a lexical error, and so is a digit other than <code>0</code> or <code>1</code> in a binary literal. The same
 forms work in a <code>#if</code> expression.</p>
 <p><strong>Negative numeric literals</strong> are written with a leading <code>-</code>:</p>
-<pre><code class="language-eskiu">-1    -42    -100
+<pre><code class="language-text">-1    -42    -100
 -3.14    -0.5
 </code></pre>
-<p>Negative literals are first-class values and can be used in any expression context, including global variable initialisers and struct field initialisers.</p>
+<p>Negative literals are first-class values and can be used in any expression context, including global variable initializers and struct field initializers.</p>
 <p><strong>Float literals</strong> contain a decimal point. They have type <code>double</code> (f64) by default;
 assigning one to a <code>float</code> (f32) variable or field coerces it down (a <code>double</code> to <code>float</code>
 cast). Integer literals are <code>int</code> (i32), widening to <code>int64</code> when they exceed 32 bits.
 A float literal may carry an exponent (<code>1e10</code>, <code>2.5e-3</code>), which needs at least one
 digit. An integer literal that does not fit in 64 bits is a lexical error.</p>
-<pre><code class="language-eskiu">3.14    2.0    0.5
+<pre><code class="language-text">3.14    2.0    0.5
 </code></pre>
 <p><strong>String literals</strong> are sequences of characters enclosed in double quotes. The same escape sequences are recognized in string and character literals:</p>
 <div class="tablewrap"><table>
@@ -386,12 +389,12 @@ digit. An integer literal that does not fit in 64 bits is a lexical error.</p>
 <p>Any other escape (<code>\q</code>), an octal escape above <code>\377</code>, and <code>\x</code> with no hex digit are
 errors located at the backslash. As in C, an octal escape takes at most three digits
 (<code>"\1234"</code> is <code>S</code> followed by <code>4</code>), and <code>\0</code> followed by a non-octal character is NUL.</p>
-<pre><code class="language-eskiu">&quot;Hello, world!\n&quot;
+<pre><code class="language-text">&quot;Hello, world!\n&quot;
 &quot;path\\to\\file&quot;
 &quot;column\theader&quot;
 </code></pre>
 <p><strong>Character literals</strong> are a single character or escape sequence enclosed in single quotes:</p>
-<pre><code class="language-eskiu">'a'    '\n'    '\\'
+<pre><code class="language-text">'a'    '\n'    '\\'
 </code></pre>
 <p><strong>Boolean literals</strong> are the keywords <code>true</code> and <code>false</code>.</p>
 <p><strong>Null literal</strong> is the keyword <code>null</code>, used for null pointer values.</p>
@@ -511,7 +514,7 @@ errors located at the backslash. As in C, an octal escape takes at most three di
 <p>After promotion, two operands of different types meet under C's usual arithmetic conversions: the wider operand's type wins, and at equal width an unsigned operand makes the result unsigned, so <code>(int32)-1 + (uint32)5</code> is the <code>uint32</code> <code>4</code> and <code>(int32)-1 &lt; (uint32)5</code> is false. A shift has the type of its promoted left operand, and unary <code>-</code> and <code>~</code> promote a narrow operand to <code>int</code> first. The two arms of a ternary meet the same way (two different narrow arms give an <code>int</code>). An integer literal that does not fit in <code>int</code> has type <code>int64</code>, so <code>3000000000 * 2</code> is <code>6000000000</code>. Constant initializers fold with exactly these rules.</p>
 <h3 id="32-pointer-types">3.2 Pointer Types</h3>
 <p>A pointer type is written with a leading <code>*</code>:</p>
-<pre><code class="language-eskiu">*int       // pointer to int
+<pre><code class="language-text">*int       // pointer to int
 *uint8     // pointer to uint8
 **char     // pointer to pointer to char
 </code></pre>
@@ -525,7 +528,7 @@ the byte pointers <code>string</code>, <code>*char</code>, <code>*int8</code> an
 of pointee, such as <code>*int</code> to <code>*Big</code> or <code>**int</code> to <code>*int</code>, needs an explicit cast
 (<code>(*Big)p</code>). A <code>*void</code> points at no type, so it cannot be dereferenced (<code>*p</code> is a compile
 error); cast it to a typed pointer first.</p>
-<h4 id="checked-nullable-pointers-t">Checked nullable pointers (<code>?*T</code>)</h4>
+<h4 id="321-checked-nullable-pointers-t">3.2.1 Checked Nullable Pointers (<code>?*T</code>)</h4>
 <p>A plain <code>*T</code> may hold <code>null</code> (as in C), and dereferencing a null one is undefined. For
 opt-in null safety, write <code>?*T</code>, a <strong>checked nullable pointer</strong>. The compiler will not let
 you dereference, index, or take a member of a <code>?*T</code> until you have proven it non-null with
@@ -636,8 +639,8 @@ release builds carry no overhead.</p>
 <pre><code class="language-eskiu">let p: Point;
 let r: Rect;
 </code></pre>
-<h3 id="35-template-types">3.5 Template Types</h3>
-<p>Template structs and functions are parameterized by one or more type variables. Instantiation is lazy and monomorphic: the compiler generates one concrete definition per unique set of type arguments.</p>
+<h3 id="35-generic-types">3.5 Generic Types</h3>
+<p>Generic structs and functions are parameterized by one or more type variables. Instantiation is lazy and monomorphic: the compiler generates one concrete definition per unique set of type arguments.</p>
 <pre><code class="language-eskiu">let r: Result&lt;int, string&gt;;
 let items: List&lt;float&gt;;
 </code></pre>
@@ -647,9 +650,9 @@ let items: List&lt;float&gt;;
 <pre><code class="language-eskiu">interface Drawable { void draw(); }
 // any struct with a draw() method satisfies Drawable
 </code></pre>
-<h3 id="37-function-pointer-types">3.7 Function Pointer Types</h3>
-<p>A function pointer type is written using the <code>fn</code> keyword:</p>
-<pre><code class="language-eskiu">fn(int)-&gt;int          // function taking one int, returning int
+<h3 id="37-function-types">3.7 Function Types</h3>
+<p>A function type is written using the <code>fn</code> keyword. A value of a function type (a function value) is a named function, a lambda or a closure:</p>
+<pre><code class="language-text">fn(int)-&gt;int          // function taking one int, returning int
 fn(int, int)-&gt;bool    // function taking two ints, returning bool
 fn()-&gt;void            // function taking no arguments, returning void
 </code></pre>
@@ -660,7 +663,7 @@ before the name: <code>int add(int a, int b) { ... }</code> (see §6.1). The <co
 only where a <em>type</em> is expected: a variable's type, a struct field, or a parameter. There
 is no <code>fn name(...)</code> definition syntax.</p>
 </blockquote>
-<p>Function pointer types can be used anywhere a type annotation is expected: variable declarations, struct fields, and function parameters.</p>
+<p>Function types can be used anywhere a type annotation is expected: variable declarations, struct fields, and function parameters.</p>
 <pre><code class="language-eskiu">let callback: fn(int)-&gt;int = int(int x) { return x * 2; };
 int apply(fn(int)-&gt;int f, int x) { return f(x); }
 </code></pre>
@@ -742,15 +745,15 @@ pt.x = 1.5;
 pt.y = 2.5;
 </code></pre>
 <h3 id="45-volatile-variables">4.5 Volatile Variables</h3>
-<p>The <code>volatile</code> qualifier prevents the compiler (via LLVM) from optimising away loads and stores to a variable. It is required for memory-mapped I/O (MMIO) registers whose value may change or have side effects outside the program's control.</p>
+<p>The <code>volatile</code> qualifier prevents the compiler (via LLVM) from optimizing away loads and stores to a variable. It is required for memory-mapped I/O (MMIO) registers whose value may change or have side effects outside the program's control.</p>
 <pre><code class="language-eskiu">volatile let uart: *uint8 = (*uint8) 0x3F8;
-*uart = 'A';   // store is always emitted, not eliminated by optimiser
+*uart = 'A';   // store is always emitted, not eliminated by optimizer
 
 volatile *uint8 status = (*uint8) 0x3FD;   // the same, in the C-style declaration form
 </code></pre>
 <p><code>volatile</code> applies to every load and store of the variable itself and of any place reached from it by <code>*</code>, <code>[]</code> or <code>.</code> (<code>*uart</code>, <code>uart[i]</code>, <code>dev.ctrl</code>), including <code>++</code>/<code>--</code>, compound assignment and the storage word of a bitfield (<code>dev.mode = 5</code> reads and writes the word with volatile accesses), for locals and globals. The initializing store of a volatile variable is volatile too. It has no effect on variables that are never accessed through a pointer, but the canonical use is MMIO pointer variables as shown above. A struct field cannot be declared <code>volatile</code>: to make the accesses to a device's registers volatile, reach the struct through a volatile pointer (<code>volatile *Dev dev = (*Dev) 0x4000;</code>, then <code>dev.ctrl = 1</code> is a volatile store).</p>
 <h3 id="46-constants-const">4.6 Constants (<code>const</code>)</h3>
-<p>The <code>const</code> qualifier declares an immutable, typed binding. It prefixes either declaration form, must be initialised, and may not be reassigned:</p>
+<p>The <code>const</code> qualifier declares an immutable, typed binding. It prefixes either declaration form, must be initialized, and may not be reassigned:</p>
 <pre><code class="language-eskiu">const int MAX = 100;
 const let step: int = 5;
 
@@ -773,7 +776,7 @@ int main() {
 const let p: Point = Point { x: 1.0, y: 2.0 };
 p.x = 5.0;                      // error: cannot assign to read-only location 'p'
 </code></pre>
-<h3 id="pointer-constness">Pointer constness</h3>
+<h3 id="461-pointer-constness">4.6.1 Pointer Constness</h3>
 <p>For pointers, <code>const</code> distinguishes <em>what</em> is read-only, as in C (the C spellings, <code>const int*</code>, <code>int* const</code>, mean the same):</p>
 <div class="tablewrap"><table>
 <thead>
@@ -830,7 +833,7 @@ c = &amp;w;     // error: cannot assign to read-only location 'c'  (binding is c
 <h3 id="47-static-locals-static">4.7 Static Locals (<code>static</code>)</h3>
 <p>The <code>static</code> qualifier gives a <strong>local</strong> variable a single instance that persists across calls, exactly as in C. Its storage lives for the whole program, not the enclosing call, so it retains its value between invocations:</p>
 <pre><code class="language-eskiu">int next() {
-    static int c = 0;   // initialised once, at load time
+    static int c = 0;   // initialized once, at load time
     c = c + 1;
     return c;
 }
@@ -839,7 +842,7 @@ next();   // 1
 next();   // 2
 next();   // 3
 </code></pre>
-<p>A <code>static</code> local's initializer must be a <strong>compile-time constant</strong>; a runtime expression is rejected. An uninitialised <code>static</code> local is zero-initialised. Two <code>static</code> locals in different functions never alias, even if they share a name. <code>static</code> on a global is rejected, since a global already has static storage. A closure that uses a <code>static</code> local refers to that one cell, like a global, rather than capturing a copy.</p>
+<p>A <code>static</code> local's initializer must be a <strong>compile-time constant</strong>; a runtime expression is rejected. An uninitialized <code>static</code> local is zero-initialized. Two <code>static</code> locals in different functions never alias, even if they share a name. <code>static</code> on a global is rejected, since a global already has static storage. A closure that uses a <code>static</code> local refers to that one cell, like a global, rather than capturing a copy.</p>
 <p>The same constant rule applies to a <strong>global</strong> variable's initializer, as in C: it may be a literal, an enum member, a top-level <code>const</code>, <code>sizeof</code>, the address of a global (<code>&amp;g</code>), a non-capturing lambda, any unary, binary, ternary or cast expression over those (<code>int C = 3 + 1;</code>, <code>double q = 1.0 / 4.0;</code>), or an array or struct literal built from them. A top-level function name is a constant too (<code>Op g = add;</code>, as in C): it decays to a closure with no environment. A call or a read of a non-<code>const</code> variable is a compile error ("initializer of global 'X' is not a compile-time constant"), since no code runs before <code>main</code> to compute it.</p>
 <hr>
 <h2 id="5-operators">5. Operators</h2>
@@ -1107,7 +1110,7 @@ int b = ++j;   // j incremented, then b = new j
 <p>Subtracting two pointers of the same type gives an <code>int64</code> count of <strong>elements</strong> between them, as in C: <code>(pi + 3) - pi</code> is <code>3</code> for a <code>*int</code>, not <code>12</code>.</p>
 <h3 id="58-sizeof-expression">5.8 sizeof Expression</h3>
 <p><code>sizeof(T)</code> is a compile-time constant expression that evaluates to the size of type <code>T</code> in bytes as an <code>int64</code>. It works for all Eskiu types, including structs and unions.</p>
-<pre><code class="language-eskiu">sizeof(int)    // 4
+<pre><code class="language-text">sizeof(int)    // 4
 sizeof(int64)  // 8
 sizeof(float)  // 4
 sizeof(double) // 8
@@ -1351,7 +1354,8 @@ recognized only before a function header, so a variable named <code>export</code
 <p>The one function that may not be <code>void</code> is <code>main</code>: its return value is the process exit
 code, so it must return <code>int</code> (<code>int main()</code> or <code>int main(int argc, *string argv)</code>). A
 <code>void main()</code> is a compile error.</p>
-<p><strong>Scripts.</strong> A file may instead have statements at the top level, mixed with declarations. It is then a script: the compiler gives it <code>int main(int __argc, *string __argv)</code>, whose body is those statements in source order. The arguments are in the globals <code>int argc</code> and <code>*string argv</code>. A top-level variable of a script is a global that the functions see; one with an initializer starts at zero and is assigned at its place in that order, so its initializer may be any expression (a call, <code>argv[1]</code>), not only a constant. A <code>const</code> variable and an array-literal initializer keep the global rules (a constant). A statement cannot name a global declared after it, as a function cannot. A <code>return n;</code> ends the script with exit code <code>n</code>; reaching the end returns 0.</p>
+<h3 id="621-scripts">6.2.1 Scripts</h3>
+<p>A file may instead have statements at the top level, mixed with declarations. It is then a script: the compiler gives it <code>int main(int __argc, *string __argv)</code>, whose body is those statements in source order. The arguments are in the globals <code>int argc</code> and <code>*string argv</code>. A top-level variable of a script is a global that the functions see; one with an initializer starts at zero and is assigned at its place in that order, so its initializer may be any expression (a call, <code>argv[1]</code>), not only a constant. A <code>const</code> variable and an array-literal initializer keep the global rules (a constant). A statement cannot name a global declared after it, as a function cannot. A <code>return n;</code> ends the script with exit code <code>n</code>; reaching the end returns 0.</p>
 <pre><code class="language-eskiu">extern int printf(string fmt, ...);
 int total = 0;
 void add(int n) { total += n; }
@@ -1400,7 +1404,7 @@ intrinsic void atomic_store(*int cell, int v);
 <p>An anonymous function (lambda) is written with a C-style function body and no name. The syntax is identical to a named function declaration without the name:</p>
 <pre><code class="language-eskiu">int(int x) { return x * 2; }
 </code></pre>
-<p>The type of a lambda is the corresponding function pointer type <code>fn(T,...)-&gt;R</code>. Lambdas are assigned to variables, passed as arguments, or used anywhere a function pointer value is expected.</p>
+<p>The type of a lambda is the corresponding function type <code>fn(T,...)-&gt;R</code>. Lambdas are assigned to variables, passed as arguments, or used anywhere a function value is expected.</p>
 <pre><code class="language-eskiu">// Assign to a variable
 let double_it: fn(int)-&gt;int = int(int x) { return x * 2; };
 int result = double_it(5);   // result == 10
@@ -1444,7 +1448,8 @@ int  inc(int x) { return x + 1; }
 int r   = apply(inc, 41);          // r == 42
 </code></pre>
 <p>The compiler synthesizes a tiny adapter so the function fits the <code>{fn_ptr, env_ptr}</code> calling convention (the function does not take an environment); this is transparent to your code.</p>
-<p><strong>Trailing blocks.</strong> A call statement may end in a block. The block is a <code>void()</code> lambda passed as the call's last argument, so <code>f(a) { BODY }</code> is <code>f(a, void() { BODY })</code>:</p>
+<h3 id="651-trailing-blocks">6.5.1 Trailing Blocks</h3>
+<p>A call statement may end in a block. The block is a <code>void()</code> lambda passed as the call's last argument, so <code>f(a) { BODY }</code> is <code>f(a, void() { BODY })</code>:</p>
 <pre><code class="language-eskiu">void twice(fn()-&gt;void body) { body(); body(); }
 
 twice() {
@@ -1457,8 +1462,8 @@ Column(Style{gap: 8}) {
 list.each() { total_seen++; }   // a dot-call, a generic call or a closure variable work too
 </code></pre>
 <p>The block is a lambda in every other respect: it captures by value, a <code>return;</code> leaves the block, and <code>break</code>, <code>continue</code>, <code>await</code>, <code>?</code> and <code>return</code> with a value cannot reach the enclosing function (each is a compile error that says the block is a closure). A <code>;</code> after the block is accepted. The block must follow the call's own <code>)</code> on a call statement: <code>(f()) { }</code>, <code>f()() { }</code>, an initializer (<code>int x = f(1) { };</code>) and a <code>return</code> value are errors. At the start of a statement <code>Name(...) {</code> is a call with a trailing block, not a lambda whose return type is <code>Name</code>; write a lambda there in parentheses or bind it.</p>
-<h3 id="66-template-functions">6.6 Template Functions</h3>
-<p>Template functions are parameterized by one or more type variables declared in angle brackets after the function name:</p>
+<h3 id="66-generic-functions">6.6 Generic Functions</h3>
+<p>Generic functions are parameterized by one or more type variables declared in angle brackets after the function name:</p>
 <pre><code class="language-eskiu">T identity&lt;T&gt;(T x) {
     return x;
 }
@@ -1483,7 +1488,7 @@ List_push(&amp;nums, 7);
 int first = List_get(&amp;nums, 0);
 </code></pre>
 <p>Inference unifies each parameter type against the concrete argument type
-structurally (peeling pointers, matching template instances and slice element types),
+structurally (peeling pointers, matching generic instances and slice element types),
 so a <code>*List&lt;T&gt;</code> parameter binds <code>T</code> from a <code>*List&lt;int&gt;</code> argument and a <code>T[]</code> parameter
 binds <code>T</code> from an <code>int[]</code> slice (<code>sum(a[0..4])</code>). If a type parameter cannot be
 inferred from any argument, pass the type arguments explicitly. Each unique set
@@ -1498,7 +1503,7 @@ arguments are known, every argument is checked against the instantiated paramete
 as for any call (<code>swap(&amp;i64, &amp;i32)</code> against <code>*T</code> is an error).</p>
 <h3 id="67-thread-primitives">6.7 Thread Primitives</h3>
 <p><code>thread_create</code> and <code>thread_join</code> are language keywords that spawn and await OS threads.</p>
-<pre><code class="language-eskiu">thread_create(fn()-&gt;void worker) -&gt; *void
+<pre><code class="language-text">thread_create(fn()-&gt;void worker) -&gt; *void
 thread_join(*void handle) -&gt; void
 </code></pre>
 <p><code>thread_create</code> accepts any <code>fn()-&gt;void</code> value, including a closure, and returns an opaque <code>*void</code> thread handle. <code>thread_join</code> blocks the calling thread until the spawned thread completes. Any other worker type, or a <code>thread_join</code> operand that is not a <code>*void</code> handle, is a compile error.</p>
@@ -1590,7 +1595,7 @@ a combinator before it resolves drops its inputs with it), and
 <a href="async-design.html">async-design.md</a> for the runtime contract and the lowering design.</p>
 <h3 id="69-exception-handling">6.9 Exception Handling</h3>
 <p>Eskiu supports structured exception handling via <code>try</code>, <code>catch</code>, <code>finally</code>, and <code>throw</code>.</p>
-<h4 id="syntax">Syntax</h4>
+<h4 id="691-syntax">6.9.1 Syntax</h4>
 <pre><code class="language-eskiu">try {
     // body: any function calls here are emitted as LLVM invoke
 } catch (TYPE name) {
@@ -1602,7 +1607,7 @@ a combinator before it resolves drops its inputs with it), and
 }
 </code></pre>
 <p>Multiple <code>catch</code> clauses may be chained. A <code>catch (_)</code> clause catches any exception without binding a variable; it must be the last <code>catch</code> clause. The <code>finally</code> clause is optional. Either <code>catch</code> or <code>finally</code> (or both) must follow <code>try</code>.</p>
-<h4 id="throw">throw</h4>
+<h4 id="692-throw">6.9.2 <code>throw</code></h4>
 <p><code>throw expr</code> throws the value of <code>expr</code> as an exception. Any Eskiu value type may be thrown: <code>string</code>, an integer of any width, <code>float</code>, <code>double</code>, a pointer, or a struct by value. The value is copied into the exception object with its own type, so a <code>catch</code> of the same type receives it unchanged. Inside a generic function the thrown type is the instance's type (<code>throw x</code> with <code>x: T</code> in <code>f&lt;double&gt;</code> is caught by <code>catch (double d)</code>).</p>
 <pre><code class="language-eskiu">int divide(int a, int b) {
     if (b == 0) {
@@ -1611,7 +1616,7 @@ a combinator before it resolves drops its inputs with it), and
     return a / b;
 }
 </code></pre>
-<h4 id="catching-exceptions">Catching exceptions</h4>
+<h4 id="693-catching-exceptions">6.9.3 Catching exceptions</h4>
 <p>Each typed <code>catch</code> clause names a type and a variable. If the thrown value's static type is the declared type (after aliases are resolved), control transfers to that clause and the variable holds the thrown value. There is no conversion: a thrown <code>int</code> is not caught by <code>catch (int64 e)</code>.</p>
 <p>A <code>catch (_)</code> clause catches any exception without binding a variable. It must be the last <code>catch</code> clause; placing a <code>catch</code> clause after <code>catch (_)</code> is a compile-time error.</p>
 <p>Inside any <code>catch</code> block (typed or <code>catch (_)</code>), the builtin function <code>exception_text()</code> is available. It takes no arguments and returns a <code>string</code> describing the caught exception (the type, and for primitive types its formatted value, matching the unhandled exception reporter). Calling <code>exception_text()</code> outside a <code>catch</code> block (or inside a lambda within a <code>catch</code> block) is a compile-time error. The text belongs to its <code>catch</code> block: it is valid until the block ends, also across an <code>await</code> in an <code>async</code> function, and each catch has its own (a nested handler does not overwrite the outer one's). Copy it (<code>String_from</code>) to keep it longer. It holds up to 511 bytes; a longer <code>string</code> payload is cut. A function or variable of the program's own named <code>exception_text</code> hides the builtin.</p>
@@ -1623,7 +1628,7 @@ a combinator before it resolves drops its inputs with it), and
     printf(&quot;caught unexpected error: %s\n&quot;, exception_text());
 }
 </code></pre>
-<h4 id="finally">finally</h4>
+<h4 id="694-finally">6.9.4 <code>finally</code></h4>
 <p>The <code>finally</code> block executes unconditionally after the <code>try</code> body and any <code>catch</code> clause, regardless of whether an exception was raised. It also runs when the body or a <code>catch</code> handler leaves early with <code>return</code>, <code>break</code>, <code>continue</code> or <code>?</code>, and when a <code>catch</code> handler throws (directly or from a call); the new exception then propagates after the <code>finally</code> body.</p>
 <p>A <code>finally</code> block may not leave the function: a <code>return</code> or a <code>?</code> inside it is a compile error, since it would discard the pending exit (a return value, or an exception being unwound). A <code>break</code> or <code>continue</code> inside it is allowed, and a lambda written there is its own function.</p>
 <pre><code class="language-eskiu">try {
@@ -1634,14 +1639,14 @@ a combinator before it resolves drops its inputs with it), and
     printf(&quot;cleanup\n&quot;);
 }
 </code></pre>
-<h4 id="unhandled-exceptions">Unhandled exceptions</h4>
+<h4 id="695-unhandled-exceptions">6.9.5 Unhandled exceptions</h4>
 <p>If no <code>catch</code> clause matches the thrown value, the exception propagates up the call stack. If it reaches the top with no handler (the end of <code>main</code>, of a thread's function, or a C frame that cannot unwind), the program prints the exception's type, and its value for every primitive type (integers of every width, <code>float</code>, <code>double</code>, <code>bool</code>, <code>char</code>, <code>string</code>), to stderr and aborts (exit status 134 on Unix):</p>
 <pre><code>error: uncaught exception: string &quot;config not found&quot;
 error: uncaught exception: int 42
 error: uncaught exception: ParseError
 </code></pre>
 <p>This is the format the REPL uses. A program that never throws does not install the handler; neither does a <code>--freestanding</code> build, which has no C++ runtime.</p>
-<h4 id="linking">Linking</h4>
+<h4 id="696-linking">6.9.6 Linking</h4>
 <p>Exceptions use the platform C++ runtime. When a program contains <code>throw</code> or <code>try</code>, the driver links that runtime by itself: <code>-lc++</code> on macOS and <code>-lstdc++</code> on Linux and Windows (mingw). A bare-metal target gets nothing, and <code>--no-default-libs</code> turns this off (see the Linking paragraph of §16).</p>
 <pre><code class="language-bash">eskiuc file.esk -o file            # no -l flag needed
 </code></pre>
@@ -1944,7 +1949,7 @@ int first = l.get(0);        // List_get&lt;int&gt;(&amp;l, 0)
 l.free();
 </code></pre>
 <p>It works the same way inside a generic body, where the receiver's type arguments are the enclosing instance's (<code>void Box_twice&lt;T&gt;(*Box&lt;T&gt; self, T x) { self.set(x); }</code>). An inline method declared in the struct body takes precedence over a free function of the same name.</p>
-<h3 id="82a-operator-overloading">8.2a Operator Overloading</h3>
+<h3 id="821-operator-overloading">8.2.1 Operator Overloading</h3>
 <p>A type can give meaning to an operator by declaring <code>operator &lt;op&gt;</code>, so <code>a + b</code> reads as algebra instead of a nested call. This is aimed at value types like vectors and matrices, where the notation carries the meaning.</p>
 <pre><code class="language-eskiu">struct V3 { float x; float y; float z; }
 
@@ -2050,7 +2055,7 @@ float area(Shape s) {
 Shape a = Circle(2.0);          // construct; payload-free variants are bare (`Unit`)
 </code></pre>
 <p>Algebraic enums may be <strong>generic</strong> and are monomorphized per instantiation, like
-template structs. Where an instance of the variant's enum is expected (a declaration,
+generic structs. Where an instance of the variant's enum is expected (a declaration,
 an assignment, a <code>return</code>, an argument of a function or of a generic function called
 with explicit type arguments, a struct-literal field, an array-literal element, or the
 payload of another variant), the variant takes that instance's type arguments, and its
@@ -2080,7 +2085,7 @@ laid out as <code>{ tag, payload }</code>, where the payload area is sized to th
 variant. (A <code>match</code> subject is parsed without a trailing struct literal, like the
 condition of an <code>if</code>; wrap it in parens if you need one.)</p>
 <h3 id="88-type-aliases">8.8 Type Aliases</h3>
-<p><code>type Name = ExistingType;</code> introduces a name for an existing type. The alias is fully interchangeable with its underlying type. It resolves before type checking and code generation. Aliases work for any type, including pointers, arrays, slices, fn types, interfaces, enums and templates: a value of an alias type derefs, indexes, calls, boxes, matches and dispatches methods and operators exactly as a value of the target type. An alias of an array or slice given more dimensions keeps them outer (<code>type IS = int[]; IS[2]</code> is two slices).</p>
+<p><code>type Name = ExistingType;</code> introduces a name for an existing type. The alias is fully interchangeable with its underlying type. It resolves before type checking and code generation. Aliases work for any type, including pointers, arrays, slices, function types, interfaces, enums and generic types: a value of an alias type derefs, indexes, calls, boxes, matches and dispatches methods and operators exactly as a value of the target type. An alias of an array or slice given more dimensions keeps them outer (<code>type IS = int[]; IS[2]</code> is two slices).</p>
 <pre><code class="language-eskiu">type u8      = uint8;
 type Bytes   = *uint8;
 type IntList = List&lt;int&gt;;
@@ -2156,9 +2161,9 @@ render(&amp;c);   // &amp;c is auto-boxed into a Drawable fat pointer
 </code></pre>
 <p>The vtable is a struct of function pointers, one per interface method, generated per concrete type. This is transparent to user code.</p>
 <hr>
-<h2 id="10-templates">10. Templates</h2>
-<h3 id="101-template-structs">10.1 Template Structs</h3>
-<p>Template structs are declared with one or more type parameters in angle brackets:</p>
+<h2 id="10-generics">10. Generics</h2>
+<h3 id="101-generic-structs">10.1 Generic Structs</h3>
+<p>Generic structs are declared with one or more type parameters in angle brackets:</p>
 <pre><code class="language-eskiu">struct Pair&lt;A, B&gt; {
     A first;
     B second;
@@ -2169,7 +2174,7 @@ struct Box&lt;T&gt; {
     int valid;
 }
 </code></pre>
-<p>A template struct may declare methods in its body. Each method is generated per struct instance, on the first call: for <code>Box&lt;int&gt;</code> the method <code>get</code> becomes <code>Box_int_get(*Box_int self)</code>. A method that only makes sense for some type arguments is fine as long as no other instance calls it.</p>
+<p>A generic struct may declare methods in its body. Each method is generated per struct instance, on the first call: for <code>Box&lt;int&gt;</code> the method <code>get</code> becomes <code>Box_int_get(*Box_int self)</code>. A method that only makes sense for some type arguments is fine as long as no other instance calls it.</p>
 <pre><code class="language-eskiu">struct Cell&lt;T&gt; {
     T v;
     T get() { return self.v; }
@@ -2180,7 +2185,7 @@ Cell&lt;int&gt; c = Cell&lt;int&gt;{ 21 };
 int n = c.twice();                // 42
 </code></pre>
 <p>A generic function in the <code>Type_method</code> form (<code>T Cell_peek&lt;T&gt;(*Cell&lt;T&gt; self)</code>) is also callable as <code>c.peek()</code>, with its type arguments taken from the receiver (§8.2).</p>
-<h3 id="102-template-functions">10.2 Template Functions</h3>
+<h3 id="102-generic-functions">10.2 Generic Functions</h3>
 <pre><code class="language-eskiu">T identity&lt;T&gt;(T x) {
     return x;
 }
@@ -2191,14 +2196,14 @@ T max&lt;T&gt;(T a, T b) {
 }
 </code></pre>
 <h3 id="103-instantiation">10.3 Instantiation</h3>
-<p>Template instantiation is lazy and monomorphic. The compiler generates one concrete struct or function definition per unique set of type arguments. The generated name uses underscores: <code>Result&lt;int, string&gt;</code> becomes <code>%Result_int_string</code> in LLVM IR.</p>
+<p>Instantiation is lazy and monomorphic. The compiler generates one concrete struct or function definition per unique set of type arguments. The generated name uses underscores: <code>Result&lt;int, string&gt;</code> becomes <code>%Result_int_string</code> in LLVM IR.</p>
 <pre><code class="language-eskiu">let p: Pair&lt;int, float&gt;;
 p.first = 1;
 p.second = 3.14;
 
 int big = max&lt;int&gt;(10, 20);
 </code></pre>
-<p>The body of a template is type-checked once per instance, with the concrete type arguments substituted, after the rest of the program. An error that exists only for some type arguments (an operator the concrete type lacks, a value passed where a method takes a pointer) is reported at the offending expression, with the instance named:</p>
+<p>The body of a generic is type-checked once per instance, with the concrete type arguments substituted, after the rest of the program. An error that exists only for some type arguments (an operator the concrete type lacks, a value passed where a method takes a pointer) is reported at the offending expression, with the instance named:</p>
 <pre><code>error: f.esk:3:28: invalid operands for operator: struct:Box and struct:Box (in instantiation of twice&lt;Box&gt;)
 </code></pre>
 <h3 id="104-using-result-from-stdlib">10.4 Using Result<T,E> from stdlib</h3>
@@ -2270,13 +2275,13 @@ struct Cache&lt;K: Hashable + Eq, V&gt; {
 the implementing type (§9), so <code>struct Num { int v; int cmp(*Num o) {...} }</code> satisfies
 <code>Ord</code> above. There is no <code>Self</code> keyword: <code>*Self</code> is an ordinary (unknown) type name and
 no struct matches it.</p>
-<p>The constraint is enforced when the template is instantiated. If the concrete
+<p>The constraint is enforced when the generic is instantiated. If the concrete
 type does not satisfy the interface, the compiler reports the error at the
 instantiation site:</p>
 <pre><code>error: main.esk:9:15: type 'int' does not satisfy constraint 'Ord' (required by a bounded type parameter): missing method 'cmp'
 </code></pre>
 <p>Constraints are checked for both explicit (<code>max&lt;Num&gt;(...)</code>) and inferred
-(<code>max(a, b)</code>) instantiations, and for template structs the moment a concrete
+(<code>max(a, b)</code>) instantiations, and for generic structs the moment a concrete
 <code>Name&lt;...&gt;</code> type is resolved. They do not affect name mangling; instances are
 still keyed on the concrete type arguments (§10.3).</p>
 <p><strong>Primitives via free functions.</strong> A <code>struct</code> satisfies a constraint by defining
@@ -2286,8 +2291,8 @@ method whose first parameter is that primitive, e.g. <code>int cmp(int, int)</co
 <code>int</code> satisfy <code>interface Ord { int cmp(Ord other); }</code>. Inside a generic body a
 constrained call <code>t.cmp(x)</code> on such a <code>t</code> lowers to <code>cmp(t, x)</code>. So both
 <code>max&lt;T: Ord&gt;(int…)</code> and a constraint-bounded <code>Map&lt;K: Hashable, V&gt;</code> over <code>int</code> keys
-type-check and compile. (The function-pointer <code>HashMap&lt;K, V&gt;</code> from the standard
-library remains for cases where you want to thread <code>hash</code>/<code>eq</code> explicitly.)</p>
+type-check and compile. (<code>HashMap&lt;K, V&gt;</code>, which takes <code>hash</code>/<code>eq</code> as function values, from the standard
+library remains for cases where you want to pass them explicitly.)</p>
 <hr>
 <h2 id="11-memory">11. Memory</h2>
 <h3 id="111-stack-allocation">11.1 Stack Allocation</h3>
@@ -2312,7 +2317,7 @@ int main() {
 // ... use buf ...
 free(buf);
 </code></pre>
-<p><code>alloc&lt;T&gt;</code>/<code>free</code> are ordinary generic stdlib functions. There is no <code>alloc</code> keyword. (<code>alloc_with</code>, the explicit-allocator primitive, <em>is</em> a built-in; see §11.5.) Every allocation must be paired with exactly one <code>free</code>. Double-free and use-after-free are undefined behaviour.</p>
+<p><code>alloc&lt;T&gt;</code>/<code>free</code> are ordinary generic stdlib functions. There is no <code>alloc</code> keyword. (<code>alloc_with</code>, the explicit-allocator primitive, <em>is</em> a built-in; see §11.5.) Every allocation must be paired with exactly one <code>free</code>. Double-free and use-after-free are undefined behavior.</p>
 <h3 id="113-pointer-arithmetic">11.3 Pointer Arithmetic</h3>
 <p>Pointer arithmetic is typed: <code>p + n</code> on a <code>*T</code> pointer advances by <code>n * sizeof(T)</code> bytes. <code>*void</code> and <code>*char</code> are byte-level (stride 1).</p>
 <pre><code class="language-eskiu">*uint8 buf = alloc&lt;uint8&gt;(256);
@@ -2336,7 +2341,7 @@ if (p != null) {
     int val = *p;
 }
 </code></pre>
-<p>Dereferencing <code>null</code> is undefined behaviour. The compiler does not insert null checks.</p>
+<p>Dereferencing <code>null</code> through a plain <code>*T</code> is undefined behavior: the compiler inserts no null check unless the program is built with <code>--safe</code> (or <code>--safe=null</code>). A <code>?*T</code> is checked at compile time (§3.2.1).</p>
 <h3 id="115-freestanding-mode">11.5 Freestanding Mode</h3>
 <p>Passing <code>--freestanding</code> predefines the macro <code>__ESKIU_FREESTANDING__</code>, which <code>&lt;mem&gt;</code> uses to switch the allocation backend:</p>
 <div class="tablewrap"><table>
@@ -2415,7 +2420,7 @@ void uart_putc(uint8 c) {
     *uart_dr = c;
 }
 </code></pre>
-<p>Every load and store through a <code>volatile</code> pointer is emitted as a <code>volatile load</code> / <code>volatile store</code> in LLVM IR, preventing the optimiser from caching, reordering, or eliminating the access.</p>
+<p>Every load and store through a <code>volatile</code> pointer is emitted as a <code>volatile load</code> / <code>volatile store</code> in LLVM IR, preventing the optimizer from caching, reordering, or eliminating the access.</p>
 <hr>
 <h2 id="12-multi-file-programs">12. Multi-file Programs</h2>
 <p>A project can be split across files two ways: with <code>import</code> (below), or by passing several files to the compiler at once, <code>eskiuc a.esk b.esk -o prog</code>, which merges the declarations of all inputs into one program. Declaration order across files does not matter.</p>
@@ -2432,7 +2437,7 @@ import &quot;../shared/types.esk&quot;;
 import &lt;util&gt;;          // package util, no module named
 </code></pre>
 <p><code>import &lt;pkg/module&gt;</code> resolves to <code>src/module.esk</code> in the package's root directory when that file exists, else to <code>module.esk</code> there; a module may contain further <code>/</code> (<code>&lt;pkg/sub/mod&gt;</code>). <code>import &lt;pkg&gt;</code> resolves to <code>pkg.esk</code>, <code>src/pkg.esk</code> or <code>lib.esk</code> in the package root, the first that exists. A name without <code>/</code> that is a stdlib module stays the stdlib module, so a package named like one is reachable only with a module (<code>&lt;pkg/module&gt;</code>). The package itself is in its lock too, so its own modules can be imported as <code>&lt;name/module&gt;</code>. Inside a package, an angle-bracket import that names neither a stdlib module nor a package of the lock is an error, <code>unknown package 'x' (not in eskiu.toml)</code>, at the import. The lock is written by the package commands (<code>eskiuc build</code>, <code>add</code>, <code>fetch</code>; see the build guide); compiling a file does not fetch anything.</p>
-<p>All declarations in the imported file (functions, structs, templates, externs) become available in the importing file.</p>
+<p>All declarations in the imported file (functions, structs, generics, externs) become available in the importing file.</p>
 <p>The program and its imports share one top-level namespace, so a struct, function, global, enum, union, interface or type alias the program declares with the name of one in an imported module (a stdlib module or a package) is a redefinition, whichever comes first. The error is followed by a note at the other declaration, naming its module:</p>
 <pre><code>error: app.esk:3:8: redefinition of struct 'Event' with different fields
 note: ui/src/events.esk:12:8: 'Event' is first defined here (in package 'ui')
@@ -2470,7 +2475,7 @@ compiler passes the target's C type, converting an argument to it and widening t
 back (zero-extending a <code>size_t</code>). Declare such parameters with these names; an <code>int64</code> in
 their place is only right on 64-bit targets. The same holds across function values: such an
 extern used as a <code>fn(...)</code> value is called with <code>int64</code>s like any Eskiu function, and an
-Eskiu function passed for an extern's fn-typed parameter whose type spells these names
+Eskiu function passed for an extern's function-typed parameter whose type spells these names
 receives and returns the C widths that C passes.</p>
 <h3 id="132-extern-variables">13.2 Extern Variables</h3>
 <p>An <code>extern</code> declaration with no parameter list (a type, a name, and a semicolon) names a global variable defined in another translation unit. It emits an external-linkage global with no initializer; reads and writes resolve at link time.</p>
@@ -2524,21 +2529,21 @@ int[5] arr = {5, 3, 1, 4, 2};
 qsort((*void)&amp;arr[0], (int64)5, (int64)4, (*void)cmp);   // (*void)cmp is the raw C pointer
 </code></pre>
 <p>The callback's signature must match what the C side expects (C ABI). This works
-only for top-level functions (a closure or fn-pointer variable still carries an
+only for top-level functions (a closure or a function-value variable still carries an
 environment and is not C-callable). A callback that takes or returns a struct by
 value works too: C reaches it through a generated thunk with the C calling
 convention. So does one with a <code>va_list</code> parameter, such as a C library's
 error-reporter callback <code>void (*)(void* ud, const char* fmt, va_list ap)</code>: the
 thunk takes the <code>va_list</code> as C passes it, and the function can hand it to
 <code>vsnprintf</code> or read it with <code>va_arg</code>.</p>
-<p>An <code>extern</code> parameter of fn type is a C function pointer, so the prototype can
+<p>An <code>extern</code> parameter of function type is a C function pointer, so the prototype can
 spell the callback's signature and the call passes a top-level function by name
 (or <code>null</code>), with no cast:</p>
 <pre><code class="language-eskiu">extern void qsort(*void base, size_t n, size_t size, fn(*void, *void)-&gt;int cmp);
 
 qsort((*void)&amp;arr[0], (int64)5, (int64)4, cmp);
 </code></pre>
-<p>Passing anything else there (a lambda, a fn-typed variable) is a compile error.</p>
+<p>Passing anything else there (a lambda, a function-typed variable) is a compile error.</p>
 <hr>
 <h2 id="14-stdlib">14. Stdlib</h2>
 <p>Eskiu ships a set of standard library files in the <code>stdlib/</code> directory. Import a module by name with <code>import &lt;name&gt;;</code> (the canonical form, resolved by the compiler); <code>import "stdlib/name.esk";</code> with a relative path also works.</p>
@@ -2552,15 +2557,15 @@ qsort((*void)&amp;arr[0], (int64)5, (int64)4, cmp);
 <tbody>
 <tr>
 <td><code>stdlib/result.esk</code></td>
-<td><code>Result&lt;T,E&gt;</code> template struct; <code>Ok&lt;T,E&gt;(value)</code> and <code>Err&lt;T,E&gt;(err)</code> constructor functions</td>
+<td><code>Result&lt;T,E&gt;</code> generic struct; <code>Ok&lt;T,E&gt;(value)</code> and <code>Err&lt;T,E&gt;(err)</code> constructor functions</td>
 </tr>
 <tr>
 <td><code>stdlib/list.esk</code></td>
-<td><code>List&lt;T&gt;</code> template struct; <code>List_init</code>, <code>List_push</code>, <code>List_get</code>, <code>List_set</code>, <code>List_remove</code>, <code>List_len</code>, <code>List_free</code>; scripting helpers <code>List_map</code>, <code>List_filter</code>, <code>List_reduce</code>, <code>List_find</code>, <code>List_any</code>, <code>List_all</code>, <code>List_contains</code>, <code>List_index_of</code>, <code>List_reverse</code>, <code>List_slice</code>, <code>List_unique</code>, <code>List_clear</code>, <code>List_pop</code>, <code>List_insert</code>, <code>List_reserve</code>, <code>List_resize</code>, <code>List_copy_from</code> (see <a href="#list-helpers">List helpers</a>)</td>
+<td><code>List&lt;T&gt;</code> generic struct; <code>List_init</code>, <code>List_push</code>, <code>List_get</code>, <code>List_set</code>, <code>List_remove</code>, <code>List_len</code>, <code>List_free</code>; scripting helpers <code>List_map</code>, <code>List_filter</code>, <code>List_reduce</code>, <code>List_find</code>, <code>List_any</code>, <code>List_all</code>, <code>List_contains</code>, <code>List_index_of</code>, <code>List_reverse</code>, <code>List_slice</code>, <code>List_unique</code>, <code>List_clear</code>, <code>List_pop</code>, <code>List_insert</code>, <code>List_reserve</code>, <code>List_resize</code>, <code>List_copy_from</code> (see <a href="#145-list-helpers">List helpers</a>)</td>
 </tr>
 <tr>
 <td><code>stdlib/string.esk</code></td>
-<td><code>String</code> struct; <code>String_init</code>, <code>String_from</code>, <code>String_append</code>, <code>String_append_bytes</code>, <code>String_concat</code>, <code>String_push</code>, <code>String_char_at</code>, <code>String_set</code>, <code>String_clear</code>, <code>String_index_of</code>, <code>String_eq</code>, <code>String_eq_cstr</code>, <code>String_reverse</code>, <code>String_substring</code>, <code>String_from_int</code>, <code>String_to_int</code>, <code>String_cstr</code>, <code>String_len</code>, <code>String_free</code>, <code>String_starts_with</code>, <code>String_ends_with</code>, <code>String_trim</code>, <code>String_next_token</code> (streaming split), <code>String_split</code>/<code>String_split_free</code> (into a <code>List&lt;String&gt;</code>); scripting helpers <code>String_find</code>, <code>String_contains</code>, <code>String_replace</code>, <code>String_replace_all</code>, <code>String_split_str</code>, <code>String_lines</code>, <code>String_join</code>, <code>List_join</code>, <code>String_lower</code>, <code>String_upper</code>, <code>String_repeat</code>, <code>String_pad_left</code>, <code>String_pad_right</code>, <code>String_to_double</code>, <code>String_parse_double</code>, <code>String_from_double</code>, <code>String_reserve</code>, <code>String_appendf</code>, <code>String_format</code> (see <a href="#string-scripting-helpers">String scripting helpers</a>). <code>String_to_int</code> accepts a leading sign and saturates at the <code>int</code> range. <code>String_is_space</code> is deprecated; use <code>is_space</code> from <code>&lt;ctype&gt;</code></td>
+<td><code>String</code> struct; <code>String_init</code>, <code>String_from</code>, <code>String_append</code>, <code>String_append_bytes</code>, <code>String_concat</code>, <code>String_push</code>, <code>String_char_at</code>, <code>String_set</code>, <code>String_clear</code>, <code>String_index_of</code>, <code>String_eq</code>, <code>String_eq_cstr</code>, <code>String_reverse</code>, <code>String_substring</code>, <code>String_from_int</code>, <code>String_to_int</code>, <code>String_cstr</code>, <code>String_len</code>, <code>String_free</code>, <code>String_starts_with</code>, <code>String_ends_with</code>, <code>String_trim</code>, <code>String_next_token</code> (streaming split), <code>String_split</code>/<code>String_split_free</code> (into a <code>List&lt;String&gt;</code>); scripting helpers <code>String_find</code>, <code>String_contains</code>, <code>String_replace</code>, <code>String_replace_all</code>, <code>String_split_str</code>, <code>String_lines</code>, <code>String_join</code>, <code>List_join</code>, <code>String_lower</code>, <code>String_upper</code>, <code>String_repeat</code>, <code>String_pad_left</code>, <code>String_pad_right</code>, <code>String_to_double</code>, <code>String_parse_double</code>, <code>String_from_double</code>, <code>String_reserve</code>, <code>String_appendf</code>, <code>String_format</code> (see <a href="#144-string-scripting-helpers">String scripting helpers</a>). <code>String_to_int</code> accepts a leading sign and saturates at the <code>int</code> range. <code>String_is_space</code> is deprecated; use <code>is_space</code> from <code>&lt;ctype&gt;</code></td>
 </tr>
 <tr>
 <td><code>stdlib/ctype.esk</code></td>
@@ -2580,7 +2585,7 @@ qsort((*void)&amp;arr[0], (int64)5, (int64)4, cmp);
 </tr>
 <tr>
 <td><code>stdlib/fs.esk</code></td>
-<td>File I/O: <code>fs_open</code>, <code>fs_close</code>, <code>fs_flush</code>, <code>fs_read</code>, <code>fs_readline</code>, <code>fs_write</code>, <code>fs_puts</code>, <code>fs_seek</code>, <code>fs_tell</code>, <code>fs_size</code>, <code>fs_read_all</code>, <code>fs_write_all</code>, <code>fs_eof</code>, <code>fs_error</code>. Text files (<code>fs_read_text</code>, <code>fs_write_text</code>, <code>fs_append_text</code>, <code>fs_read_lines</code>), metadata (<code>FileStat</code>, <code>fs_stat</code>, <code>fs_lstat</code>, <code>fs_exists</code>, <code>fs_is_dir</code>, <code>fs_is_file</code>), directories (<code>fs_mkdir</code>, <code>fs_mkdir_p</code>, <code>fs_remove</code>, <code>fs_remove_all</code>, <code>fs_rename</code>, <code>fs_copy</code>, <code>fs_list_dir</code>, <code>fs_walk</code>, <code>fs_glob</code>, <code>fs_match</code>), <code>fs_cwd</code>, <code>fs_chdir</code>, <code>fs_temp_file</code>, <code>fs_temp_dir</code>, <code>fs_temp_base</code>, and errors (<code>fs_last_error</code>, <code>fs_errno</code>, <code>fs_errno_missing</code>); see <a href="#files-and-directories-fs">Files and directories</a></td>
+<td>File I/O: <code>fs_open</code>, <code>fs_close</code>, <code>fs_flush</code>, <code>fs_read</code>, <code>fs_readline</code>, <code>fs_write</code>, <code>fs_puts</code>, <code>fs_seek</code>, <code>fs_tell</code>, <code>fs_size</code>, <code>fs_read_all</code>, <code>fs_write_all</code>, <code>fs_eof</code>, <code>fs_error</code>. Text files (<code>fs_read_text</code>, <code>fs_write_text</code>, <code>fs_append_text</code>, <code>fs_read_lines</code>), metadata (<code>FileStat</code>, <code>fs_stat</code>, <code>fs_lstat</code>, <code>fs_exists</code>, <code>fs_is_dir</code>, <code>fs_is_file</code>), directories (<code>fs_mkdir</code>, <code>fs_mkdir_p</code>, <code>fs_remove</code>, <code>fs_remove_all</code>, <code>fs_rename</code>, <code>fs_copy</code>, <code>fs_list_dir</code>, <code>fs_walk</code>, <code>fs_glob</code>, <code>fs_match</code>), <code>fs_cwd</code>, <code>fs_chdir</code>, <code>fs_temp_file</code>, <code>fs_temp_dir</code>, <code>fs_temp_base</code>, and errors (<code>fs_last_error</code>, <code>fs_errno</code>, <code>fs_errno_missing</code>); see <a href="#1411-files-and-directories-fs">Files and directories</a></td>
 </tr>
 <tr>
 <td><code>stdlib/net.esk</code></td>
@@ -2600,7 +2605,7 @@ qsort((*void)&amp;arr[0], (int64)5, (int64)4, cmp);
 </tr>
 <tr>
 <td><code>stdlib/regex.esk</code></td>
-<td>A Thompson-NFA regex engine (linear time, no catastrophic backtracking): a lazily built DFA finds where the leftmost match ends, a DFA over the reversed pattern where it starts, and a Pike VM runs over that span only for the capture groups (the DFA's states are cached per <code>Regex</code>; one that outgrows its budget leaves the search to the Pike VM alone); <code>regex_compile(pattern) -&gt; Regex</code> (check <code>.ok</code> / <code>.err</code>), <code>Regex_search(&amp;re, text, &amp;m)</code> for the leftmost match with capture groups, <code>Regex_search_at(&amp;re, text, len, start, &amp;m)</code> for the leftmost match at or after byte offset <code>start</code> in <code>len</code> bytes (no NUL needed; the bytes before <code>start</code> are context for <code>^</code>, <code>\b</code> and <code>\B</code>, and offsets are into the whole text), <code>Regex_iter(&amp;re, text, len)</code> with <code>RegexIter_next(&amp;it, &amp;m)</code> for every match in turn (as Go's <code>FindAll</code>: after an empty match the search moves on one code point, and an empty match where the previous one ended is skipped), <code>Match_group</code>, <code>Match_free</code>, <code>Regex_free</code>, and the one-shot <code>regex_match(pattern, text)</code>. A compiled <code>Regex</code> can be searched from several threads at once. RE2 syntax and semantics (as Go's regexp) over UTF-8: <code>.</code>, classes and literals match whole code points, match offsets are byte offsets, and a byte that is not valid UTF-8 reads as U+FFFD. Literals, <code>.</code>, classes <code>[a-z]</code>/<code>[^...]</code> with POSIX names inside (<code>[[:alpha:]]</code>, <code>[[:^space:]]</code>), the ASCII shorthands <code>\d \w \s</code> (and negations; <code>\s</code> is <code>[\t\n\f\r ]</code>), Unicode classes <code>\pL</code>, <code>\p{Lu}</code>, <code>\p{Greek}</code>, <code>\P{..}</code>, <code>\p{^..}</code> (general categories, scripts, <code>Any</code>; the Unicode 15 tables are <code>stdlib/regex_unicode.esk</code>), <code>* + ? {m} {m,} {m,n}</code> (lazy with <code>?</code>; any other <code>{</code> is a literal), <code>|</code>, groups, non-capturing <code>(?:...)</code>, named <code>(?P&lt;name&gt;...)</code> / <code>(?&lt;name&gt;...)</code>, the flags <code>(?i)</code> (simple case folding) <code>(?m)</code> <code>(?s)</code> <code>(?U)</code> for the rest of a group or scoped <code>(?flags:...)</code>, <code>^</code> / <code>$</code>, <code>\A</code> / <code>\z</code>, the ASCII word boundaries <code>\b</code> / <code>\B</code>, <code>\xHH</code> / <code>\x{10FFFF}</code> and octal escapes, literal text <code>\Q...\E</code> (any other escaped letter or digit is an error)</td>
+<td>Linear-time regular expressions with RE2 syntax over UTF-8: <code>regex_compile</code>, <code>Regex_search</code>, <code>Regex_search_at</code>, <code>Regex_iter</code>, <code>Match_group</code>, <code>regex_match</code>. See <a href="#149-regular-expressions-regex">§14.9</a></td>
 </tr>
 <tr>
 <td><code>stdlib/sort.esk</code></td>
@@ -2608,7 +2613,7 @@ qsort((*void)&amp;arr[0], (int64)5, (int64)4, cmp);
 </tr>
 <tr>
 <td><code>stdlib/url.esk</code></td>
-<td>RFC 3986 percent-encoding: <code>url_encode</code>, <code>url_decode</code> (and <code>url_decode_range</code>), plus <code>url_query_get(query, key, &amp;out)</code> for <code>a=1&amp;b=2</code> query strings (keys and values are decoded, <code>+</code> to a space); <code>url_parse(text, &amp;u)</code> into a <code>Url</code> (<code>scheme</code>, <code>host</code>, <code>port</code>, <code>path</code>, <code>query</code>), <code>Url_resolve(&amp;base, ref, &amp;u)</code> (RFC 3986 reference resolution), <code>Url_to_string</code>, <code>Url_target</code>, <code>Url_host_port</code>, <code>url_default_port</code>, <code>url_query_add(&amp;text, key, value)</code> (see <a href="#http-client-fetch">HTTP client</a>)</td>
+<td>RFC 3986 percent-encoding: <code>url_encode</code>, <code>url_decode</code> (and <code>url_decode_range</code>), plus <code>url_query_get(query, key, &amp;out)</code> for <code>a=1&amp;b=2</code> query strings (keys and values are decoded, <code>+</code> to a space); <code>url_parse(text, &amp;u)</code> into a <code>Url</code> (<code>scheme</code>, <code>host</code>, <code>port</code>, <code>path</code>, <code>query</code>), <code>Url_resolve(&amp;base, ref, &amp;u)</code> (RFC 3986 reference resolution), <code>Url_to_string</code>, <code>Url_target</code>, <code>Url_host_port</code>, <code>url_default_port</code>, <code>url_query_add(&amp;text, key, value)</code> (see <a href="#1415-http-client-fetch">HTTP client</a>)</td>
 </tr>
 <tr>
 <td><code>stdlib/uuid.esk</code></td>
@@ -2620,7 +2625,7 @@ qsort((*void)&amp;arr[0], (int64)5, (int64)4, cmp);
 </tr>
 <tr>
 <td><code>stdlib/process.esk</code></td>
-<td>Child processes: <code>process_run</code> (capture stdout/stderr into a <code>ProcessResult</code>, with <code>ProcessOptions</code> for stdin text, cwd, extra environment, a timeout), <code>sh</code>/<code>sh_with</code> (through <code>/bin/sh -c</code> or <code>cmd.exe /c</code>), <code>process_spawn</code> with <code>Process_write_stdin</code>/<code>_close_stdin</code>/<code>_read</code>/<code>_read_all</code>/<code>_wait</code>/<code>_kill</code>/<code>_free</code>, <code>process_exit</code>, <code>process_pid</code>, <code>process_last_error</code>; see <a href="#processes-process">Processes</a></td>
+<td>Child processes: <code>process_run</code> (capture stdout/stderr into a <code>ProcessResult</code>, with <code>ProcessOptions</code> for stdin text, cwd, extra environment, a timeout), <code>sh</code>/<code>sh_with</code> (through <code>/bin/sh -c</code> or <code>cmd.exe /c</code>), <code>process_spawn</code> with <code>Process_write_stdin</code>/<code>_close_stdin</code>/<code>_read</code>/<code>_read_all</code>/<code>_wait</code>/<code>_kill</code>/<code>_free</code>, <code>process_exit</code>, <code>process_pid</code>, <code>process_last_error</code>; see <a href="#1412-processes-process">Processes</a></td>
 </tr>
 <tr>
 <td><code>stdlib/dns.esk</code></td>
@@ -2628,7 +2633,7 @@ qsort((*void)&amp;arr[0], (int64)5, (int64)4, cmp);
 </tr>
 <tr>
 <td><code>stdlib/fetch.esk</code></td>
-<td>HTTP/1.1 client for <code>http://</code> and <code>https://</code> URLs: <code>fetch</code>, <code>fetch_with</code> with <code>FetchOptions</code> (<code>FetchOptions_init</code>, <code>_method</code>, <code>_header</code>, <code>_body_text</code>, <code>_body_bytes</code>, <code>_body_json</code>, <code>_free</code>), <code>fetch_async</code> over an <code>EventLoop</code>; <code>Response</code> (<code>Response_header</code>, <code>Response_text</code>, <code>Response_bytes</code>, <code>Response_json</code>, <code>Response_ok</code>, <code>Response_free</code>); <code>fetch_last_error</code>; the incremental response parser <code>FetchParser</code> (see <a href="#http-client-fetch">HTTP client</a>)</td>
+<td>HTTP/1.1 client for <code>http://</code> and <code>https://</code> URLs: <code>fetch</code>, <code>fetch_with</code> with <code>FetchOptions</code> (<code>FetchOptions_init</code>, <code>_method</code>, <code>_header</code>, <code>_body_text</code>, <code>_body_bytes</code>, <code>_body_json</code>, <code>_free</code>), <code>fetch_async</code> over an <code>EventLoop</code>; <code>Response</code> (<code>Response_header</code>, <code>Response_text</code>, <code>Response_bytes</code>, <code>Response_json</code>, <code>Response_ok</code>, <code>Response_free</code>); <code>fetch_last_error</code>; the incremental response parser <code>FetchParser</code> (see <a href="#1415-http-client-fetch">HTTP client</a>)</td>
 </tr>
 <tr>
 <td><code>stdlib/fetch_tls.esk</code></td>
@@ -2648,7 +2653,7 @@ qsort((*void)&amp;arr[0], (int64)5, (int64)4, cmp);
 </tr>
 <tr>
 <td><code>stdlib/http.esk</code></td>
-<td>HTTP/1.1: <code>HttpRequest</code> + <code>HttpRequest_parse</code>/<code>_parse_status</code>/<code>_header</code> (RFC 9112 framing, the same as <code>http_recv</code>: <code>_parse_status</code> is 0 for a complete request, -1 when more bytes are needed, else the HTTP error status), <code>HttpResponse</code> + <code>HttpResponse_header</code>/<code>_set_body</code>/<code>_render</code>/<code>_render_head</code> (a HEAD response: Content-Length, no body; a 1xx, 204 or 304 has neither; <code>HttpResponse_header</code> returns 1, or 0 and adds nothing for a name that is not a token or a value with a CR or LF, which would inject a header line; a Content-Length the handler sets is not sent next to the automatic one, only a 1xx, 204 or 304 keeps it), and a threaded worker pool <code>http_serve(port, nworkers, handler)</code> where <code>handler</code> is <code>fn(*HttpRequest, *HttpResponse)-&gt;void</code> (<code>http_serve_with(port, nworkers, handler, lim)</code> takes an <code>HttpLimits</code>); it reads each request until complete (<code>HttpConnBuf_feed</code>, incremental: the head is parsed once and a chunked body decoded as it arrives), answering a bad one 400, 413, 501 or 505 without the handler (limits: a head over <code>HTTP_SERVE_MAX_HEAD</code>, 64 KiB with its terminating blank line, is 400 however it is split into reads (<code>http_recv</code> too), a body over <code>HttpLimits.max_body</code>, by default <code>HTTP_SERVE_MAX_BODY</code> (1 MiB), 413). <code>HttpLimits</code> (<code>HttpLimits_init</code> / <code>http_limits()</code> give the defaults) holds every server's timeouts in ms, 0 turning one off: <code>header_ms</code> (<code>HTTP_HEADER_TIMEOUT_MS</code>, 10 s: the whole head; trickled bytes do not extend it), <code>body_ms</code> (<code>HTTP_BODY_TIMEOUT_MS</code>, 60 s: the body once the head is in), <code>idle_ms</code> (<code>HTTP_IDLE_TIMEOUT_MS</code>, 60 s: an HTTP/2 connection with no open stream), <code>write_ms</code> (<code>HTTP_WRITE_TIMEOUT_MS</code>, 30 s: the client must take the answer; an HTTP/2 stream counts it from the last response data sent), <code>write_total_ms</code> (<code>HTTP_WRITE_TOTAL_MS</code>, 5 min: an HTTP/2 stream's whole response must be sent within it from when it is ready, however the peer paces its window updates; past it the stream is reset with CANCEL and its buffered response freed, the connection stays open), <code>max_open</code> (<code>HTTP_MAX_OPEN_CONNS</code>, 1024: connections an async server holds at once; one past it is closed at once), and <code>max_body</code> (<code>HTTP_SERVE_MAX_BODY</code>, 1 MiB: the largest request body, HTTP/1.1 and HTTP/2, answered 413 past it; a server taking uploads raises it). A request cut by <code>header_ms</code> or <code>body_ms</code> after some of it arrived is answered 408; a peer that sent nothing is just closed. <code>http_serve</code> applies them with <code>SO_RCVTIMEO</code> (set to what is left of the deadline before each read) and <code>SO_SNDTIMEO</code>. <code>http_chunked_step</code> decodes a chunked body incrementally; a chunk-size or trailer line longer than <code>HTTP_CHUNK_LINE_MAX</code> (8192 bytes, CRLF included) is malformed however it was split into reads. The servers and <code>http_recv</code> drop the chunked input they have decoded, so their buffer holds the head and one unfinished chunk or line, and they reject a trailer section longer than <code>HTTP_CHUNK_TRAILER_MAX</code> (64 KiB) with 400. Plus a binary-safe full-body reader <code>HttpReq</code> + <code>http_recv</code> (loops until the Content-Length body arrives, or decodes a chunked body, into a <code>*uint8</code> body; RFC 9112 framing: <code>Transfer-Encoding</code> with <code>Content-Length</code>, a missing, repeated or invalid <code>Host</code> (not uri-host [":" port]), whitespace before a header colon, an obsolete line fold or a bad version is 400, a coding other than <code>chunked</code> 501), <code>HttpReq_header</code>, <code>http_reply</code>, <code>http_reply_error</code>: for uploads a single-recv String body would corrupt binary bytes</td>
+<td>HTTP/1.1: request parsing (<code>HttpRequest</code>, <code>HttpRequest_parse</code>), responses (<code>HttpResponse</code>, <code>HttpResponse_header</code>, <code>_set_body</code>, <code>_render</code>), the threaded server <code>http_serve(port, nworkers, handler)</code> and <code>http_serve_with</code>, <code>HttpLimits</code> (timeouts and size limits shared by every server), the chunked decoder <code>http_chunked_step</code>, and the binary-safe reader <code>HttpReq</code> + <code>http_recv</code>. See <a href="#148-http-server-http">§14.8</a></td>
 </tr>
 <tr>
 <td><code>stdlib/multipart.esk</code></td>
@@ -2656,7 +2661,7 @@ qsort((*void)&amp;arr[0], (int64)5, (int64)4, cmp);
 </tr>
 <tr>
 <td><code>stdlib/map.esk</code></td>
-<td><code>Map&lt;V&gt;</code>, a string-keyed hash map (open addressing, linear probing, grows at 0.75 load): <code>Map_init</code>, <code>Map_at</code> (get-or-insert <code>*V</code> slot, sets <code>*created</code>), <code>Map_get</code>, <code>Map_free</code>. Plus <code>HashMap&lt;K,V&gt;</code>, keyed on any value type via <code>hash</code>/<code>eq</code> function pointers passed to <code>HashMap_init</code> (built-in <code>int_hash</code>/<code>int_eq</code>, and <code>cstr_hash</code>/<code>cstr_eq</code> for <code>string</code> keys by content); same <code>_at</code>/<code>_get</code>/<code>_free</code> shape. Both have <code>_has</code>, <code>_get_or</code>, <code>_len</code>, <code>_remove</code>, <code>_keys</code>, <code>_values</code>, <code>_each</code>. <code>Set&lt;T&gt;</code> is a hash set over <code>HashMap</code>: <code>Set_init</code>, <code>Set_add</code>, <code>Set_has</code>, <code>Set_remove</code>, <code>Set_len</code>, <code>Set_each</code>, <code>Set_items</code>, <code>Set_free</code> (see <a href="#map-hashmap-and-set">Map, HashMap and Set</a>)</td>
+<td><code>Map&lt;V&gt;</code>, a string-keyed hash map (open addressing, linear probing, grows at 0.75 load): <code>Map_init</code>, <code>Map_at</code> (get-or-insert <code>*V</code> slot, sets <code>*created</code>), <code>Map_get</code>, <code>Map_free</code>. Plus <code>HashMap&lt;K,V&gt;</code>, keyed on any value type via <code>hash</code>/<code>eq</code> function pointers passed to <code>HashMap_init</code> (built-in <code>int_hash</code>/<code>int_eq</code>, and <code>cstr_hash</code>/<code>cstr_eq</code> for <code>string</code> keys by content); same <code>_at</code>/<code>_get</code>/<code>_free</code> shape. Both have <code>_has</code>, <code>_get_or</code>, <code>_len</code>, <code>_remove</code>, <code>_keys</code>, <code>_values</code>, <code>_each</code>. <code>Set&lt;T&gt;</code> is a hash set over <code>HashMap</code>: <code>Set_init</code>, <code>Set_add</code>, <code>Set_has</code>, <code>Set_remove</code>, <code>Set_len</code>, <code>Set_each</code>, <code>Set_items</code>, <code>Set_free</code> (see <a href="#146-map-hashmap-and-set">Map, HashMap and Set</a>)</td>
 </tr>
 <tr>
 <td><code>stdlib/threading.esk</code></td>
@@ -2752,7 +2757,7 @@ qsort((*void)&amp;arr[0], (int64)5, (int64)4, cmp);
 </tr>
 <tr>
 <td><code>stdlib/http2_server.esk</code></td>
-<td>HTTP/2 (h2c, cleartext) server over the async event loop, <code>http2_serve_async</code> (<code>http2_serve_async_with</code> / <code>http2_serve_conn_async_with</code> take an <code>HttpLimits</code>: a connection without the preface and SETTINGS by <code>header_ms</code> is closed, one with no open stream gets GOAWAY NO_ERROR after <code>idle_ms</code> (PING does not extend it), a stream must be received within <code>body_ms</code> and its response taken within <code>write_ms</code> of the last data sent and within <code>write_total_ms</code> in all (a stream past <code>write_total_ms</code> is reset with CANCEL, <code>H2Server_expire</code>); the transport reads with <code>H2Server_deadline</code> after <code>H2Server_tick</code> and on a timeout calls <code>H2Server_timed_out_with</code>). The protocol is the transport-agnostic <code>H2Server</code> engine (also used by <code>&lt;tls&gt;</code>): multiplexed streams, flow control in both directions, padding, CONTINUATION, and RFC 9113 connection/stream errors; a completed request is HPACK-decoded into an <code>HttpRequest</code> and the <code>HttpResponse</code> goes back as a HEADERS frame plus flow-controlled DATA frames. Request bodies are bounded: at most <code>s.max_body</code> bytes per stream (default the <code>max_body</code> of the server's <code>HttpLimits</code>, <code>HTTP_SERVE_MAX_BODY</code>, 1 MiB) and <code>s.max_buffered</code> across a connection's streams (default <code>H2_MAX_BUFFERED</code>, 4 MiB), both settable after <code>H2Server_init</code>; a request past either, or with a content-length past <code>max_body</code>, is answered 413 without the handler and its stream reset with NO_ERROR. A request's decoded header list is bounded too: more than <code>H2_MAX_HEADERS</code> (64) fields, more than <code>H2_MAX_HEADER_LIST</code> bytes (64 KiB, counted as <code>SETTINGS_MAX_HEADER_LIST_SIZE</code> counts them: name + value + 32 per field, and advertised in the server's SETTINGS), or more than <code>s.max_buffered</code> leaves (the open streams' header lists count toward it with their bodies) is answered 431 without the handler. The HTTP/1.1 Host rules apply: a host field or <code>:authority</code> that is not uri-host [":" port] is 400, and two host fields or a host that differs from <code>:authority</code> (ignoring case) is malformed (RST_STREAM PROTOCOL_ERROR); without a host field the handler sees <code>:authority</code> as its Host header. A response header line with a non-token name or an LF or NUL in its value is not sent</td>
+<td>HTTP/2 (h2c, cleartext) server over the async event loop: <code>http2_serve_async</code> and the <code>H2Server</code> engine that <code>&lt;tls&gt;</code> shares. See <a href="#1410-http2-server-http2_server">§14.10</a></td>
 </tr>
 <tr>
 <td><code>stdlib/tls.esk</code></td>
@@ -2762,7 +2767,7 @@ qsort((*void)&amp;arr[0], (int64)5, (int64)4, cmp);
 </table></div>
 <p><strong>C library declarations (<code>stdlib/c/</code>).</strong> Each C library function the stdlib calls is declared once, in an internal module per C header that the stdlib modules import (<code>import &lt;c/unistd&gt;;</code>, resolved to <code>stdlib/c/unistd.esk</code>): <code>&lt;c/string&gt;</code> (string.h: <code>memcpy</code> ... <code>strstr</code>, <code>strerror</code>), <code>&lt;c/stdlib&gt;</code> (<code>atoi</code>, <code>atof</code>, <code>strtod</code>, <code>getenv</code>, <code>exit</code>), <code>&lt;c/stdio&gt;</code> (the <code>FILE*</code> functions and <code>vsnprintf</code>), <code>&lt;c/unistd&gt;</code> (POSIX unistd.h and fcntl.h: <code>close</code>, <code>read</code>, <code>write</code>, <code>pipe</code>, <code>dup2</code>, <code>isatty</code>, <code>open</code>, <code>fcntl</code>, ...), <code>&lt;c/time&gt;</code> (<code>time</code>, <code>sleep</code>, <code>usleep</code>), <code>&lt;c/signal&gt;</code>, <code>&lt;c/errno&gt;</code> (the per-platform errno cell: <code>_errno</code>, <code>__error</code>, <code>__errno</code> or <code>__errno_location</code>, read with <code>_c_errno()</code>), <code>&lt;c/poll&gt;</code> (<code>poll</code> with each platform's <code>nfds_t</code>, <code>WSAPoll</code>, and <code>_c_poll(fds, n, ms)</code>), <code>&lt;c/socket&gt;</code> (BSD sockets and Winsock) and <code>&lt;c/windows&gt;</code> (the Win32 calls several modules share). Each declaration spells the C types with <code>&lt;ctypes&gt;</code> (<code>size_t</code>, <code>ssize_t</code>, <code>c_long</code>) and the platform <code>#ifdef</code>s. The <code>c/</code> modules are not a public API: a program reaches these functions through the public modules (<code>&lt;mem&gt;</code>, <code>&lt;io&gt;</code>, <code>&lt;fs&gt;</code>, <code>&lt;net&gt;</code>, ...) or <code>&lt;libc&gt;</code>. A program that declares one of them itself must spell the same types, as with any extern declared twice. The functions that only <code>&lt;libc&gt;</code> offers stay in <code>libc.esk</code>, so that importing <code>&lt;mem&gt;</code> or <code>&lt;net&gt;</code> does not claim names such as <code>strcpy</code>, <code>snprintf</code>, <code>qsort</code> or <code>log</code>.</p>
 <p>Modules built around a struct name their operations <code>Type_method</code>, so they can also be called with dot syntax (<code>rng.next()</code> calls <code>Rng_next(&amp;rng)</code>). There is no <code>Type::method</code> syntax: <code>Type_method</code> is the function's name and its linker symbol (no name mangling), and dot syntax is the way to call it as a method. A keyword after <code>.</code> is a member name, so <code>j.int(5)</code> and <code>j.bool(1)</code> call <code>&lt;json&gt;</code>'s <code>Json_int</code> and <code>Json_bool</code>. Functions that create a value keep a lowercase module name (<code>el_new</code>, <code>executor_new</code>, <code>chan_new</code>, <code>regex_compile</code>).</p>
-<h3 id="result">Result<T,E></h3>
+<h3 id="141-result">14.1 Result<T,E></h3>
 <pre><code class="language-eskiu">import &lt;result&gt;;
 import &lt;io&gt;;
 
@@ -2781,7 +2786,7 @@ int main() {
     return 0;
 }
 </code></pre>
-<h3 id="list">List<T></h3>
+<h3 id="142-list">14.2 List<T></h3>
 <pre><code class="language-eskiu">import &lt;list&gt;;
 import &lt;io&gt;;
 
@@ -2797,7 +2802,7 @@ int main() {
     return 0;
 }
 </code></pre>
-<h3 id="string">String</h3>
+<h3 id="143-string">14.3 String</h3>
 <pre><code class="language-eskiu">import &lt;string&gt;;
 import &lt;io&gt;;
 
@@ -2822,9 +2827,9 @@ String_from_int(&amp;n, -2026);            // &quot;-2026&quot;
 printf(&quot;%d\n&quot;, String_to_int(&amp;n));     // -2026
 String_free(&amp;n);
 </code></pre>
-<h3 id="string-scripting-helpers">String scripting helpers</h3>
+<h3 id="144-string-scripting-helpers">14.4 String scripting helpers</h3>
 <p>These follow the stdlib ownership rule: a <code>*String out</code> is cleared and refilled
-(the caller initialised it and frees it), a <code>self</code> String is edited in place, and
+(the caller initialized it and frees it), a <code>self</code> String is edited in place, and
 split results are <code>List&lt;String&gt;</code>s of owned Strings released with
 <code>String_split_free</code>. Lengths, widths and indices count bytes; case mapping
 changes ASCII letters only and leaves every other byte (UTF-8 included) as is.</p>
@@ -2916,12 +2921,12 @@ String_format(&amp;out, &quot;%s has %d bytes&quot;, s.cstr(), (int)s.len);
 out.free();
 s.free();
 </code></pre>
-<h3 id="list-helpers">List helpers</h3>
+<h3 id="145-list-helpers">14.5 List helpers</h3>
 <p>Predicates and mappers take the element by value (<code>fn(T)-&gt;bool</code>, <code>fn(T)-&gt;U</code>,
 <code>fn(A, T)-&gt;A</code>), so a lambda fits directly. Equality takes two pointers and
 returns 1 or 0 (<code>fn(*T, *T)-&gt;int</code>), the shape <code>HashMap</code> and <code>&lt;sort&gt;</code> use, so
 <code>int_eq</code> from <code>&lt;map&gt;</code> works. A function that builds a list appends to an <code>out</code>
-List the caller initialised. Elements are copied by value.</p>
+List the caller initialized. Elements are copied by value.</p>
 <div class="tablewrap"><table>
 <thead>
 <tr>
@@ -3007,7 +3012,7 @@ let big: List&lt;int&gt;;  List_init&lt;int&gt;(&amp;big, 8);
 nums.filter(bool(int x) { return x &gt; limit; }, &amp;big);          // 5..10
 int sum = big.reduce(0, int(int acc, int x) { return acc + x; });  // 45
 </code></pre>
-<h3 id="map-hashmap-and-set">Map, HashMap and Set</h3>
+<h3 id="146-map-hashmap-and-set">14.6 Map, HashMap and Set</h3>
 <p><code>Map&lt;V&gt;</code> and <code>HashMap&lt;K,V&gt;</code> gain <code>_has</code>, <code>_get_or(key, dflt)</code>, <code>_len</code>,
 <code>_remove</code>, <code>_keys(*List)</code>, <code>_values(*List)</code> and <code>_each(fn(K, V)-&gt;void)</code>.
 Iteration is in table order, which is unspecified; the callback of <code>_each</code> must
@@ -3016,7 +3021,7 @@ value. Removal uses backward-shift deletion (the later entries of the probe run
 move back, no tombstones), so a slot pointer from <code>_at</code> is invalid after a
 remove as well as after a growing insert. The strings <code>Map_keys</code> returns are the
 map's own copies, valid until their entry is removed or the map freed.</p>
-<p><code>Set&lt;T&gt;</code> is a hash set over <code>HashMap&lt;T, uint8&gt;</code>, initialised with the same
+<p><code>Set&lt;T&gt;</code> is a hash set over <code>HashMap&lt;T, uint8&gt;</code>, initialized with the same
 <code>hash</code>/<code>eq</code> callbacks (<code>int_hash</code>/<code>int_eq</code>, <code>cstr_hash</code>/<code>cstr_eq</code> for <code>string</code>
 elements by content, which stores the pointer and not a copy):</p>
 <pre><code class="language-eskiu">let seen: Set&lt;string&gt;;  Set_init&lt;string&gt;(&amp;seen, 16, cstr_hash, cstr_eq);
@@ -3026,10 +3031,10 @@ printf(&quot;%d %d\n&quot;, seen.len(), seen.has(&quot;b&quot;));   // 2 1
 seen.remove(&quot;a&quot;);
 seen.free();
 </code></pre>
-<h3 id="networking-net">Networking (<code>&lt;net&gt;</code>)</h3>
+<h3 id="147-networking-net">14.7 Networking (<code>&lt;net&gt;</code>)</h3>
 <p><code>&lt;net&gt;</code> wraps the POSIX BSD socket API for TCP. The <code>net_*</code> helpers cover the
 common path; the raw <code>extern</code>s (<code>socket</code>, <code>bind</code>, …) and a portable
-<code>sockaddr_in</code> are also exported for anything more specialised. It is a pure
+<code>sockaddr_in</code> are also exported for anything more specialized. It is a pure
 stdlib module. Sockets need no compiler support beyond the C FFI.</p>
 <pre><code class="language-eskiu">import &lt;net&gt;;
 import &lt;mem&gt;;
@@ -3169,16 +3174,110 @@ A concurrent server combines <code>&lt;net&gt;</code> with <code>thread_create</
 accepted connection to a worker (see §6.5 for passing a function as a value).
 Complete programs are in <code>examples/http_server.esk</code> and
 <code>examples/tcp_echo_server.esk</code>.</p>
-<p>The HTTP servers (<code>http_serve</code>, <code>http_serve_async</code>, <code>http2_serve_async</code> and the TLS
-servers) bound request heads, bodies and header lists, and they disconnect slow clients
-under <code>&lt;http&gt;</code>'s <code>HttpLimits</code>: a request head (or the HTTP/2 preface and SETTINGS) must
-arrive within <code>HTTP_HEADER_TIMEOUT_MS</code> (10 s) and a body within <code>HTTP_BODY_TIMEOUT_MS</code>
-(60 s), an HTTP/2 connection with no open stream is closed with GOAWAY after
-<code>HTTP_IDLE_TIMEOUT_MS</code> (60 s), a client must take an answer within
-<code>HTTP_WRITE_TIMEOUT_MS</code> (30 s), and the async servers hold at most
-<code>HTTP_MAX_OPEN_CONNS</code> (1024) connections at once. The <code>*_with</code> variants take other
-limits.</p>
-<h3 id="files-and-directories-fs">Files and directories (<code>&lt;fs&gt;</code>)</h3>
+<h3 id="148-http-server-http">14.8 HTTP server (<code>&lt;http&gt;</code>)</h3>
+<p><code>http_serve(port, nworkers, handler)</code> runs a pool of worker threads, each taking a
+connection and calling <code>handler</code>, a <code>fn(*HttpRequest, *HttpResponse)-&gt;void</code>, once per
+request. <code>http_serve_with(port, nworkers, handler, lim)</code> takes an <code>HttpLimits</code> instead of
+the defaults. <code>&lt;http_async&gt;</code> (<code>http_serve_async</code>) and <code>&lt;http2_server&gt;</code> (<code>http2_serve_async</code>)
+serve the same handlers over the event loop.</p>
+<pre><code class="language-eskiu">import &lt;http&gt;;
+
+void handle(*HttpRequest req, *HttpResponse res) {
+    HttpResponse_header(res, &quot;Content-Type&quot;, &quot;text/plain&quot;);
+    HttpResponse_set_body(res, &quot;Hello from Eskiu\n&quot;);
+}
+
+int main() { http_serve(8080, 4, handle); return 0; }
+</code></pre>
+<p><strong>Requests.</strong> The server reads each request until it is complete (<code>HttpConnBuf_feed</code>,
+incremental: the head is parsed once and a chunked body decoded as it arrives) and answers
+a malformed one with 400, 413, 501 or 505 without calling the handler. Framing follows RFC
+9112: <code>Transfer-Encoding</code> together with <code>Content-Length</code>, a missing, repeated or invalid
+<code>Host</code> (not uri-host [":" port]), whitespace before a header colon, an obsolete line fold
+or a bad version is 400, and a transfer coding other than <code>chunked</code> is 501.
+<code>HttpRequest_parse</code> and <code>HttpRequest_parse_status</code> parse a request held in memory:
+<code>_parse_status</code> is 0 for a complete request, -1 when more bytes are needed, else the HTTP
+error status. <code>HttpRequest_header</code> reads a header.</p>
+<p><strong>Responses.</strong> <code>HttpResponse_header</code> adds a header and returns 1, or returns 0 and adds
+nothing for a name that is not a token or a value with a CR or LF (which would inject a
+header line). <code>HttpResponse_set_body</code> sets the body, <code>HttpResponse_render</code> writes the
+response and <code>HttpResponse_render_head</code> a HEAD response (the Content-Length and no body).
+A 1xx, 204 or 304 response has neither a body nor a Content-Length. A Content-Length the
+handler sets is not sent next to the automatic one; only a 1xx, 204 or 304 keeps it.</p>
+<p><strong>Limits.</strong> <code>HttpLimits</code> holds the limits of every server; <code>HttpLimits_init</code> or
+<code>http_limits()</code> gives the defaults. Times are in milliseconds, and 0 turns one off.</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Default</th>
+<th>Limit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>header_ms</code></td>
+<td><code>HTTP_HEADER_TIMEOUT_MS</code>, 10 s</td>
+<td>The whole request head (or the HTTP/2 preface and SETTINGS) must arrive in this time; bytes that trickle in do not extend it</td>
+</tr>
+<tr>
+<td><code>body_ms</code></td>
+<td><code>HTTP_BODY_TIMEOUT_MS</code>, 60 s</td>
+<td>The body, counted from when the head is in</td>
+</tr>
+<tr>
+<td><code>idle_ms</code></td>
+<td><code>HTTP_IDLE_TIMEOUT_MS</code>, 60 s</td>
+<td>An HTTP/2 connection with no open stream is closed with GOAWAY</td>
+</tr>
+<tr>
+<td><code>write_ms</code></td>
+<td><code>HTTP_WRITE_TIMEOUT_MS</code>, 30 s</td>
+<td>The client must take the answer; an HTTP/2 stream counts it from the last response data sent</td>
+</tr>
+<tr>
+<td><code>write_total_ms</code></td>
+<td><code>HTTP_WRITE_TOTAL_MS</code>, 5 min</td>
+<td>An HTTP/2 stream's whole response, from when it is ready, however the peer paces its window updates; past it the stream is reset with CANCEL and its buffered response freed (the connection stays open)</td>
+</tr>
+<tr>
+<td><code>max_open</code></td>
+<td><code>HTTP_MAX_OPEN_CONNS</code>, 1024</td>
+<td>Connections an async server holds at once; one more is closed at once</td>
+</tr>
+<tr>
+<td><code>max_body</code></td>
+<td><code>HTTP_SERVE_MAX_BODY</code>, 1 MiB</td>
+<td>The largest request body, HTTP/1.1 and HTTP/2, answered 413 past it; a server that takes uploads raises it</td>
+</tr>
+</tbody>
+</table></div>
+<p>A request head longer than <code>HTTP_SERVE_MAX_HEAD</code> (64 KiB with its terminating blank line)
+is 400 however it is split into reads (in <code>http_recv</code> too). A request cut by <code>header_ms</code> or
+<code>body_ms</code> after some of it arrived is answered 408; a peer that sent nothing is just
+closed. <code>http_serve</code> applies the timeouts with <code>SO_RCVTIMEO</code> (set to what is left of the
+deadline before each read) and <code>SO_SNDTIMEO</code>.</p>
+<p><strong>Chunked bodies.</strong> <code>http_chunked_step</code> decodes a chunked body incrementally. A
+chunk-size or trailer line longer than <code>HTTP_CHUNK_LINE_MAX</code> (8192 bytes, CRLF included)
+is malformed however it was split into reads. The servers and <code>http_recv</code> drop the
+chunked input they have decoded, so their buffer holds the head and one unfinished chunk
+or line, and they reject a trailer section longer than <code>HTTP_CHUNK_TRAILER_MAX</code> (64 KiB)
+with 400.</p>
+<p><strong>Binary bodies.</strong> <code>HttpReq</code> and <code>http_recv</code> read a whole request into a <code>*uint8</code> body:
+they loop until the Content-Length body has arrived, or decode a chunked one, with the
+same RFC 9112 framing rules. <code>HttpReq_header</code>, <code>http_reply</code> and <code>http_reply_error</code> go with
+them. Use them for uploads, where a body read into a <code>String</code> would corrupt binary bytes.</p>
+<h3 id="149-regular-expressions-regex">14.9 Regular expressions (<code>&lt;regex&gt;</code>)</h3>
+<p>A Thompson-NFA regex engine (linear time, no catastrophic backtracking): a lazily built DFA finds where the leftmost match ends, a DFA over the reversed pattern where it starts, and a Pike VM runs over that span only for the capture groups (the DFA's states are cached per <code>Regex</code>; one that outgrows its budget leaves the search to the Pike VM alone).</p>
+<p>The API: <code>regex_compile(pattern) -&gt; Regex</code> (check <code>.ok</code> / <code>.err</code>), <code>Regex_search(&amp;re, text, &amp;m)</code> for the leftmost match with capture groups, <code>Regex_search_at(&amp;re, text, len, start, &amp;m)</code> for the leftmost match at or after byte offset <code>start</code> in <code>len</code> bytes (no NUL needed; the bytes before <code>start</code> are context for <code>^</code>, <code>\b</code> and <code>\B</code>, and offsets are into the whole text), <code>Regex_iter(&amp;re, text, len)</code> with <code>RegexIter_next(&amp;it, &amp;m)</code> for every match in turn (as Go's <code>FindAll</code>: after an empty match the search moves on one code point, and an empty match where the previous one ended is skipped), <code>Match_group</code>, <code>Match_free</code>, <code>Regex_free</code>, and the one-shot <code>regex_match(pattern, text)</code>. A compiled <code>Regex</code> can be searched from several threads at once.</p>
+<p>The syntax and semantics are RE2's (as Go's regexp), over UTF-8: <code>.</code>, classes and literals match whole code points, match offsets are byte offsets, and a byte that is not valid UTF-8 reads as U+FFFD.</p>
+<p>Supported: literals, <code>.</code>, classes <code>[a-z]</code>/<code>[^...]</code> with POSIX names inside (<code>[[:alpha:]]</code>, <code>[[:^space:]]</code>), the ASCII shorthands <code>\d \w \s</code> (and negations; <code>\s</code> is <code>[\t\n\f\r ]</code>), Unicode classes <code>\pL</code>, <code>\p{Lu}</code>, <code>\p{Greek}</code>, <code>\P{..}</code>, <code>\p{^..}</code> (general categories, scripts, <code>Any</code>; the Unicode 15 tables are <code>stdlib/regex_unicode.esk</code>), <code>* + ? {m} {m,} {m,n}</code> (lazy with <code>?</code>; any other <code>{</code> is a literal), <code>|</code>, groups, non-capturing <code>(?:...)</code>, named <code>(?P&lt;name&gt;...)</code> / <code>(?&lt;name&gt;...)</code>, the flags <code>(?i)</code> (simple case folding) <code>(?m)</code> <code>(?s)</code> <code>(?U)</code> for the rest of a group or scoped <code>(?flags:...)</code>, <code>^</code> / <code>$</code>, <code>\A</code> / <code>\z</code>, the ASCII word boundaries <code>\b</code> / <code>\B</code>, <code>\xHH</code> / <code>\x{10FFFF}</code> and octal escapes, literal text <code>\Q...\E</code> (any other escaped letter or digit is an error).</p>
+<h3 id="1410-http2-server-http2_server">14.10 HTTP/2 server (<code>&lt;http2_server&gt;</code>)</h3>
+<p><code>http2_serve_async</code> serves HTTP/2 in cleartext (h2c) over the async event loop. <code>http2_serve_async_with</code> / <code>http2_serve_conn_async_with</code> take an <code>HttpLimits</code>: a connection without the preface and SETTINGS by <code>header_ms</code> is closed, one with no open stream gets GOAWAY NO_ERROR after <code>idle_ms</code> (PING does not extend it), a stream must be received within <code>body_ms</code> and its response taken within <code>write_ms</code> of the last data sent and within <code>write_total_ms</code> in all (a stream past <code>write_total_ms</code> is reset with CANCEL, <code>H2Server_expire</code>); the transport reads with <code>H2Server_deadline</code> after <code>H2Server_tick</code> and on a timeout calls <code>H2Server_timed_out_with</code>.</p>
+<p>The protocol is the transport-agnostic <code>H2Server</code> engine (also used by <code>&lt;tls&gt;</code>): multiplexed streams, flow control in both directions, padding, CONTINUATION, and RFC 9113 connection/stream errors; a completed request is HPACK-decoded into an <code>HttpRequest</code> and the <code>HttpResponse</code> goes back as a HEADERS frame plus flow-controlled DATA frames.</p>
+<p>Request bodies are bounded: at most <code>s.max_body</code> bytes per stream (default the <code>max_body</code> of the server's <code>HttpLimits</code>, <code>HTTP_SERVE_MAX_BODY</code>, 1 MiB) and <code>s.max_buffered</code> across a connection's streams (default <code>H2_MAX_BUFFERED</code>, 4 MiB), both settable after <code>H2Server_init</code>; a request past either, or with a content-length past <code>max_body</code>, is answered 413 without the handler and its stream reset with NO_ERROR. A request's decoded header list is bounded too: more than <code>H2_MAX_HEADERS</code> (64) fields, more than <code>H2_MAX_HEADER_LIST</code> bytes (64 KiB, counted as <code>SETTINGS_MAX_HEADER_LIST_SIZE</code> counts them: name + value + 32 per field, and advertised in the server's SETTINGS), or more than <code>s.max_buffered</code> leaves (the open streams' header lists count toward it with their bodies) is answered 431 without the handler.</p>
+<p>The HTTP/1.1 Host rules apply: a host field or <code>:authority</code> that is not uri-host [":" port] is 400, and two host fields or a host that differs from <code>:authority</code> (ignoring case) is malformed (RST_STREAM PROTOCOL_ERROR); without a host field the handler sees <code>:authority</code> as its Host header. A response header line with a non-token name or an LF or NUL in its value is not sent.</p>
+<h3 id="1411-files-and-directories-fs">14.11 Files and directories (<code>&lt;fs&gt;</code>)</h3>
 <pre><code class="language-eskiu">import &lt;fs&gt;;
 import &lt;io&gt;;
 
@@ -3274,7 +3373,7 @@ on Windows underneath). The older <code>fs_write_all</code> keeps its 1/0 result
 </tr>
 </tbody>
 </table></div>
-<h3 id="processes-process">Processes (<code>&lt;process&gt;</code>)</h3>
+<h3 id="1412-processes-process">14.12 Processes (<code>&lt;process&gt;</code>)</h3>
 <pre><code class="language-eskiu">import &lt;process&gt;;
 import &lt;io&gt;;
 
@@ -3330,7 +3429,7 @@ between) and <code>SIGPIPE</code> is restored to its default in it. On Windows <
 the command line built from <code>argv</code> with the C runtime's quoting rules, and threads drain
 the pipes; with a timeout the child runs in a Job object, so the timeout ends the processes
 it started too.</p>
-<h3 id="environment-env">Environment (<code>&lt;env&gt;</code>)</h3>
+<h3 id="1413-environment-env">14.13 Environment (<code>&lt;env&gt;</code>)</h3>
 <p><code>env_get(name)</code> (null if unset), <code>env_has</code>, <code>env_get_or(name, fallback)</code> and
 <code>env_get_int(name, fallback)</code> read the environment. <code>env_set(name, value)</code> and
 <code>env_unset(name)</code> change it (0, or -1 for an empty name, one with <code>=</code>, or a failure), and
@@ -3338,7 +3437,7 @@ it started too.</p>
 <code>fs_list_free</code>). Changes are inherited by processes started afterwards. On Windows the
 C runtime and the Win32 environment are both updated, and an empty value removes the
 variable.</p>
-<h3 id="dns-dns">DNS (<code>&lt;dns&gt;</code>)</h3>
+<h3 id="1414-dns-dns">14.14 DNS (<code>&lt;dns&gt;</code>)</h3>
 <pre><code class="language-eskiu">import &lt;dns&gt;;
 import &lt;io&gt;;
 
@@ -3355,7 +3454,7 @@ strings, in the resolver's order and without duplicates, and returns how many it
 or -1 when the name does not resolve (<code>dns_last_error()</code> is the resolver's message). A
 numeric host resolves to itself. The strings are heap copies: free the list with
 <code>dns_free_list</code>. <code>&lt;net&gt;</code> imports <code>&lt;dns&gt;</code>, so <code>net_tcp_connect</code> accepts host names.</p>
-<h3 id="http-client-fetch">HTTP client (<code>&lt;fetch&gt;</code>)</h3>
+<h3 id="1415-http-client-fetch">14.15 HTTP client (<code>&lt;fetch&gt;</code>)</h3>
 <pre><code class="language-eskiu">import &lt;fetch&gt;;
 import &lt;io&gt;;
 
@@ -3466,7 +3565,7 @@ is_head)</code>, then <code>FetchParser_feed(&amp;p, &amp;r, bytes, n)</code> as
 is complete, 0 for more, or an error code) and <code>FetchParser_finish(&amp;p, &amp;r)</code> when the
 connection closes.</p>
 <hr>
-<h3 id="json-documents-json">JSON documents (<code>&lt;json&gt;</code>)</h3>
+<h3 id="1416-json-documents-json">14.16 JSON documents (<code>&lt;json&gt;</code>)</h3>
 <pre><code class="language-eskiu">import &lt;json&gt;;
 import &lt;io&gt;;
 
@@ -3507,7 +3606,7 @@ precision. The printer keeps its own stack, so a document of any depth prints.</
 indices and <code>["key"]</code> steps for keys that hold dots or brackets (<code>\"</code> and <code>\\</code> escape
 inside them): <code>json_get(doc, "data.items[0].name")</code>. It returns a borrowed pointer, or
 null when a step is missing, has the wrong kind, or the path is malformed.</p>
-<h3 id="csv-csv">CSV (<code>&lt;csv&gt;</code>)</h3>
+<h3 id="1417-csv-csv">14.17 CSV (<code>&lt;csv&gt;</code>)</h3>
 <pre><code class="language-eskiu">import &lt;csv&gt;;
 import &lt;io&gt;;
 
@@ -3538,7 +3637,7 @@ delim, &amp;t)</code> takes another delimiter (<code>;</code>, <code>\t</code>, 
 and <code>""</code> (one quote); lines end with LF, CRLF or a lone CR; a final line ending adds no
 row, while a blank line elsewhere is a row with one empty field. They return 0, or -1 for
 an unterminated quoted field or text after a closing quote, with <code>CsvTable_error(&amp;t,
-&amp;out)</code> giving <code>line L, col C: ...</code>. The parse initialises <code>t</code>; free it with
+&amp;out)</code> giving <code>line L, col C: ...</code>. The parse initializes <code>t</code>; free it with
 <code>CsvTable_free</code> in both cases.</p>
 <p><code>CsvReader</code> reads the same format one row at a time without a String per field, for
 input that is only walked once: <code>CsvReader_init(&amp;r, data, n, delim)</code>, then
@@ -3556,7 +3655,7 @@ values borrowed from the table, or null when out of range. <code>csv_write_row(&
 &amp;out)</code> and <code>csv_write_row_with(&amp;fields, delim, &amp;out)</code> append one row ending in <code>\n</code>,
 quoting only fields that contain the delimiter, a quote, CR or LF; <code>CsvTable_write(t,
 delim, &amp;out)</code> writes a whole table (cleared first).</p>
-<h3 id="env-files-dotenv"><code>.env</code> files (<code>&lt;dotenv&gt;</code>)</h3>
+<h3 id="1418-env-files-dotenv">14.18 <code>.env</code> files (<code>&lt;dotenv&gt;</code>)</h3>
 <pre><code class="language-eskiu">import &lt;dotenv&gt;;
 import &lt;io&gt;;
 
@@ -3580,10 +3679,10 @@ letters, digits, <code>_</code>, <code>.</code> and <code>-</code>; a later assi
 many it set; <code>dotenv_load_override(path)</code> replaces existing ones too. On a read failure
 or a syntax error they return -1 and set nothing; <code>dotenv_error(&amp;out)</code> describes it
 (<code>line N: ...</code> or <code>cannot read PATH: reason</code>) and <code>dotenv_error_line()</code> is the line (0
-for a read failure). <code>dotenv_parse(text, &amp;map)</code> fills an initialised <code>Map&lt;string&gt;</code>
+for a read failure). <code>dotenv_parse(text, &amp;map)</code> fills an initialized <code>Map&lt;string&gt;</code>
 without touching the environment and returns the number of assignments; the map owns
 the value copies, so free it with <code>dotenv_free</code>.</p>
-<h3 id="hashes-hash">Hashes (<code>&lt;hash&gt;</code>)</h3>
+<h3 id="1419-hashes-hash">14.19 Hashes (<code>&lt;hash&gt;</code>)</h3>
 <pre><code class="language-eskiu">import &lt;hash&gt;;
 import &lt;io&gt;;
 
@@ -3616,7 +3715,7 @@ returns the byte count, or -1 for an odd length, a non-hex character or more tha
 bytes. <code>hash_equal(a, b, n)</code> and <code>hash_equal_str(a, b)</code> compare in time that depends
 only on the length, for MACs and tokens. SHA-1 and MD5 are only for matching existing
 checksums.</p>
-<h3 id="console-input-and-output-io">Console input and output (<code>&lt;io&gt;</code>)</h3>
+<h3 id="1420-console-input-and-output-io">14.20 Console input and output (<code>&lt;io&gt;</code>)</h3>
 <pre><code class="language-eskiu">import &lt;io&gt;;
 
 int main() {
@@ -3640,7 +3739,7 @@ the byte count. All three read through the C <code>stdin</code> buffer that <cod
 share. <code>io_stdin()</code>, <code>io_stdout()</code> and <code>io_stderr()</code> return the C <code>FILE*</code> streams for use
 with the <code>&lt;fs&gt;</code> functions. (The names <code>eprint</code>/<code>eprintln</code> are left free: the self-hosted
 compiler defines its own <code>eprint</code>.)</p>
-<h3 id="time-formatting-local-time-and-durations-time">Time formatting, local time and durations (<code>&lt;time&gt;</code>)</h3>
+<h3 id="1421-time-formatting-local-time-and-durations-time">14.21 Time formatting, local time and durations (<code>&lt;time&gt;</code>)</h3>
 <pre><code class="language-eskiu">import &lt;time&gt;;
 import &lt;io&gt;;
 
@@ -3676,7 +3775,7 @@ and the time is UTC unless an offset is parsed or <code>%s</code> sets the insta
 zero, a leading <code>-</code> when negative). A <code>Stopwatch</code> measures on the monotonic clock:
 <code>start</code> (or restart), <code>elapsed_ms</code>, and <code>lap</code> (milliseconds since the previous lap or the
 start).</p>
-<h3 id="terminal-colors-term">Terminal colors (<code>&lt;term&gt;</code>)</h3>
+<h3 id="1422-terminal-colors-term">14.22 Terminal colors (<code>&lt;term&gt;</code>)</h3>
 <pre><code class="language-eskiu">import &lt;term&gt;;
 
 int main() {
@@ -3707,7 +3806,7 @@ otherwise they are on when <code>term_is_tty(fd)</code>. <code>term_set_color_mo
 console's virtual terminal processing is enabled the first time colors are used on it.
 <code>term_width()</code> is <code>COLUMNS</code> when it is a positive number, else the width of the terminal
 behind stdout, stderr or stdin (<code>TIOCGWINSZ</code>, <code>GetConsoleScreenBufferInfo</code>), else 80.</p>
-<h3 id="logging-log">Logging (<code>&lt;log&gt;</code>)</h3>
+<h3 id="1423-logging-log">14.23 Logging (<code>&lt;log&gt;</code>)</h3>
 <pre><code class="language-eskiu">import &lt;log&gt;;
 
 int main() {
@@ -3738,7 +3837,7 @@ past <code>PATH.keep</code> removed) and starts a new <code>PATH</code>; <code>k
 On stderr the
 level tag is colored through <code>&lt;term&gt;</code> when colors are enabled for stderr;
 <code>log_set_color(TERM_ALWAYS / TERM_NEVER / TERM_AUTO)</code> changes that.</p>
-<h3 id="command-line-arguments-args">Command-line arguments (<code>&lt;args&gt;</code>)</h3>
+<h3 id="1424-command-line-arguments-args">14.24 Command-line arguments (<code>&lt;args&gt;</code>)</h3>
 <pre><code class="language-eskiu">import &lt;args&gt;;
 
 int main(int argc, *string argv) {
@@ -3812,6 +3911,7 @@ asm(&quot;addq $1, $0&quot; : &quot;+r&quot;(acc) : &quot;r&quot;(b));          
 </ul>
 <hr>
 <h2 id="16-cli-flags">16. CLI Flags</h2>
+<p>This section lists the compiler flags. The package commands, the object cache, <code>--time</code>, exit codes, the phase dump modes and editor support are in <a href="commands.html">commands.md</a>.</p>
 <div class="tablewrap"><table>
 <thead>
 <tr>
@@ -3986,7 +4086,8 @@ asm(&quot;addq $1, $0&quot; : &quot;+r&quot;(acc) : &quot;r&quot;(b));          
 </tr>
 </tbody>
 </table></div>
-<p><strong>Linking.</strong> When the <code>-o</code> output is not an object file (no <code>.o</code> suffix) and <code>-c</code>
+<h3 id="161-linking">16.1 Linking</h3>
+<p>When the <code>-o</code> output is not an object file (no <code>.o</code> suffix) and <code>-c</code>
 is absent, <code>eskiuc</code> links the program into an executable by invoking the system
 C toolchain (<code>$CC</code>, then <code>cc</code>/<code>clang</code>/<code>gcc</code> on the <code>PATH</code>) exactly as <code>rustc</code>
 and <code>clang</code> do internally. Without <code>$CC</code>, a WebAssembly (emscripten), Android or iOS
@@ -4008,9 +4109,62 @@ is not repeated. <code>--no-default-libs</code> turns all of them off for custom
 Nothing is added when no executable is linked. With <code>--freestanding</code> (or a <code>.o</code> output)
 no linking happens, so bare-metal targets are linked yourself (see the <code>ld.lld</code>
 invocation in <code>kernel/Makefile</code>).</p>
-<p><strong>Running directly.</strong> <code>eskiuc run file.esk [args...]</code> compiles to a temporary executable, runs it (forwarding <code>args...</code>), then deletes it, propagating the program's exit code, handy for quick iteration. If the program is killed by a signal, <code>run</code> exits with <code>128 +</code> the signal number, as a shell does. Compiler flags (including ones that take a value, such as <code>--target TRIPLE</code>) go <em>before</em> the script and program arguments <em>after</em> it; a <code>--</code> right after the script is dropped, so <code>eskiuc run --asan file.esk -- input.txt</code> passes only <code>input.txt</code>. Because a leading <code>#!</code> line is ignored, a script can also start with <code>#!/usr/bin/env -S eskiuc run</code> and, once <code>chmod +x</code>'d, be executed directly.</p>
-<p><strong>REPL.</strong> <code>eskiuc repl</code> reads inputs from standard input and runs each one through the LLVM ORC JIT in the compiler's process (prompts <code>&gt;</code> and <code>...</code> are shown only when standard input is a terminal). An input is a group of top-level declarations (functions, structs, enums, unions, interfaces, type aliases, <code>import</code>s) or a sequence of statements; it continues on the next line while it is unfinished: a bracket, a string literal, a block comment or an <code>#if</code>/<code>#ifdef</code> is still open; the line ends with an operator (<code>1 +</code>, <code>x &gt; 3 ?</code>) or with a header whose body comes next (<code>int sq(int n)</code>, <code>for (i in 0..3)</code>, <code>struct P</code>, <code>else</code>, <code>= int(int v)</code>); or the input parses neither as declarations nor as statements only because it ends early (a <code>do { ... }</code> before its <code>while</code>). An <code>if</code> or a <code>try</code> waits one more line for an <code>else</code>, <code>catch</code> or <code>finally</code> (any other line runs it first). A blank line sends a pending input as it is, unless a bracket is open. A line that starts with an operator (<code>? 10</code>, <code>.len</code>, <code>&amp;&amp; b</code>) is reported, since the line before has already run: break a long expression after the operator instead. Statements run as the body of a fresh function. A variable declared at their top level (<code>int x = f();</code>, or <code>let x = expr;</code>, where the REPL infers the type of <code>expr</code>) becomes a session variable, a global assigned when the input runs; declaring it again with the same type assigns the same variable. When the last statement is an expression other than an assignment, an increment or a call to a variadic C function, its value is printed by type: numbers, <code>bool</code>, <code>char</code> and <code>string</code> as literals, pointers as addresses, structs field by field (<code>Point{x: 1, y: 2}</code>), enums and sum types by member (<code>Rect(2, 3)</code>), arrays, slices and <code>List&lt;T&gt;</code> as <code>[a, b]</code>, <code>String</code> as its text, other types as <code>&lt;Type&gt;</code>. Every input is type-checked together with the declarations accepted so far, and a later declaration of a name replaces the earlier one for later inputs; code compiled before keeps the function or variable it was linked against (redefining a type recompiles every function and resets the session variables of that type to zero). An input that fails to parse or type-check prints its diagnostics and leaves the session unchanged; an exception that leaves an input is reported (<code>error: uncaught exception: int 5</code>) and the session continues. A crash in an input (a bad pointer, a trap) is reported too, but the process may be left in a bad state (on Windows it may end the session). An input that contains <code>await</code> runs as the body of an <code>async</code> function, and the REPL drives its future on the session's event loop (<code>repl_loop()</code>, an <code>*EventLoop</code> created on first use, with <code>&lt;future&gt;</code> and <code>&lt;eventloop&gt;</code> imported into the session) until it completes; when nothing left on the loop could complete it (no pending timer and no watched descriptor), the input reports <code>error: the awaited future did not complete</code>. Commands: <code>:type EXPR</code> (print the type, run nothing), <code>:load FILE</code> (add the file's declarations), <code>:reset</code>, <code>:help</code>, <code>:quit</code> (or end of input). The self-hosted <code>eskiuc-esk</code> has no REPL.</p>
-<p><strong>Formatting.</strong> <code>eskiuc fmt file.esk …</code> reformats files in place. It changes only the blanks between tokens and the line breaks, so it never alters a program's tokens or behavior (only <code>__LINE__</code> and diagnostics positions move), and it is idempotent:</p>
+<h3 id="162-running-directly">16.2 Running Directly</h3>
+<p><code>eskiuc run file.esk [args...]</code> compiles to a temporary executable, runs it (forwarding <code>args...</code>), then deletes it, propagating the program's exit code, handy for quick iteration. If the program is killed by a signal, <code>run</code> exits with <code>128 +</code> the signal number, as a shell does. Compiler flags (including ones that take a value, such as <code>--target TRIPLE</code>) go <em>before</em> the script and program arguments <em>after</em> it; a <code>--</code> right after the script is dropped, so <code>eskiuc run --asan file.esk -- input.txt</code> passes only <code>input.txt</code>. Because a leading <code>#!</code> line is ignored, a script can also start with <code>#!/usr/bin/env -S eskiuc run</code> and, once <code>chmod +x</code>'d, be executed directly.</p>
+<h3 id="163-the-repl">16.3 The REPL</h3>
+<p><code>eskiuc repl</code> reads inputs from standard input and runs each one through the LLVM ORC JIT in the compiler's process, on macOS, Linux and Windows (exceptions included). The prompts <code>&gt;</code> and <code>...</code> are shown only when standard input is a terminal. The self-hosted <code>eskiuc-esk</code> has no REPL.</p>
+<p><strong>Inputs.</strong> An input is a group of top-level declarations (functions, structs, enums, unions, interfaces, type aliases, <code>import</code>s) or a sequence of statements. It continues on the next line while it is unfinished:</p>
+<ul>
+<li>a bracket, a string literal, a block comment or an <code>#if</code>/<code>#ifdef</code> is still open;</li>
+<li>the line ends with an operator (<code>1 +</code>, <code>x &gt; 3 ?</code>) or with a header whose body comes next (<code>int sq(int n)</code>, <code>for (i in 0..3)</code>, <code>struct P</code>, <code>else</code>, <code>= int(int v)</code>);</li>
+<li>the input parses neither as declarations nor as statements only because it ends early (a <code>do { ... }</code> before its <code>while</code>).</li>
+</ul>
+<p>An <code>if</code> or a <code>try</code> waits one more line for an <code>else</code>, <code>catch</code> or <code>finally</code> (any other line runs it first). A blank line sends a pending input as it is, unless a bracket is open. A line that starts with an operator (<code>? 10</code>, <code>.len</code>, <code>&amp;&amp; b</code>) is reported, since the line before has already run: break a long expression after the operator instead.</p>
+<p><strong>Session variables.</strong> Statements run as the body of a fresh function. A variable declared at their top level (<code>int x = f();</code>, or <code>let x = expr;</code>, where the REPL infers the type of <code>expr</code>) becomes a session variable, a global assigned when the input runs; declaring it again with the same type assigns the same variable. Every input is type-checked together with the declarations accepted so far, and a later declaration of a name replaces the earlier one for later inputs. Code compiled before keeps the function or variable it was linked against; redefining a type recompiles every function and resets the session variables of that type to zero.</p>
+<p><strong>Printing.</strong> When the last statement is an expression other than an assignment, an increment or a call to a variadic C function, its value is printed by type:</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Printed as</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>numbers, <code>bool</code>, <code>char</code>, <code>string</code></td>
+<td>literals</td>
+</tr>
+<tr>
+<td>pointers</td>
+<td>addresses</td>
+</tr>
+<tr>
+<td>structs</td>
+<td>field by field (<code>Point{x: 1, y: 2}</code>)</td>
+</tr>
+<tr>
+<td>enums and sum types</td>
+<td>the member (<code>Rect(2, 3)</code>)</td>
+</tr>
+<tr>
+<td>arrays, slices, <code>List&lt;T&gt;</code></td>
+<td><code>[a, b]</code></td>
+</tr>
+<tr>
+<td><code>String</code></td>
+<td>its text</td>
+</tr>
+<tr>
+<td>anything else</td>
+<td><code>&lt;Type&gt;</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Errors.</strong> An input that fails to parse or type-check prints its diagnostics and leaves the session unchanged. An exception that leaves an input is reported (<code>error: uncaught exception: int 5</code>) and the session continues. A crash in an input (a bad pointer, a trap) is reported too, but the process may be left in a bad state (on Windows it may end the session).</p>
+<p><strong>Async.</strong> An input that contains <code>await</code> runs as the body of an <code>async</code> function, and the REPL drives its future on the session's event loop until it completes. <code>repl_loop()</code> returns that loop, an <code>*EventLoop</code> created on first use; <code>&lt;future&gt;</code> and <code>&lt;eventloop&gt;</code> are imported into the session. When nothing left on the loop could complete the future (no pending timer and no watched descriptor), the input reports <code>error: the awaited future did not complete</code>.</p>
+<p><strong>Commands.</strong> <code>:type EXPR</code> prints the type and runs nothing, <code>:load FILE</code> adds the file's declarations, <code>:reset</code> starts over, <code>:help</code> lists the commands, and <code>:quit</code> (or the end of input) leaves.</p>
+<h3 id="164-formatting">16.4 Formatting</h3>
+<p><code>eskiuc fmt file.esk …</code> reformats files in place. It changes only the blanks between tokens and the line breaks, so it never alters a program's tokens or behavior (only <code>__LINE__</code> and diagnostics positions move), and it is idempotent:</p>
 <ul>
 <li>One statement per line: a line is split after each statement's <code>;</code> and around block braces, so <code>if (a) { return 1; }</code> takes three lines and <code>x = 1; y = 2;</code> two. <code>} else {</code>, <code>} while (c);</code> and <code>});</code> stay together; an empty block stays <code>{}</code>; initializer braces (<code>{1, 2}</code>, <code>P{x: 1}</code>) and enum bodies stay on their line. A trailing <code>//</code> comment stays with the statement's first line.</li>
 <li>Spacing: one blank between tokens, one around assignment, comparison and logical operators (<code>=</code>, <code>+=</code>, <code>==</code>, <code>&lt;=</code>, <code>&amp;&amp;</code>, ...), after <code>,</code> and <code>;</code>, after <code>if</code>/<code>while</code>/<code>for</code>/<code>switch</code>/<code>catch</code>/<code>match</code> and before a block <code>{</code>; none before <code>,</code> <code>;</code> <code>)</code> <code>]</code> or after <code>(</code> <code>[</code>. Arithmetic operators keep the spacing they were written with.</li>
@@ -4021,9 +4175,10 @@ invocation in <code>kernel/Makefile</code>).</p>
 <li>Long lines are not broken unless <code>--width N</code> is given (N at least 20): then a code line longer than N bytes is broken after the commas of its outermost bracketed list (the argument list of a call or a declaration, an initializer), filling each line up to N, with the lines after the first indented 8 more than it; a line still too long is broken the same way at its own outermost commas. A line with a comment, a preprocessor line, a line inside a string or a block comment, and a line with no comma inside brackets keep their bytes. The output with a given width is idempotent too.</li>
 </ul>
 <p><code>--check</code> makes it report (and exit non-zero on) files that would change, without writing. Useful in CI.</p>
-<p><strong>Sanitizers.</strong> <code>--asan</code> instruments the program with AddressSanitizer (detecting heap, stack and global memory errors) and links the matching LLVM runtime; <code>--ubsan</code> inserts trapping bounds checks (an out-of-bounds access aborts via a trap; no runtime is required). Both are real LLVM instrumentation passes and compose with <code>eskiuc run</code>.</p>
+<h3 id="165-sanitizers-and-editor-modes">16.5 Sanitizers and Editor Modes</h3>
+<p><code>--asan</code> instruments the program with AddressSanitizer (detecting heap, stack and global memory errors) and links the matching LLVM runtime; <code>--ubsan</code> inserts trapping bounds checks (an out-of-bounds access aborts via a trap; no runtime is required). Both are real LLVM instrumentation passes and compose with <code>eskiuc run</code>.</p>
 <p><code>--hover-at</code>, <code>--definition-at</code> and <code>--complete-at</code> accept the format <code>LINE:COL</code> with 1-based line and column numbers. They are used by the VS Code extension to provide hover type information, go-to-definition navigation and completion. The self-hosted <code>eskiuc-esk</code> implements these modes and the <code>-Wall</code>/<code>-Wextra</code> warnings with the same output.</p>
-<h3 id="cross-compilation">Cross-compilation</h3>
+<h3 id="166-cross-compilation">16.6 Cross-compilation</h3>
 <p><code>--target TRIPLE</code> sets the LLVM target triple for the output object file. The AArch64, X86, 32-bit ARM and WebAssembly LLVM backends are included in the Eskiu build. On WebAssembly, exceptions work through emscripten's runtime (<code>wasm32-unknown-emscripten</code>); on the other wasm32 triples <code>try</code> and <code>throw</code> are errors. <code>--mcpu</code>, <code>--mattr</code> and <code>--reloc</code> select the CPU, the feature string and the relocation model. See <a href="cross-compile.html">cross-compile.md</a> for worked examples.</p>
 <pre><code class="language-bash">eskiuc kernel.esk --target x86_64-pc-linux-gnu --freestanding -o kernel.o
 eskiuc kernel.esk --target aarch64-unknown-none --freestanding -o kernel.o
@@ -4141,7 +4296,7 @@ the same across messages of that kind (<code>undefined-variable</code> for every
 an identifier, a number or a string literal; a warning's flag is in <code>option</code> and a "did
 you mean" suggestion in <code>hints</code>. The members, the id rule and the list of ids are in
 <a href="https://github.com/eskiu-lang/eskiu/blob/main/docs/dev/diagnostics.md">docs/dev/diagnostics.md</a>.</p>
-<p>Reading a scalar local (a number, <code>bool</code>, <code>char</code>, pointer, <code>string</code> or fn value) declared without an initializer before any assignment to it is an error ("use of uninitialized variable"), although such a local holds zero (11.1): a read nothing assigns is usually a mistake. It applies when the read is in the function's straight-line prefix, where no path assigns it. Elsewhere a read that some path reaches without an assignment is not an error, since the program's logic may guarantee it (as in C), but <code>-Wall</code> reports it as <code>variable 'x' may be used uninitialized</code>. The check follows every path through <code>if</code>/<code>else</code>, loops (a loop body may run zero times; the loop exits when its condition fails or at a <code>break</code>), <code>switch</code> fall-through, <code>match</code> arms, <code>try</code>/<code>catch</code>/<code>finally</code> (a handler or the <code>finally</code> may run before the body assigned anything), <code>defer</code> bodies (at each exit that runs them), early <code>return</code>/<code>break</code>/<code>continue</code>, and a lambda, which reads the variables it captures when it is created. Taking the address (<code>&amp;x</code>) counts as an assignment, and <code>sizeof(x)</code> is not a read. Only whole-variable reads of scalar locals are tracked: a struct, union, array, slice or interface local set field by field or element by element never warns. <code>static</code> locals start at zero and are never reported, and the body of an <code>async</code> function is not checked.</p>
+<p>Reading a scalar local (a number, <code>bool</code>, <code>char</code>, pointer, <code>string</code> or function value) declared without an initializer before any assignment to it is an error ("use of uninitialized variable"), although such a local holds zero (11.1): a read nothing assigns is usually a mistake. It applies when the read is in the function's straight-line prefix, where no path assigns it. Elsewhere a read that some path reaches without an assignment is not an error, since the program's logic may guarantee it (as in C), but <code>-Wall</code> reports it as <code>variable 'x' may be used uninitialized</code>. The check follows every path through <code>if</code>/<code>else</code>, loops (a loop body may run zero times; the loop exits when its condition fails or at a <code>break</code>), <code>switch</code> fall-through, <code>match</code> arms, <code>try</code>/<code>catch</code>/<code>finally</code> (a handler or the <code>finally</code> may run before the body assigned anything), <code>defer</code> bodies (at each exit that runs them), early <code>return</code>/<code>break</code>/<code>continue</code>, and a lambda, which reads the variables it captures when it is created. Taking the address (<code>&amp;x</code>) counts as an assignment, and <code>sizeof(x)</code> is not a read. Only whole-variable reads of scalar locals are tracked: a struct, union, array, slice or interface local set field by field or element by element never warns. <code>static</code> locals start at zero and are never reported, and the body of an <code>async</code> function is not checked.</p>
 <hr>
 <h2 id="18-preprocessor">18. Preprocessor</h2>
 <p>A small text pass runs before lexing. It supports <strong>object-like and function-like macros</strong> and <strong>conditional compilation</strong>. Directives occupy their own line (the first non-blank character is <code>#</code>); a line inside a string literal that spans lines is string text, never a directive, and no macro expands in it. Both directive lines and skipped lines are blanked out so reported line numbers match the original source.</p>
@@ -4270,7 +4425,7 @@ how a module links a library on one platform only:</p>
 <p>The libraries are used when <code>eskiuc</code> links: an executable or a shared library (<code>.so</code>,
 <code>.dylib</code>, <code>.dll</code>). <code>-c</code>, an object output (<code>.o</code>, <code>.obj</code>), a static library (<code>.a</code>,
 <code>.lib</code>) and <code>--freestanding</code> ignore them, and <code>--no-default-libs</code> drops them.</p>
-<h3 id="predefined-macros">Predefined macros</h3>
+<h3 id="181-predefined-macros">18.1 Predefined Macros</h3>
 <p>The compiler predefines these:</p>
 <div class="tablewrap"><table>
 <thead>
@@ -4317,6 +4472,21 @@ how a module links a library on one platform only:</p>
 <td>target-architecture macro, from <code>--target</code> or else the build host (at most one is defined)</td>
 </tr>
 <tr>
+<td><code>__wasm__</code> / <code>__wasm32__</code></td>
+<td><code>1</code> (wasm32 targets)</td>
+<td>plus <code>__EMSCRIPTEN__</code> for emscripten and <code>__wasi__</code> for WASI</td>
+</tr>
+<tr>
+<td><code>__ANDROID__</code></td>
+<td><code>1</code> (Android targets)</td>
+<td>next to <code>__linux__</code></td>
+</tr>
+<tr>
+<td><code>TARGET_OS_IPHONE</code></td>
+<td><code>1</code> (iOS and visionOS targets)</td>
+<td>next to <code>__APPLE__</code>; <code>TARGET_OS_IOS</code> on iOS, <code>TARGET_OS_VISION</code> on visionOS, <code>TARGET_IPHONE_SIMULATOR</code> / <code>TARGET_OS_SIMULATOR</code> on a simulator</td>
+</tr>
+<tr>
 <td><code>__ESKIU_FREESTANDING__</code></td>
 <td><code>1</code> under <code>--freestanding</code></td>
 <td>lets stdlib target <code>esk_alloc</code>/<code>esk_free</code> instead of libc</td>
@@ -4343,7 +4513,7 @@ This is how <code>&lt;net&gt;</code> selects the correct <code>sockaddr_in</code
     // Linux
 #endif
 </code></pre>
-<h3 id="shebang-lines">Shebang lines</h3>
+<h3 id="182-shebang-lines">18.2 Shebang Lines</h3>
 <p>If the first line of a file begins with <code>#!</code> (e.g. <code>#!/usr/bin/env -S eskiuc run</code>),
 the preprocessor ignores it and blanks it out, preserving line numbers. This lets a <code>.esk</code> file be marked executable
 (<code>chmod +x</code>) and run directly as a script; see <code>eskiuc run</code> in §16. The <code>-S</code> makes <code>env</code> split
@@ -4351,7 +4521,7 @@ the preprocessor ignores it and blanks it out, preserving line numbers. This let
 argument, so <code>#!/usr/bin/env eskiuc run</code> looks for a program named <code>eskiuc run</code> there (macOS
 splits it either way). <code>env -S</code> is in GNU coreutils 8.30 and later and in macOS.</p>
     </main>
-    <nav class="toc" aria-label="On this page"><span class="grp">On this page</span><a href="#1-overview">1. Overview</a><a href="#2-lexical-elements">2. Lexical Elements</a><a href="#3-types">3. Types</a><a href="#4-variables">4. Variables</a><a href="#5-operators">5. Operators</a><a href="#6-functions">6. Functions</a><a href="#7-control-flow">7. Control Flow</a><a href="#8-structs">8. Structs</a><a href="#9-interfaces">9. Interfaces</a><a href="#10-templates">10. Templates</a><a href="#11-memory">11. Memory</a><a href="#12-multi-file-programs">12. Multi-file Programs</a><a href="#13-extern-c-interop">13. extern / C Interop</a><a href="#14-stdlib">14. Stdlib</a><a href="#15-inline-assembly">15. Inline Assembly</a><a href="#16-cli-flags">16. CLI Flags</a><a href="#17-error-reporting">17. Error Reporting</a><a href="#18-preprocessor">18. Preprocessor</a></nav>
+    <nav class="toc" aria-label="On this page"><span class="grp">On this page</span><a href="#1-overview">1. Overview</a><a href="#2-lexical-elements">2. Lexical Elements</a><a href="#3-types">3. Types</a><a href="#4-variables">4. Variables</a><a href="#5-operators">5. Operators</a><a href="#6-functions">6. Functions</a><a href="#7-control-flow">7. Control Flow</a><a href="#8-structs">8. Structs</a><a href="#9-interfaces">9. Interfaces</a><a href="#10-generics">10. Generics</a><a href="#11-memory">11. Memory</a><a href="#12-multi-file-programs">12. Multi-file Programs</a><a href="#13-extern-c-interop">13. extern / C Interop</a><a href="#14-stdlib">14. Stdlib</a><a href="#15-inline-assembly">15. Inline Assembly</a><a href="#16-cli-flags">16. CLI Flags</a><a href="#17-error-reporting">17. Error Reporting</a><a href="#18-preprocessor">18. Preprocessor</a></nav>
   </div>
   <footer class="foot">
     <div class="bar foot-in">

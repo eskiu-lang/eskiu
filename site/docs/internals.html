@@ -232,9 +232,9 @@ figure img { border-radius: 14px; }
     <nav class="drawer" id="drawer" aria-label="Main"><div class="dr-g"><span class="dr-h">Language</span><a href="../language.html#language">The language</a><a href="../language.html#compare">How it compares</a><a href="../language.html#status">Stability and maturity</a></div><div class="dr-g"><span class="dr-h">Learn</span><a href="../quickstart.html">Get started</a><a href="../the-book-of-eskiu.html">The Book of Eskiu</a><a href="../agents.html">For agents</a></div><div class="dr-g"><span class="dr-h">Documentation</span><a href="../docs/index.html">Reference</a><a href="../platforms.html">Platforms</a><a href="../docs/patterns.html">Patterns and pitfalls</a><a href="../docs/stability.html">Stability policy</a><a href="../changelog.html">Release notes</a></div><div class="dr-g"><span class="dr-h">Ecosystem</span><a href="../ui.html">Eskiu UI</a><a href="../gpu.html">GPU</a><a href="../packages.html">Packages</a><a href="../showcase.html">Built with Eskiu</a></div><a class="dr-gh" href="https://github.com/eskiu-lang/eskiu">GitHub</a></nav>
   </header>
   <div class="bar layout has-toc">
-    <aside class="side" aria-label="Documentation"><span class="grp">Language</span><nav><a href="index.html">Overview</a><a href="getting-started.html">Getting started</a><a href="spec.html">Spec</a><a href="patterns.html">Patterns</a><a href="grammar.html">Grammar</a><a href="build.html">Tooling</a><a href="stability.html">Stability</a><a href="glossary.html">Glossary</a></nav><span class="grp">Compiler internals</span><nav><a href="internals.html" aria-current="page">Overview</a><a href="architecture.html">Architecture</a><a href="design.html">Design</a><a href="abi.html">ABI</a><a href="async-design.html">Async</a><a href="self-hosting.html">Self-hosting</a><a href="http2-design.html">HTTP/2</a><a href="api.html">C++ API</a><a href="debugging.html">Debugging</a><a href="contributing.html">Contributing</a><a href="roadmap.html">Roadmap</a></nav></aside>
+    <aside class="side" aria-label="Documentation"><span class="grp">Language</span><nav><a href="index.html">Overview</a><a href="getting-started.html">Getting started</a><a href="spec.html">Spec</a><a href="patterns.html">Patterns</a><a href="grammar.html">Grammar</a><a href="commands.html">Tooling</a><a href="build.html">Build</a><a href="stability.html">Stability</a><a href="glossary.html">Glossary</a></nav><span class="grp">Compiler internals</span><nav><a href="internals.html" aria-current="page">Overview</a><a href="architecture.html">Architecture</a><a href="design.html">Design</a><a href="abi.html">ABI</a><a href="async-design.html">Async</a><a href="self-hosting.html">Self-hosting</a><a href="http2-design.html">HTTP/2</a><a href="api.html">C++ API</a><a href="debugging.html">Debugging</a><a href="contributing.html">Contributing</a><a href="dev-glossary.html">Glossary</a><a href="roadmap.html">Roadmap</a></nav></aside>
     <main class="content" id="main-content">
-      <details class="side-m"><summary>Compiler internals / Compiler internals</summary><div class="inner"><span class="grp">Language</span><nav><a href="index.html">Overview</a><a href="getting-started.html">Getting started</a><a href="spec.html">Spec</a><a href="patterns.html">Patterns</a><a href="grammar.html">Grammar</a><a href="build.html">Tooling</a><a href="stability.html">Stability</a><a href="glossary.html">Glossary</a></nav><span class="grp">Compiler internals</span><nav><a href="internals.html" aria-current="page">Overview</a><a href="architecture.html">Architecture</a><a href="design.html">Design</a><a href="abi.html">ABI</a><a href="async-design.html">Async</a><a href="self-hosting.html">Self-hosting</a><a href="http2-design.html">HTTP/2</a><a href="api.html">C++ API</a><a href="debugging.html">Debugging</a><a href="contributing.html">Contributing</a><a href="roadmap.html">Roadmap</a></nav></div></details>
+      <details class="side-m"><summary>Compiler internals / Compiler internals</summary><div class="inner"><span class="grp">Language</span><nav><a href="index.html">Overview</a><a href="getting-started.html">Getting started</a><a href="spec.html">Spec</a><a href="patterns.html">Patterns</a><a href="grammar.html">Grammar</a><a href="commands.html">Tooling</a><a href="build.html">Build</a><a href="stability.html">Stability</a><a href="glossary.html">Glossary</a></nav><span class="grp">Compiler internals</span><nav><a href="internals.html" aria-current="page">Overview</a><a href="architecture.html">Architecture</a><a href="design.html">Design</a><a href="abi.html">ABI</a><a href="async-design.html">Async</a><a href="self-hosting.html">Self-hosting</a><a href="http2-design.html">HTTP/2</a><a href="api.html">C++ API</a><a href="debugging.html">Debugging</a><a href="contributing.html">Contributing</a><a href="dev-glossary.html">Glossary</a><a href="roadmap.html">Roadmap</a></nav></div></details>
 <h1 id="eskiu-compiler-developer-documentation">Eskiu Compiler: Developer Documentation</h1>
 <p>This section covers the internals of the compiler: its full compilation pipeline, AST design, type system, semantic analysis, and LLVM-based code generation layer. It is written for contributors who want to understand how the compiler works, add a new language feature, fix a bug, or extend the test suite. Familiarity with C++17 and a basic understanding of LLVM IR are assumed; no prior compiler experience is required.</p>
 <hr>
@@ -286,7 +286,7 @@ clang hello.o -o hello
 </tr>
 <tr>
 <td><a href="https://github.com/eskiu-lang/eskiu/blob/main/docs/dev/compile-speed.md"><code>compile-speed.md</code></a></td>
-<td>Where a compile spends its time, how to measure it (<code>ESKIU_TIME_PHASES</code>, Time Profiler), what was sped up</td>
+<td>Where a compile spends its time, how to measure it (<code>--time</code>, Time Profiler), the object cache, what was sped up</td>
 </tr>
 <tr>
 <td><a href="self-hosting.html"><code>self-hosting.md</code></a></td>
@@ -302,7 +302,7 @@ clang hello.o -o hello
 </tr>
 <tr>
 <td><a href="design.html"><code>design.md</code></a></td>
-<td>Rationale for key decisions: C-style syntax, no GC, implicit interfaces, monomorphic templates</td>
+<td>Rationale for key decisions: C-style syntax, no GC, implicit interfaces, monomorphized generics</td>
 </tr>
 <tr>
 <td><a href="async-design.html"><code>async-design.md</code></a></td>
@@ -333,6 +333,18 @@ clang hello.o -o hello
 <td>Native EIR backends (<code>--emit-asm</code>, <code>--emit-c</code>, <code>--backend=eir</code>): value model, ABI, runtime, gate</td>
 </tr>
 <tr>
+<td><a href="https://github.com/eskiu-lang/eskiu/blob/main/docs/dev/udp-design.md"><code>udp-design.md</code></a></td>
+<td>UDP and <code>NetAddr</code> in <code>&lt;net&gt;</code>: the API, the per-OS differences, what is left (async calls)</td>
+</tr>
+<tr>
+<td><a href="https://github.com/eskiu-lang/eskiu/blob/main/docs/dev/ui-error-recovery.md"><code>ui-error-recovery.md</code></a></td>
+<td>Historical design note: error recovery in the ui package (<code>catch (_)</code>, <code>ErrorBoundary</code>), shipped in Eskiu 0.14.0 and ui 0.2.0</td>
+</tr>
+<tr>
+<td><a href="dev-glossary.html"><code>glossary.md</code></a></td>
+<td>Terms for the compiler's internals: AST nodes, passes, LLVM concepts</td>
+</tr>
+<tr>
 <td><a href="https://github.com/eskiu-lang/eskiu/blob/main/kernel/README.md"><code>../../kernel/README.md</code></a></td>
 <td>The freestanding bare-metal ARM64 kernel demo (no libc; boots in QEMU), a worked example of <code>--freestanding</code> + inline asm</td>
 </tr>
@@ -340,9 +352,9 @@ clang hello.o -o hello
 </table></div>
 <hr>
 <h2 id="current-state">Current State</h2>
-<p>All compiler phases and editor tooling are complete and tested end-to-end. The language covers async/await, the full HTTP/2 stack (framing, HPACK with Huffman, streams and flow control, the multiplexed server, and TLS/ALPN), sum types with <code>match</code>, monomorphic and bounded generics (<code>&lt;T: Iface&gt;</code> / <code>&lt;T: A + B&gt;</code>), and a broad stdlib (allocators, threading, sockets, the async runtime, JSON, and more). The type checker is the single type resolver, and codegen consumes its resolved expression types.</p>
+<p>Both compilers implement the whole language and agree over the test corpus; the C++ <code>eskiuc</code> is the released binary. The language covers async/await, the full HTTP/2 stack (framing, HPACK with Huffman, streams and flow control, the multiplexed server, and TLS/ALPN), sum types with <code>match</code>, monomorphic and bounded generics (<code>&lt;T: Iface&gt;</code> / <code>&lt;T: A + B&gt;</code>), and a broad stdlib (allocators, threading, sockets, the async runtime, JSON, and more). The type checker is the single type resolver, and codegen consumes its resolved expression types.</p>
 <p>The compiler is also <strong>self-hosted</strong>: the whole pipeline is reimplemented in Eskiu under <code>selfhost/</code>, reaching a 3-stage bootstrap fixpoint with a code generator feature-complete against the C++ corpus (see <a href="self-hosting.html"><code>self-hosting.md</code></a>). The Eskiu-written compiler is behaviorally equivalent to the C++ one over the whole corpus (CI-gated) and dual-built as <code>eskiuc-esk</code>, with the C++ binary staying the shipped artifact. Release history is in the <a href="https://github.com/eskiu-lang/eskiu/blob/main/CHANGELOG.md">changelog</a>; the roadmap is in <a href="roadmap.html"><code>roadmap.md</code></a>.</p>
-<p>The VS Code extension provides real-time error squiggles, hover type info, and go-to-definition via two CLI flags (<code>--hover-at</code>, <code>--definition-at</code>).</p>
+<p>The editors (the VS Code extension, and the language server <code>editor/vscode/server.js</code> for Neovim, Helix, Zed and IntelliJ) get errors, hover, completion, go to definition, references and the outline from <code>eskiuc</code> editor modes (<code>--diagnostics=json</code>, <code>--overlay</code>, <code>--hover-at</code>, <code>--definition-at</code>, <code>--complete-at</code>, <code>--references-at</code>, <code>--symbols</code>).</p>
 <hr>
 <h2 id="architecture-at-a-glance">Architecture at a Glance</h2>
 <div class="tablewrap"><table>
@@ -381,17 +393,22 @@ clang hello.o -o hello
 </tr>
 <tr>
 <td>Code generator</td>
-<td><code>codegen/codegen_{module,type,scope,decl,stmt,expr,call,closure,adt,cabi}.cpp</code>, <code>codegen.h</code> (no single <code>codegen/codegen.cpp</code>)</td>
-<td>Walks the AST via visitor, emits LLVM IR using <code>llvm::IRBuilder&lt;&gt;</code>; handles GEP, vtable dispatch, monomorphic template instantiation, and C ABI lowering for <code>extern</code> aggregates; consumes the type checker's resolved type table</td>
+<td><code>codegen/codegen_*.cpp</code>, split by topic (module, type, scope, decl, struct, stmt, expr, unary, member, call, call_expr, template_call, closure, adt, try, safe, byptr, aggcopy, cabi, cabi_sig, repl), and <code>codegen.h</code></td>
+<td>Walks the AST via visitor, emits LLVM IR using <code>llvm::IRBuilder&lt;&gt;</code>; handles GEP, vtable dispatch, monomorphized generic instantiation, and C ABI lowering for <code>extern</code> aggregates; consumes the type checker's resolved type table</td>
 </tr>
 <tr>
-<td>Entry point</td>
-<td><code>main.cpp</code> + <code>main_support.cpp</code>, <code>main_build.cpp</code>, <code>fmt.cpp</code></td>
-<td><code>main.cpp</code>: CLI dispatch, routing <code>--test-*</code> flags to the right pass and driving object emission (its options in <code>main_options.h</code>, the test modes in <code>main_modes.h</code>). The surrounding machinery: stdlib-path resolution from the executable's own path (<code>main_support.cpp</code>), loading the program, linking objects into an executable and running it for <code>eskiuc run</code> (<code>main_build.cpp</code>), and <code>eskiuc fmt</code>, the source formatter (<code>fmt.cpp</code>)</td>
+<td>Driver</td>
+<td><code>main.cpp</code> (+ <code>main_options.h</code>, <code>main_modes.h</code>, <code>main_tools.h</code>, <code>main_compile.h</code>), <code>main_support.cpp</code>, <code>main_build.cpp</code>, <code>cli.cpp</code>, <code>diag_json.cpp</code></td>
+<td><code>main.cpp</code>: CLI dispatch, the <code>--test-*</code> and editor modes, driving object emission. <code>main_support.cpp</code> resolves the stdlib from the executable's own path and loads the program; <code>main_build.cpp</code> links objects into an executable and runs it for <code>eskiuc run</code>; <code>cli.cpp</code> holds the commands' usage texts and usage errors; <code>diag_json.cpp</code> writes <code>--diagnostics=json</code></td>
+</tr>
+<tr>
+<td>Tools</td>
+<td><code>repl.cpp</code> (+ <code>repl_*.h</code>), <code>pkg.cpp</code> (+ <code>pkg_*.h</code>), <code>build_cache.cpp</code>, <code>fmt.cpp</code>, <code>doctor.cpp</code></td>
+<td><code>eskiuc repl</code> over the LLVM ORC JIT; the package manager (<code>eskiu.toml</code>, <code>eskiu.lock</code>, git fetching, <code>new</code>/<code>add</code>/<code>build</code>/<code>run</code>/<code>test</code>/<code>fetch</code>); the object cache; <code>eskiuc fmt</code>; <code>eskiuc doctor</code></td>
 </tr>
 </tbody>
 </table></div>
-<p><strong>Pipeline.</strong> lexer parser type checker async transform <strong>type checker RE-RUN on the transformed AST (the single resolver, producing a per-expression <code>ty::Type</code> table)</strong> codegen (consumes that table; <code>getTypeFromString</code> dispatches on <code>ty::Type::parse</code>, the one grammar interpreter; codegen does not re-derive expression types).</p>
+<p><strong>Pipeline.</strong> lexer parser type checker (the single resolver, producing a per-expression <code>ty::Type</code> table) in a program with an <code>async</code> function, async transform and a <strong>type checker re-run on the transformed AST</strong> codegen (consumes that table; <code>getTypeFromString</code> dispatches on <code>ty::Type::parse</code>, the one grammar interpreter; codegen does not re-derive expression types).</p>
 <p><strong>Where to look first:</strong></p>
 <ul>
 <li>Adding a new statement or expression type: <code>ast/ast.h</code> <code>parser/</code> <code>sema/</code> (<code>type_checker.cpp</code> + the <code>typecheck_*.cpp</code> split) <code>codegen/</code>, in that order.</li>
