@@ -11,7 +11,7 @@ How to diagnose issues in the lexer, parser, type checker, and code generator.
 | `--test-typechecker` | Tokenizes + parses + type checks | Errors as `error: file:line:col: message`, or "Type checking succeeded!" | Diagnosing undefined variables, type mismatches, struct field errors |
 | `--test-codegen` | Full pipeline except linking | LLVM IR text via `module->print()` | Diagnosing wrong IR types, missing terminators, LLVM verification failures |
 
-Each mode exits 0 on success; diagnostics go to stderr as `error: file.esk:line:col: message`. Pick the earliest mode whose output is already wrong: a defect at the lexer level is much easier to read in `--test-lexer` than in the final IR.
+Each mode exits 0 on success; diagnostics go to stderr as `error: file.esk:line:col: message`. Examples of each output are in [commands.md](../lang/commands.md#looking-inside-the-compiler). Pick the earliest mode whose output is already wrong: a defect at the lexer level is much easier to read in `--test-lexer` than in the final IR.
 
 ## Golden-IR Snapshot Oracle
 
@@ -53,9 +53,9 @@ For defects that only show up at run time:
 
 Both compose with `eskiuc run` (flags go before the script: `eskiuc run --asan f.esk`). Reach for these when a program type-checks, compiles, and produces wrong or nondeterministic results at run time rather than a compile-time diagnostic. They are also run as a CI gate over the test corpus.
 
-## Editor Tooling: `--hover-at` / `--definition-at`
+## Editor Modes: `--hover-at` / `--definition-at`
 
-The VS Code extension drives two CLI flags that are also useful for manual diagnosis:
+The editors call several modes (`--hover-at`, `--definition-at`, `--references-at`, `--complete-at`, `--symbols`). Two of them are also useful for manual diagnosis:
 
 - `--hover-at LINE:COL` runs the pipeline through the type checker and prints the inferred Eskiu type of the innermost AST node containing that position (read straight from the resolved expression-type table). Use it to confirm what type the resolver actually assigned an expression.
 - `--definition-at LINE:COL` finds the symbol at that position and prints the `file:line:col` where it was declared.
