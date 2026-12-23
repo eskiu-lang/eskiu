@@ -107,8 +107,9 @@ bool Repl::initJit() {
     // binary are far from JIT memory, and a 32-bit reference to their data cannot go
     // through a stub as a call can.
     jtmb->setCodeModel(llvm::CodeModel::Large);
+    // Variadic: LLVM 23 also passes the JITLink memory manager, which RuntimeDyld does not use.
     builder.setObjectLinkingLayerCreator(
-        [](llvm::orc::ExecutionSession& es)
+        [](llvm::orc::ExecutionSession& es, auto&&...)
             -> llvm::Expected<std::unique_ptr<llvm::orc::ObjectLayer>> {
             auto layer = std::make_unique<llvm::orc::RTDyldObjectLinkingLayer>(
                 es, [](const llvm::MemoryBuffer&) { return std::make_unique<SehMemoryManager>(); });
