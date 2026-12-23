@@ -140,7 +140,7 @@ static llvm::cl::opt<bool> NoStrictAliasing("fno-strict-aliasing",
     llvm::cl::cat(EskiuCat));
 
 static llvm::cl::opt<bool> Freestanding("freestanding",
-    llvm::cl::desc("Compile without libc — alloc/free use esk_alloc/esk_free"),
+    llvm::cl::desc("Compile without libc: alloc/free use esk_alloc/esk_free"),
     llvm::cl::cat(EskiuCat));
 
 static llvm::cl::opt<std::string> Diagnostics("diagnostics",
