@@ -62,10 +62,11 @@ extern "C" __declspec(dllimport) unsigned int __stdcall SetErrorMode(unsigned in
 extern "C" int __gxx_personality_v0(...);
 #else
 #include <cstdarg>
-#include <unwind.h>
 // mingw: the SEH personality, and the C99 printf family the stdlib calls on Windows.
 extern "C" int __gxx_personality_seh0(...);
 extern "C" int __mingw_vsnprintf(char*, size_t, const char*, va_list);
+// libgcc's resume of a cleanup's unwind (not through <unwind.h>, which includes <windows.h>).
+extern "C" void _Unwind_Resume(struct _Unwind_Exception*);
 #endif
 
 #include "repl_values.h"
