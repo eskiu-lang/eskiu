@@ -50,7 +50,7 @@ Eskiu is a statically typed systems programming language: native code through LL
 | **Preprocessor** | `#define` (object- and function-like), `#undef`, `#ifdef`/`#ifndef`, `#if`/`#elif` with `defined(X)`, `#else`/`#endif`, `#error`, `#pragma pack`, `#pragma link`; predefined OS and architecture macros |
 | **Errors** | `error: file.esk:8:22: message` for lexer, preprocessor, parser and type errors, naming the file the error is in |
 | **HTTP/2** | `<http2>` frame codec + connection/stream state machine, `<hpack>` header compression, `<tls>` (h2 over OpenSSL with ALPN), `<http2_server>` (h2c): full multiplexed HTTP/2 stack |
-| **Stdlib** | Core (`<result>`, `<list>`, `<string>`, `<math>`, `<io>`, `<mem>`, `<fs>`, `<path>`, `<base64>`, `<json>`, `<time>`, `<env>`); memory (`<alloc>`, `<sysheap>`); concurrency (`<threading>`, `<atomic>`); the async runtime (`<eventloop>`, `<future>`, `<executor>`, `<net_async>`, `<timer>`, `<channel>`, `<futureval>`); sum types (`<either>`); networking (`<net>`, `<http>`, `<http_async>`); and the HTTP/2 stack (`<http2>`, `<hpack>`, `<tls>`, `<http2_server>`) |
+| **Stdlib** | Core (`<result>`, `<list>`, `<map>`, `<string>`, `<math>`, `<io>`, `<mem>`, `<bytes>`, `<sort>`, `<random>`); files and processes (`<fs>`, `<path>`, `<process>`, `<env>`, `<dotenv>`, `<args>`, `<term>`, `<log>`); data (`<json>`, `<csv>`, `<base64>`, `<hash>`, `<uuid>`, `<url>`, `<regex>`, `<multipart>`, `<time>`); memory (`<alloc>`, `<sysheap>`); concurrency (`<threading>`, `<atomic>`); the async runtime (`<eventloop>`, `<future>`, `<executor>`, `<net_async>`, `<timer>`, `<channel>`, `<futureval>`); sum types (`<either>`); networking (`<net>` with TCP and UDP, `<dns>`, `<http>`, `<http_async>`, `<fetch>`, `<fetch_tls>`); and the HTTP/2 stack (`<http2>`, `<hpack>`, `<tls>`, `<http2_server>`) |
 
 ---
 
@@ -95,9 +95,15 @@ postfix     f() a[i] a.b ++ -- ?
 | `--link-arg=ARG`            | Pass an extra argument to the linker            |
 | `--no-default-libs`         | Link only the `-l` libraries given (no `#pragma link`, no implied runtimes) |
 | `eskiuc run file.esk [-- args]` | Compile to a temp executable and run it     |
+| `eskiuc repl [file.esk ...]` | Interactive session over the JIT            |
+| `eskiuc new` / `add` / `build` / `test` / `fetch` | Package commands (see [build.md](build.md)) |
 | `eskiuc doctor` | What this machine has for native, package and cross builds, and what is missing |
 | `eskiuc fmt [--check] [--width N] file.esk` | Format source in place; `--width` also breaks code lines longer than N |
 | `-Wall` / `-Wextra`         | Lint warnings / signed-unsigned comparison warnings |
+| `-w` / `-Werror`            | No warnings / every warning is an error         |
+| `--time`                    | Wall time of each compile phase                 |
+| `--cache` / `--no-cache`    | Reuse the object of an identical compile (default on) / do not |
+| `--subsystem=console\|windows` | Windows subsystem of the linked program      |
 | `--diagnostics=json`        | Errors and warnings as JSON lines on stderr, with stable ids |
 | `--asan` / `--ubsan`        | AddressSanitizer / trapping bounds checks       |
 | `--safe[=LIST]`             | Run-time checks that report the location and abort: `bounds`, `overflow`, `null` (all without a list) |
@@ -114,4 +120,5 @@ postfix     f() a[i] a.b ++ -- ?
 | `--test-codegen`            | Print LLVM IR                                   |
 | `--hover-at LINE:COL`       | Print inferred type of expression at position   |
 | `--definition-at LINE:COL`  | Print definition location of symbol at position |
+| `--complete-at` / `--references-at LINE:COL`, `--symbols`, `--overlay=PATH=FILE` | Editor modes: completions, references, the outline, unsaved text |
 | `--version`                 | Print version                                   |
