@@ -28,7 +28,7 @@ Eskiu is a statically typed systems programming language: native code through LL
 | Category | Features |
 |---|---|
 | **Types** | `int`, `int8`–`int64`, `uint`–`uint64`, `float`, `double`, `bool`, `char`, `string`, `void`, `*T` pointers, `?*T` checked nullable pointers, `T[N]` fixed arrays, `T[]` slices, `union`, `type` aliases |
-| **Literals** | Decimal, hex `0xFF`, octal `0755`, float (`1.5`, `2.5e-3`), string (with adjacent concat), char, bool, null; no suffixes (`3.5f`, `1_000` are errors) |
+| **Literals** | Decimal, hex `0xFF`, octal `0755`, binary `0b1010`, `_` digit separators (`1_000`), float (`1.5`, `2.5e-3`), string (with adjacent concat), char, bool, null; no suffixes (`3.5f` is an error) |
 | **Operators** | Arithmetic `+ - * / %`, bitwise `& \| ^ ~ << >>`, comparison, logical, compound `+= -=` etc., `++`/`--`, ternary `c ? a : b`, typed pointer arith `ptr+n` (advances by `sizeof(*ptr)`), `sizeof(T)`, user-defined `operator` overloads |
 | **Control flow** | `if`/`else`, `for` (with decl init), `for (x in ...)`, `while`, `do`/`while`, `switch`/`case`, `match`, `break`/`continue` (optionally labeled), `return`, `defer`/`errdefer` |
 | **Functions** | C-style, `extern` C ABI (functions and global variables), variadic, template `fn<T>(T x)`, default parameter values (`src_file()`/`src_line()`/`src_col()` record the call site), `export` C entry points (`--emit-header` writes their C header) |

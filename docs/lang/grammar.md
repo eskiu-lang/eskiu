@@ -29,9 +29,12 @@ comments separate tokens and are otherwise insignificant.
 
 ```
 IDENT      = [A-Za-z_] [A-Za-z0-9_]*
-INT_LIT    = [1-9][0-9]*  |  '0' [0-7]*  |  '0x' [0-9A-Fa-f]+   // leading 0 = octal (C rule)
-FLOAT_LIT  = [0-9]+ '.' [0-9]+ EXP?  |  [0-9]+ EXP
-EXP        = ('e' | 'E') ('+' | '-')? [0-9]+
+INT_LIT    = [1-9] DEC*  |  '0' OCTD*  |  ('0x' | '0X') '_'? HEXD+  |  ('0b' | '0B') '_'? BIND+
+                                                         // leading 0 = octal (C rule)
+FLOAT_LIT  = DEC+ '.' DEC+ EXP?  |  DEC+ EXP
+EXP        = ('e' | 'E') ('+' | '-')? DEC+
+DEC, OCTD, HEXD, BIND = a decimal, octal, hex or binary digit; a single '_' may sit
+                        between two digits of any literal: 1_000, 0xFF_FF, 1e1_0
 STRING_LIT = '"' ( escape | not('"') )* '"'        // adjacent literals concatenate: "a" "b" == "ab"
 CHAR_LIT   = "'" ( escape | not("'") ) "'"
 escape     = '\' ( 'n' | 't' | 'r' | 'f' | 'v' | 'a' | 'b' | '\' | '"' | "'" | '?'  // string and char share the set

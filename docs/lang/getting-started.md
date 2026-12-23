@@ -289,8 +289,8 @@ int perms = 0755;  // a leading 0 means octal, as in C (493)
 ```
 
 Literals follow C. `08` (an invalid octal digit) and `0x` with no digits are
-errors, and so is any suffix: write `1000` rather than `1_000`, and `3.5` rather
-than `3.5f`.
+errors, and so is any suffix: write `3.5` rather than `3.5f`. A `_` between digits
+is a separator: `1_000_000`, `0xFF_FF`.
 
 ### Pointer types
 
