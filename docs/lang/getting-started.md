@@ -3,7 +3,7 @@
 A hands-on introduction to the Eskiu language. You will go from zero to writing
 and inspecting real compiled programs in about 30 minutes.
 
-All code blocks in this document compile and run with **Eskiu v0.17.0**.
+Every complete program (one with `main`) in this document compiles and runs with **Eskiu v0.17.0**; shorter snippets show part of one.
 
 ---
 

@@ -295,8 +295,8 @@ EIR lowers `defer` statements and scope-exit cleanup actions into explicit contr
 Consider this Eskiu program:
 
 ```eskiu
-fn add(int a, int b) -> int {
-    let sum = a + b;
+int add(int a, int b) {
+    int sum = a + b;
     if (sum > 10) {
         return sum * 2;
     }
