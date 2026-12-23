@@ -19,6 +19,9 @@ project follows the compatibility rules in [docs/lang/stability.md](docs/lang/st
   breaks the next receive. Design in `docs/dev/udp-design.md`.
 - `net_set_nonblocking` is in `<net>` (it was in `<net_async>`, which still has it through
   `<net>`), for a program that polls a socket from its own loop.
+- `eskiuc repl` runs on Windows, exceptions included: the JIT registers the SEH unwind tables
+  of the code it loads and reaches DLL symbols through 64-bit addresses. All the REPL
+  transcripts run in the Windows CI.
 - `<libc>` declares `strtok` and `strtok_r` (on Windows, `strtok_r` calls the CRT's
   `strtok_s`), so ported C code that splits strings builds without its own `extern`.
 
