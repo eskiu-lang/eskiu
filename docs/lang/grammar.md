@@ -172,8 +172,8 @@ already has static storage).
 type        = '?'? 'const'? ptr* base suffix*      // leading '?' = checked nullable pointer `?*T`
 suffix      = array | '*' 'const'?                   // arrays and trailing pointers, any order
 base        = scalar-type
-            | IDENT ( '<' type (',' type)* '>' )?   // named type or template instance
-            | 'fn' '(' (type (',' type)*)? ')' '->' type   // function-pointer type
+            | IDENT ( '<' type (',' type)* '>' )?   // named type or generic instance
+            | 'fn' '(' (type (',' type)*)? ')' '->' type   // function type
 ptr         = '*' '?'?                               // leading-pointer (spec) spelling; `*?*T` (a `?`
                                                      // before another '*') points to a nullable pointer
 array       = '[' const-expr? ']'                    // integer constant expression; empty = slice `T[]`
@@ -284,7 +284,7 @@ The parser implements the binary levels by precedence climbing, so an operator c
 of any length parses without deep recursion. Nesting (parentheses, blocks, nested
 statements and lambdas) is limited to 100000 levels, past which the parser reports
 `nesting too deep`. A type nests at most 1000 levels (each pointer level, array
-dimension, template argument list and fn type counts one, and so does the innermost
+dimension, generic argument list and function type counts one, and so does the innermost
 type), past which the parser reports `type nesting too deep`.
 
 ```
@@ -293,7 +293,7 @@ primary =
   | IDENT
   | array-lit                                          // { e0, e1, … }  (initializes an array)
   | IDENT struct-init                                  // Name { … }
-  | IDENT '<' type (',' type)* '>' ( '(' arg-list? ')' | struct-init )  // turbofish call / templated literal
+  | IDENT '<' type (',' type)* '>' ( '(' arg-list? ')' | struct-init )  // explicit type arguments: generic call / generic struct literal
   | '(' expr ')'
   | lambda
   | 'sizeof' '(' type ')'           // a bare name, or a spelling over a known type (`*Node`)

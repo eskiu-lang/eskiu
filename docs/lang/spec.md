@@ -118,7 +118,7 @@ forms work in a `#if` expression.
 -3.14    -0.5
 ```
 
-Negative literals are first-class values and can be used in any expression context, including global variable initialisers and struct field initialisers.
+Negative literals are first-class values and can be used in any expression context, including global variable initializers and struct field initializers.
 
 **Float literals** contain a decimal point. They have type `double` (f64) by default;
 assigning one to a `float` (f32) variable or field coerces it down (a `double`→`float`
@@ -514,11 +514,11 @@ pt.y = 2.5;
 
 ### 4.5 Volatile Variables
 
-The `volatile` qualifier prevents the compiler (via LLVM) from optimising away loads and stores to a variable. It is required for memory-mapped I/O (MMIO) registers whose value may change or have side effects outside the program's control.
+The `volatile` qualifier prevents the compiler (via LLVM) from optimizing away loads and stores to a variable. It is required for memory-mapped I/O (MMIO) registers whose value may change or have side effects outside the program's control.
 
 ```eskiu
 volatile let uart: *uint8 = (*uint8) 0x3F8;
-*uart = 'A';   // store is always emitted, not eliminated by optimiser
+*uart = 'A';   // store is always emitted, not eliminated by optimizer
 
 volatile *uint8 status = (*uint8) 0x3FD;   // the same, in the C-style declaration form
 ```
@@ -527,7 +527,7 @@ volatile *uint8 status = (*uint8) 0x3FD;   // the same, in the C-style declarati
 
 ### 4.6 Constants (`const`)
 
-The `const` qualifier declares an immutable, typed binding. It prefixes either declaration form, must be initialised, and may not be reassigned:
+The `const` qualifier declares an immutable, typed binding. It prefixes either declaration form, must be initialized, and may not be reassigned:
 
 ```eskiu
 const int MAX = 100;
@@ -597,7 +597,7 @@ The `static` qualifier gives a **local** variable a single instance that persist
 
 ```eskiu
 int next() {
-    static int c = 0;   // initialised once, at load time
+    static int c = 0;   // initialized once, at load time
     c = c + 1;
     return c;
 }
@@ -607,7 +607,7 @@ next();   // 2
 next();   // 3
 ```
 
-A `static` local's initializer must be a **compile-time constant**; a runtime expression is rejected. An uninitialised `static` local is zero-initialised. Two `static` locals in different functions never alias, even if they share a name. `static` on a global is rejected, since a global already has static storage. A closure that uses a `static` local refers to that one cell, like a global, rather than capturing a copy.
+A `static` local's initializer must be a **compile-time constant**; a runtime expression is rejected. An uninitialized `static` local is zero-initialized. Two `static` locals in different functions never alias, even if they share a name. `static` on a global is rejected, since a global already has static storage. A closure that uses a `static` local refers to that one cell, like a global, rather than capturing a copy.
 
 The same constant rule applies to a **global** variable's initializer, as in C: it may be a literal, an enum member, a top-level `const`, `sizeof`, the address of a global (`&g`), a non-capturing lambda, any unary, binary, ternary or cast expression over those (`int C = 3 + 1;`, `double q = 1.0 / 4.0;`), or an array or struct literal built from them. A top-level function name is a constant too (`Op g = add;`, as in C): it decays to a closure with no environment. A call or a read of a non-`const` variable is a compile error ("initializer of global 'X' is not a compile-time constant"), since no code runs before `main` to compute it.
 
@@ -2282,8 +2282,8 @@ method whose first parameter is that primitive, e.g. `int cmp(int, int)` makes
 `int` satisfy `interface Ord { int cmp(Ord other); }`. Inside a generic body a
 constrained call `t.cmp(x)` on such a `t` lowers to `cmp(t, x)`. So both
 `max<T: Ord>(int…)` and a constraint-bounded `Map<K: Hashable, V>` over `int` keys
-type-check and compile. (The function-pointer `HashMap<K, V>` from the standard
-library remains for cases where you want to thread `hash`/`eq` explicitly.)
+type-check and compile. (`HashMap<K, V>`, which takes `hash`/`eq` as function values, from the standard
+library remains for cases where you want to pass them explicitly.)
 
 ---
 
@@ -2322,7 +2322,7 @@ import <mem>;
 free(buf);
 ```
 
-`alloc<T>`/`free` are ordinary generic stdlib functions. There is no `alloc` keyword. (`alloc_with`, the explicit-allocator primitive, *is* a built-in; see §11.5.) Every allocation must be paired with exactly one `free`. Double-free and use-after-free are undefined behaviour.
+`alloc<T>`/`free` are ordinary generic stdlib functions. There is no `alloc` keyword. (`alloc_with`, the explicit-allocator primitive, *is* a built-in; see §11.5.) Every allocation must be paired with exactly one `free`. Double-free and use-after-free are undefined behavior.
 
 ### 11.3 Pointer Arithmetic
 
@@ -2358,7 +2358,7 @@ if (p != null) {
 }
 ```
 
-Dereferencing `null` is undefined behaviour. The compiler does not insert null checks.
+Dereferencing `null` through a plain `*T` is undefined behavior: the compiler inserts no null check unless the program is built with `--safe` (or `--safe=null`). A `?*T` is checked at compile time (§3.2.1).
 
 ### 11.5 Freestanding Mode
 
@@ -2412,7 +2412,7 @@ void uart_putc(uint8 c) {
 }
 ```
 
-Every load and store through a `volatile` pointer is emitted as a `volatile load` / `volatile store` in LLVM IR, preventing the optimiser from caching, reordering, or eliminating the access.
+Every load and store through a `volatile` pointer is emitted as a `volatile load` / `volatile store` in LLVM IR, preventing the optimizer from caching, reordering, or eliminating the access.
 
 ---
 
@@ -2498,7 +2498,7 @@ compiler passes the target's C type, converting an argument to it and widening t
 back (zero-extending a `size_t`). Declare such parameters with these names; an `int64` in
 their place is only right on 64-bit targets. The same holds across function values: such an
 extern used as a `fn(...)` value is called with `int64`s like any Eskiu function, and an
-Eskiu function passed for an extern's fn-typed parameter whose type spells these names
+Eskiu function passed for an extern's function-typed parameter whose type spells these names
 receives and returns the C widths that C passes.
 
 ### 13.2 Extern Variables
@@ -2577,7 +2577,7 @@ qsort((*void)&arr[0], (int64)5, (int64)4, (*void)cmp);   // (*void)cmp is the ra
 ```
 
 The callback's signature must match what the C side expects (C ABI). This works
-only for top-level functions (a closure or fn-pointer variable still carries an
+only for top-level functions (a closure or a function-value variable still carries an
 environment and is not C-callable). A callback that takes or returns a struct by
 value works too: C reaches it through a generated thunk with the C calling
 convention. So does one with a `va_list` parameter, such as a C library's
@@ -2595,7 +2595,7 @@ extern void qsort(*void base, size_t n, size_t size, fn(*void, *void)->int cmp);
 qsort((*void)&arr[0], (int64)5, (int64)4, cmp);
 ```
 
-Passing anything else there (a lambda, a fn-typed variable) is a compile error.
+Passing anything else there (a lambda, a function-typed variable) is a compile error.
 
 ---
 
@@ -2737,7 +2737,7 @@ String_free(&n);
 ### 14.4 String scripting helpers
 
 These follow the stdlib ownership rule: a `*String out` is cleared and refilled
-(the caller initialised it and frees it), a `self` String is edited in place, and
+(the caller initialized it and frees it), a `self` String is edited in place, and
 split results are `List<String>`s of owned Strings released with
 `String_split_free`. Lengths, widths and indices count bytes; case mapping
 changes ASCII letters only and leaves every other byte (UTF-8 included) as is.
@@ -2780,7 +2780,7 @@ Predicates and mappers take the element by value (`fn(T)->bool`, `fn(T)->U`,
 `fn(A, T)->A`), so a lambda fits directly. Equality takes two pointers and
 returns 1 or 0 (`fn(*T, *T)->int`), the shape `HashMap` and `<sort>` use, so
 `int_eq` from `<map>` works. A function that builds a list appends to an `out`
-List the caller initialised. Elements are copied by value.
+List the caller initialized. Elements are copied by value.
 
 | Function | Behavior |
 |---|---|
@@ -2822,7 +2822,7 @@ move back, no tombstones), so a slot pointer from `_at` is invalid after a
 remove as well as after a growing insert. The strings `Map_keys` returns are the
 map's own copies, valid until their entry is removed or the map freed.
 
-`Set<T>` is a hash set over `HashMap<T, uint8>`, initialised with the same
+`Set<T>` is a hash set over `HashMap<T, uint8>`, initialized with the same
 `hash`/`eq` callbacks (`int_hash`/`int_eq`, `cstr_hash`/`cstr_eq` for `string`
 elements by content, which stores the pointer and not a copy):
 
@@ -2839,7 +2839,7 @@ seen.free();
 
 `<net>` wraps the POSIX BSD socket API for TCP. The `net_*` helpers cover the
 common path; the raw `extern`s (`socket`, `bind`, …) and a portable
-`sockaddr_in` are also exported for anything more specialised. It is a pure
+`sockaddr_in` are also exported for anything more specialized. It is a pure
 stdlib module. Sockets need no compiler support beyond the C FFI.
 
 ```eskiu
@@ -3356,7 +3356,7 @@ delim, &t)` takes another delimiter (`;`, `\t`, ...) and `csv_parse_buf(data, n,
 and `""` (one quote); lines end with LF, CRLF or a lone CR; a final line ending adds no
 row, while a blank line elsewhere is a row with one empty field. They return 0, or -1 for
 an unterminated quoted field or text after a closing quote, with `CsvTable_error(&t,
-&out)` giving `line L, col C: ...`. The parse initialises `t`; free it with
+&out)` giving `line L, col C: ...`. The parse initializes `t`; free it with
 `CsvTable_free` in both cases.
 
 `CsvReader` reads the same format one row at a time without a String per field, for
@@ -3405,7 +3405,7 @@ letters, digits, `_`, `.` and `-`; a later assignment wins.
 many it set; `dotenv_load_override(path)` replaces existing ones too. On a read failure
 or a syntax error they return -1 and set nothing; `dotenv_error(&out)` describes it
 (`line N: ...` or `cannot read PATH: reason`) and `dotenv_error_line()` is the line (0
-for a read failure). `dotenv_parse(text, &map)` fills an initialised `Map<string>`
+for a read failure). `dotenv_parse(text, &map)` fills an initialized `Map<string>`
 without touching the environment and returns the number of assignments; the map owns
 the value copies, so free it with `dotenv_free`.
 

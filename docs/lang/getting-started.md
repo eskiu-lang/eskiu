@@ -662,19 +662,19 @@ as the first argument.
 
 A method can also be written as a free function named `Type_method` whose first
 parameter is the receiver. To call it on a `const` value, declare the receiver
-`const T* self`; a method with a plain `*T self` may change the value, so calling
+`const *T self`; a method with a plain `*T self` may change the value, so calling
 it on a `const` is an error:
 
 ```eskiu
 import <io>;
 
 struct P { int x; }
-int  P_get(const P* self) { return self.x; }
+int  P_get(const *P self) { return self.x; }
 void P_set(*P self, int v) { self.x = v; }
 
 int main() {
     const P c = P { x: 4 };
-    printf("%d\n", c.get());   // fine: P_get takes const P*
+    printf("%d\n", c.get());   // fine: P_get takes const *P
     // c.set(9);               // error: cannot call method 'set' on a read-only value
     return 0;
 }

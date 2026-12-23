@@ -521,7 +521,7 @@ The async stack decomposes into independently testable layers:
 - **Codegen**. No async-specific path: the transform emits structs/switch/closures/
   casts/atomics that codegen already handles.
 
-The hand-written coroutine over `future.esk` is the behavioural oracle: the same
+The hand-written coroutine over `future.esk` is the behavioral oracle: the same
 logic expressed in `async`/`await` must match it, and the suite adds a cancellation
 test (the leaf fd is deregistered and the frame freed) and a thread-affinity test
 (completion on a worker, resume observed on the home executor's thread).
