@@ -1,6 +1,6 @@
 # Roadmap
 
-Where Eskiu stands and what comes next. 0.13 is the first public release; per-release detail is in
+Where Eskiu stands and what comes next. Per-release detail is in
 [`CHANGELOG.md`](../../CHANGELOG.md), and what can change between releases is in
 [stability.md](../lang/stability.md).
 
@@ -19,7 +19,7 @@ first-class in the language without giving up general systems use.
 
 - **Tooling.** `eskiuc run` for scripts, `eskiuc repl` for trying code, `eskiuc new` /
   `add` / `build` / `test` for packages, `eskiuc fmt`, and editor support in VS Code-based
-  editors and JetBrains IDEs through the same compiler modes.
+  editors, JetBrains IDEs, Neovim, Helix and Zed through the same compiler modes.
 
 - **Apps.** [ui](https://github.com/eskiu-packages/ui) draws native views on iOS and Android,
   the DOM on the web and a webview window on macOS from one Eskiu codebase. `ui serve`
@@ -34,7 +34,8 @@ first-class in the language without giving up general systems use.
   closures with escape analysis, exceptions, `defer`/`errdefer`, slices, checked nullable
   pointers, operator overloading, inline assembly, async/await.
 - **Standard library.** Collections, strings, JSON, regex, time, random, allocators,
-  threads and atomics, an async runtime, and HTTP/1.1, HTTP/2 and TLS servers.
+  threads and atomics, an async runtime, TCP and UDP sockets, and HTTP/1.1, HTTP/2 and TLS
+  servers.
 - **Targets.** Native on macOS arm64, Linux x86-64 and arm64, and Windows x86-64, with
   prebuilt binaries for all four. Cross-compilation to WebAssembly (emscripten and WASI),
   Android and iOS, with static and shared library outputs for app builds, to 32-bit ARM
@@ -54,6 +55,13 @@ first-class in the language without giving up general systems use.
   oracle checked against clang, a negative-program corpus, and the stdlib parsers under
   AddressSanitizer).
 
+## Next: 0.17.1
+
+A patch release of fixes and additions that break nothing: UDP sockets and `NetAddr` in
+`<net>` ([`udp-design.md`](udp-design.md)), `net_set_nonblocking`, the REPL on Windows,
+`strtok`, function values on 32-bit cross targets, and the emscripten heap and stack
+defaults. The list is the `[Unreleased]` section of the changelog.
+
 ## Next: 0.18
 
 - **Build times.** Measured on `examples/scripts/organize.esk` (11 stdlib imports, the
@@ -72,8 +80,8 @@ first-class in the language without giving up general systems use.
 - **Eskiu in LangArena.** All 50 benchmarks of
   [LangArena](https://github.com/kostya/LangArena) are ported with matching checksums: Eskiu
   runs at C's speed on the 39 algorithmic ones and at about 1.28 times C's time over all 50,
-  with byte-identical output from both compilers. Propose it upstream as Goose was added (PR
-  #28): a directory with the sources, a Makefile and run scripts, a Docker image from the Linux
+  with byte-identical output from both compilers. Propose it upstream the way the Goose
+  language was added (LangArena pull request #28): a directory with the sources, a Makefile and run scripts, a Docker image from the Linux
   release, and the entry in `benchmarks.rb`.
 
 ## Next: 1.0

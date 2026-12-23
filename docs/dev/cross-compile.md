@@ -172,6 +172,11 @@ way, so `strlen`, `memcpy`, `malloc`, `read` or `snprintf` are right on every ta
 program that declares such a function itself should do the same; an `int64` there is wrong
 on a 32-bit target (on WebAssembly the call traps on the signature mismatch).
 
+The rule holds for function values too. An extern used as a `fn(...)` value (`strlen`
+passed where a `fn(string)->int64` is expected) gets a thunk that converts its arguments
+and result, and an Eskiu function that C calls back through an extern's `fn(..., size_t)`
+parameter receives an `int64` as its own signature says.
+
 ## WebAssembly
 
 `--target wasm32-unknown-emscripten` builds for [emscripten](https://emscripten.org), the
