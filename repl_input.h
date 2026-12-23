@@ -10,10 +10,8 @@
 
 namespace {
 
-// The thrown value of an Eskiu exception: { int64 size, char* type, payload }. Not inlined:
-// the caller has it as the `void*` a handler binds, its first word, and GCC would take the
-// reads past that word for out-of-bounds ones.
-__attribute__((noinline)) std::string describeException(void* ex) {
+// The thrown value of an Eskiu exception: { int64 size, char* type, payload }.
+std::string describeException(void* ex) {
     if (!ex) return "";
     const char* p = (const char*)ex;
     const char* type = readAt<const char*>(p + 8);

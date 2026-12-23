@@ -202,11 +202,18 @@ bool Repl::compileAndRun(Attempt& a, const std::string& valueSemaType,
 #endif
                       << "); the session may be unstable" << std::endl;
         }
-    } catch (void*& ex) {
-        // The thrown object is the Eskiu exception itself (typed void*, its first word).
+    } catch (void*) {
+        // The thrown object is the Eskiu exception itself, typed void* (its first word). A
+        // handler's `void*&` may bind a copy of that word (g++ on mingw), so the object's
+        // address comes from the exception_ptr, which holds it as its one pointer in both
+        // libstdc++ and libc++.
         threw = true;
         fflush(stdout);
-        std::string d = describeException((void*)&ex);
+        std::exception_ptr ep = std::current_exception();
+        static_assert(sizeof ep == sizeof(void*), "exception_ptr is one pointer");
+        void* obj = nullptr;
+        std::memcpy(&obj, (const void*)&ep, sizeof obj);
+        std::string d = describeException(obj);
         std::cerr << "error: uncaught exception" << (d.empty() ? "" : ": " + d) << std::endl;
     } catch (...) {
         threw = true;
