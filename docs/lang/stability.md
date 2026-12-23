@@ -32,8 +32,10 @@ moves forward with warnings instead of failing to compile.
 A function marked deprecated still works:
 
 ```eskiu
-int Rect_area(const Rect* self) { return self.w * self.h; }
-deprecated("use Rect_area") int rect_area(const Rect* r) { return Rect_area(r); }
+struct Rect { int w; int h; }
+
+int Rect_area(const *Rect self) { return self.w * self.h; }
+deprecated("use Rect_area") int rect_area(const *Rect r) { return Rect_area(r); }
 ```
 
 A call to `rect_area` prints `warning: 'rect_area' is deprecated: use Rect_area`, at the
@@ -44,3 +46,18 @@ calls another deprecated name without warning its users.
 
 The C ABI of `extern` functions, the object files and the command-line flags of `eskiuc`
 documented in `eskiuc --help` follow the same rules as the standard library.
+
+## What is not covered
+
+These can change in any release, without a deprecation period:
+
+- The experimental EIR back end and its flags (`--backend=eir`, `--emit-asm`, `--emit-c`,
+  `--emit-obj`, `--run-eir`, `--test-eir`).
+- The self-hosted compiler `eskiuc-esk`, which is built for testing and is not released.
+- The output of the phase dump modes (`--test-lexer`, `--test-parser`,
+  `--test-typechecker`, `--test-codegen`) and of the editor modes (`--hover-at`,
+  `--complete-at`, `--symbols` and the others), which serve tools that ship with the
+  compiler. In the JSON diagnostics (`--diagnostics=json`) an id changes only when the
+  fixed words of its message do ([diagnostics.md](../dev/diagnostics.md)).
+- The LLVM IR the compiler generates, and the names of compiler-generated symbols.
+- Names that start with `_`, in the standard library and in packages.
