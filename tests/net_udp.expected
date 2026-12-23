@@ -1,0 +1,9 @@
+v4: 4 4 pong 1
+v6: 4 4 pong 1
+dual-stack: cut 4, from IPv4 1
+answer 2 2
+empty -1 1
+1 192.168.1.4:9000
+1 [2001:db8::7]:53
+0
+equal 1

@@ -1,0 +1,68 @@
+// UDP over <net>: loopback echo on IPv4 and IPv6, a dual-stack socket answering an IPv4
+// peer, a cut datagram, a non-blocking receive with nothing waiting, NetAddr text.
+import <net>;
+import <mem>;
+import <io>;
+
+void show(*NetAddr a) {
+    string s = NetAddr_format(a);
+    printf("%s\n", s);
+    free(s);
+}
+
+void echo(string host, string label) {
+    int server = net_udp_bind(host, 0);
+    NetAddr at;
+    net_local_addr(server, &at);
+    NetAddr to;
+    net_addr_parse(host, at.port, &to);
+    int client = net_udp_open(to.family);
+    net_sendto(client, (*void)"ping", 4, &to);
+    char[64] buf;
+    NetAddr from;
+    int64 n = net_recvfrom(server, (*void)&buf[0], 64, &from);
+    net_sendto(server, (*void)"pong", 4, &from);
+    NetAddr back;
+    int64 m = net_recvfrom(client, (*void)&buf[8], 56, &back);
+    buf[8 + m] = 0;
+    printf("%s: %lld %lld %s %d\n", label, n, m, (string)&buf[8], NetAddr_equal(&back, &to) ? 1 : 0);
+    net_close(client);
+    net_close(server);
+}
+
+int main() {
+    echo("127.0.0.1", "v4");
+    echo("::1", "v6");
+
+    int any = net_udp_bind("", 0);
+    NetAddr at;
+    net_local_addr(any, &at);
+    NetAddr to;
+    net_addr_parse("127.0.0.1", at.port, &to);
+    int client = net_udp_open(NET_IPV4);
+    net_sendto(client, (*void)"0123456789", 10, &to);
+    char[16] buf;
+    NetAddr from;
+    int64 cut = net_recvfrom(any, (*void)&buf[0], 4, &from);
+    printf("dual-stack: cut %lld, from IPv4 %d\n", cut, from.family == NET_IPV4 ? 1 : 0);
+    int64 sent = net_sendto(any, (*void)"ok", 2, &from);
+    int64 got = net_recvfrom(client, (*void)&buf[0], 16, null);
+    printf("answer %lld %lld\n", sent, got);
+
+    net_set_nonblocking(any);
+    int64 none = net_recvfrom(any, (*void)&buf[0], 16, null);
+    printf("empty %lld %d\n", none, net_would_block());
+    net_close(client);
+    net_close(any);
+
+    NetAddr a;
+    printf("%d ", net_addr_parse("192.168.1.4", 9000, &a) ? 1 : 0);
+    show(&a);
+    printf("%d ", net_addr_parse("2001:db8::7", 53, &a) ? 1 : 0);
+    show(&a);
+    printf("%d\n", net_addr_parse("not an address", 1, &a) ? 1 : 0);
+    NetAddr b;
+    net_addr_parse("2001:db8::7", 53, &b);
+    printf("equal %d\n", NetAddr_equal(&a, &b) ? 1 : 0);
+    return 0;
+}
