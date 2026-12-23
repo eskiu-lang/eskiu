@@ -219,7 +219,9 @@ def make_rewriter(srcdir, prefix=""):
         anchor = ""
         if "#" in target:
             target, anchor = target.split("#", 1)
-            anchor = "#" + anchor
+            # GitHub keeps a hyphen per removed space ("13-extern--c-interop"); the site's
+            # slugify collapses them, so collapse here too.
+            anchor = "#" + re.sub(r"-{2,}", "-", anchor)
         if not target:  # pure in-page anchor
             return f'href="{anchor}"'
         if "://" in target:  # already absolute
