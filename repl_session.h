@@ -154,6 +154,7 @@ bool Repl::initJit() {
     // runtime DLLs comes from this binary too.
     add("__gxx_personality_seh0", (const void*)&__gxx_personality_seh0);
     add("__mingw_vsnprintf", (const void*)&__mingw_vsnprintf);
+    add("_Unwind_Resume", (const void*)&_Unwind_Resume);
 #endif
     add("_ZTIPv", (const void*)&typeid(void*));
     if (auto err = jd.define(llvm::orc::absoluteSymbols(std::move(eh)))) {
