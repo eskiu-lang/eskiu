@@ -261,6 +261,15 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
 </ul>
 <h3 id="fixed">Fixed</h3>
 <ul>
+<li>Builds that run at once (<code>eskiuc test</code>, two terminals) no longer fail fetching the same
+  package or native library ("could not unpack", "could not create"): each unpacks into a
+  directory of its own and the first to finish wins. Both compilers.</li>
+<li>Windows: a test no longer crashes at start (0xC0000043) because another test's build was
+  copying a package's DLL (onnxruntime.dll) next to it in <code>build/tests</code>: each DLL is copied
+  under a name of its own and renamed into place, and one in use is kept. Both compilers.</li>
+<li>A native library whose download fails is reported as a failed download (and falls back to
+  the system's library) even when curl exits 0, as curl 8.14 does with <code>--retry</code> for a
+  missing <code>file://</code> URL. Both compilers.</li>
 <li>
 <p>A function whose parameters are pointers spelled one way passes where a fn type spells
   them the other way: the C++ compiler rejected <code>handle(*HttpRequest, *HttpResponse)</code> for

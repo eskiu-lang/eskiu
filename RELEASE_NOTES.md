@@ -22,6 +22,9 @@ as a tutorial for beginners. Nothing in it breaks a program that compiles with 0
   widths across function values.
 - On emscripten, `<dns>` and the socket timeout options use the right layout and numbers,
   and a program gets a growing heap and a 1 MiB stack.
+- Builds that run at once (`eskiuc test`) no longer collide when fetching the same package
+  or native library, or when copying a package's DLLs next to their programs on Windows.
+- A failed download of a native library is reported as one even when curl exits 0.
 
 ## Documentation
 
