@@ -7,6 +7,17 @@ project follows the compatibility rules in [docs/lang/stability.md](docs/lang/st
 
 ---
 
+## [Unreleased]
+
+### Fixed
+
+- Builds that run at once (`eskiuc test`, two terminals) no longer fail fetching the same
+  package or native library ("could not unpack", "could not create"): each unpacks into a
+  directory of its own and the first to finish wins. Both compilers.
+- A native library whose download fails is reported as a failed download (and falls back to
+  the system's library) even when curl exits 0, as curl 8.14 does with `--retry` for a
+  missing `file://` URL. Both compilers.
+
 ## [0.17.1] - 2026-12-23
 
 ### Added
