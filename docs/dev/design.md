@@ -8,7 +8,7 @@ This document records the reasoning behind the architectural and language choice
 
 Eskiu was built in response to a concrete problem: compute-intensive work usually gets split across several languages, each strong at one thing. A typical pipeline uses C for performance-critical code, Go for concurrent services, C++ for libraries, and Python for glue, and every seam between them adds a toolchain, its own idioms, and an interop cost.
 
-Eskiu's answer is a single language with the power of C and the immediacy of a scripting language: it compiles to native code through LLVM, yet `eskiuc run file.esk` runs a `.esk` file directly, the way you would a Python or Ruby script. It starts from solid systems foundations and grows upward into the domain, so it can cover that ground without trading native performance for ergonomics.
+Eskiu's answer is a single language: it compiles to native code through LLVM, with explicit memory and the C ABI, yet `eskiuc run file.esk` runs a `.esk` file directly, the way you would a Python or Ruby script. It starts from solid systems foundations and grows upward into the domain, so it can cover that ground without trading native performance for ergonomics.
 
 **Foundation phase.** Establish a language that can do everything C can do: native performance, explicit memory, direct access to any C library. Validate it against real production code before claiming it works. This phase is complete: the first target program, a C-interop crypto pipeline (AES and RSA through OpenSSL), was ported to Eskiu and ran faster than its reference C implementation, with the crypto stage matching hand-written C.
 
