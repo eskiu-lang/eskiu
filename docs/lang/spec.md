@@ -2606,7 +2606,7 @@ Eskiu ships a set of standard library files in the `stdlib/` directory. Import a
 | `stdlib/io.esk`       | `extern` declarations for `printf`, `fprintf`, `sprintf`, `scanf`, `puts`, `getchar`, `putchar`; console helpers `print`, `println`, `print_err`, `println_err`, `read_line`, `input`, `read_all_stdin`, and the C streams `io_stdin`/`io_stdout`/`io_stderr` |
 | `stdlib/mem.esk`      | Heap allocation `alloc<T>(n)` / `free(p)` (libc, or `esk_alloc`/`esk_free` under `--freestanding`); plus `extern` `memcpy`, `memset`, `memmove`, `memcmp`, `strlen` |
 | `stdlib/fs.esk`       | File I/O: `fs_open`, `fs_close`, `fs_flush`, `fs_read`, `fs_readline`, `fs_write`, `fs_puts`, `fs_seek`, `fs_tell`, `fs_size`, `fs_read_all`, `fs_write_all`, `fs_eof`, `fs_error`. Text files (`fs_read_text`, `fs_write_text`, `fs_append_text`, `fs_read_lines`), metadata (`FileStat`, `fs_stat`, `fs_lstat`, `fs_exists`, `fs_is_dir`, `fs_is_file`), directories (`fs_mkdir`, `fs_mkdir_p`, `fs_remove`, `fs_remove_all`, `fs_rename`, `fs_copy`, `fs_list_dir`, `fs_walk`, `fs_glob`, `fs_match`), `fs_cwd`, `fs_chdir`, `fs_temp_file`, `fs_temp_dir`, `fs_temp_base`, and errors (`fs_last_error`, `fs_errno`, `fs_errno_missing`); see [Files and directories](#files-and-directories-fs) |
-| `stdlib/net.esk`      | TCP sockets: `net_tcp_listen`, `net_accept`, `net_accept_addr` (accept + peer IPv4), `net_tcp_connect` (a dotted IPv4 address, or a host name or IPv6 address resolved through `<dns>`), `net_send`, `net_recv`, `net_send_str`, `net_close`, socket timeouts (`net_set_recv_timeout`, `net_set_send_timeout`, `net_set_timeouts`, `net_would_block`; the `struct timeval` is two C `long`s, so 8 bytes on 32-bit ARM), deadlines (`net_deadline`, `NET_TIMED_OUT`) and a blocking readiness wait (`net_wait_ready`, over `poll` / `WSAPoll`) (plus the raw POSIX `extern`s and a portable `sockaddr_in`) |
+| `stdlib/net.esk`      | TCP and UDP sockets (UDP and `NetAddr` in `stdlib/_net/`): `net_udp_bind`, `net_udp_open`, `net_sendto`, `net_recvfrom`, `net_udp_connect`, `net_set_broadcast`, `NetAddr` (`net_addr_parse`, `net_addr_resolve`, `NetAddr_format`, `NetAddr_equal`, `net_local_addr`), `net_set_nonblocking`, `net_tcp_listen`, `net_accept`, `net_accept_addr` (accept + peer IPv4), `net_tcp_connect` (a dotted IPv4 address, or a host name or IPv6 address resolved through `<dns>`), `net_send`, `net_recv`, `net_send_str`, `net_close`, socket timeouts (`net_set_recv_timeout`, `net_set_send_timeout`, `net_set_timeouts`, `net_would_block`; the `struct timeval` is two C `long`s, so 8 bytes on 32-bit ARM), deadlines (`net_deadline`, `NET_TIMED_OUT`) and a blocking readiness wait (`net_wait_ready`, over `poll` / `WSAPoll`) (plus the raw POSIX `extern`s and a portable `sockaddr_in`) |
 | `stdlib/alloc.esk`    | Allocators over caller-provided memory for `alloc_with` (see §11.5): `Bump`, `Arena`, `Pool`, `FirstFit`, each with `_init`/`_alloc` (and `_free`/`_reset`/`_save`/`_restore` as applicable) |
 | `stdlib/time.esk`     | `time_now_ms`, `time_now_s`, `time_monotonic_ms`, `time_sleep_ms`; a UTC civil calendar: `DateTime` (year/month/day/hour/min/sec plus `wday`/`yday`), `time_to_utc(t, &dt)` (epoch seconds to fields), `DateTime_to_epoch`, and `DateTime_format_iso` (ISO 8601, e.g. `2026-07-13T18:30:00Z`); local time (`time_to_local`, `time_local_offset`), `time_format`/`time_parse`/`time_parse_local` with strftime-style specifiers, `time_format_duration`, `Stopwatch` |
 | `stdlib/random.esk`   | `Rng`, a seedable xoshiro256\*\* generator (not cryptographic): `Rng_seed`, `Rng_next` (raw 64-bit), `Rng_below` (unbiased `[0, n)`), `Rng_range` (`[lo, hi)`), `Rng_bool`, `Rng_double` (`[0.0, 1.0)`), `Rng_fill` (random bytes) |
@@ -2639,7 +2639,7 @@ Eskiu ships a set of standard library files in the `stdlib/` directory. Import a
 | `stdlib/sysheap.esk`  | `Heap`, a general-purpose heap that `mmap`s OS pages and runs `FirstFit` over them, providing allocation with no libc `malloc` (suitable as a freestanding backend) |
 | `stdlib/future.esk`   | The async runtime's `Future<T>` (the interface the compiler's async lowering targets): the `state`/`waker`/`on_drop` handshake, `future_new`/`Future_complete`/`Future_poll`/`Future_drop`/`Future_free`/`Future_free_polled` (the latter also frees the waker a hand-driven `Future_poll` installed), and the generic combinators `spawn<T>`, `select2<A,B>` (first of two), `join2<A,B>` (all of two) |
 | `stdlib/executor.esk` | `Executor`, a thread that owns an event loop plus a thread-safe ready-queue of wakers woken through a self-pipe, so a waker (a coroutine resume) always runs on the executor's own thread: `executor_new`, `Executor_schedule`, `Executor_run`, `Executor_stop`, `Executor_free` |
-| `stdlib/net_async.esk`| Leaf futures for non-blocking network I/O over `<eventloop>`: `net_set_nonblocking`, `net_read_async`, `net_write_async`, `net_accept_async`, each registers an fd and completes its `*Future<int>` when ready; `net_read_deadline_async`, `net_write_deadline_async` and `net_ready_deadline_async` race the same against a `timer_after` (via `select2`) and complete with `NET_TIMED_OUT` once the deadline passes |
+| `stdlib/net_async.esk`| Leaf futures for non-blocking network I/O over `<eventloop>`: `net_read_async`, `net_write_async`, `net_accept_async`, each registers an fd and completes its `*Future<int>` when ready; `net_read_deadline_async`, `net_write_deadline_async` and `net_ready_deadline_async` race the same against a `timer_after` (via `select2`) and complete with `NET_TIMED_OUT` once the deadline passes |
 | `stdlib/timer.esk`    | `timer_after(lp, ms)`, a `*Future<int>` that completes once `ms` of monotonic time elapses, driven by the loop's timer wheel; combine with a read for a real timeout |
 | `stdlib/channel.esk`  | `Chan<T>`, an async message channel over the Future runtime: `chan_new<T>(cap)`, `Chan_send`, `Chan_recv` (a `*Future<T>` that completes with the next item), and `Chan_free` |
 | `stdlib/either.esk`   | The standard sum types `Option<T>` and `Either<A,B>` (generic algebraic enums) plus helpers (`Option_is_some`/`Option_unwrap_or`, …) |
@@ -2870,6 +2870,38 @@ int main() {
 | `net_set_recv_timeout(fd, ms)` / `net_set_send_timeout(fd, ms)` / `net_set_timeouts(fd, recv_ms, send_ms)` | Bound a blocking `recv` / `send` (`SO_RCVTIMEO` / `SO_SNDTIMEO`; 0 waits forever). One that runs out returns `-1` with `net_would_block()` 1 |
 | `net_deadline(ms) -> int64` | An absolute monotonic deadline `ms` from now (0 for none), for the `*_deadline` reads and writes, which return `NET_TIMED_OUT` (-3) once it passes |
 | `net_wait_ready(fd, mode, deadline) -> int` | Wait until `fd` is readable (`mode` 0) or writable (1) by `deadline` (0 = none), with `poll` (`WSAPoll` on Windows): 0 when ready (an error or hang-up counts, for the next call to report), `NET_TIMED_OUT` once the deadline passed, `-1` if the wait failed |
+
+| `net_set_nonblocking(fd)` | Put a socket in non-blocking mode: a `recv`, `accept` or `net_recvfrom` with nothing waiting returns `-1` at once with `net_would_block()` 1, so a program's loop can poll it |
+
+Datagrams (UDP) travel between `NetAddr` values: an IPv4 or IPv6 address and a port, a plain
+struct (`family` is `NET_IPV4` or `NET_IPV6`, `port` in host order, `ip` 16 bytes in network
+order, `scope` for an IPv6 link-local address) that is copied and compared freely.
+
+```eskiu
+int fd = net_udp_bind("", 9000);              // every interface, IPv6 and IPv4
+net_set_nonblocking(fd);
+NetAddr from;
+int64 n = net_recvfrom(fd, buf, 1500, &from); // -1 and net_would_block() when none waits
+if (n >= 0) { net_sendto(fd, buf, n, &from); }
+```
+
+| Helper | Effect |
+|---|---|
+| `net_udp_bind(host, port) -> int` | A datagram socket bound to `host` and `port`: `""` for every interface (an IPv6 socket that takes IPv4 peers too, or IPv4 where the system lacks IPv6), else a literal address or a name of the machine. Port 0 takes a free one. The fd or `-1` |
+| `net_udp_open(family) -> int` | An unbound datagram socket (`NET_IPV4` or `NET_IPV6`, which reaches IPv4 peers too); the system binds it on the first send |
+| `net_sendto(fd, buf, n, *to) -> int64` | Send `n` bytes as one datagram to `to`; the bytes sent or `-1` |
+| `net_recvfrom(fd, buf, cap, *from) -> int64` | Receive one datagram (cut to `cap` bytes when longer, on every OS) and its sender (`from` may be null); the bytes read or `-1` |
+| `net_udp_connect(fd, *to) -> int` | Fix the peer: `net_send` / `net_recv` then work, and datagrams from elsewhere are dropped |
+| `net_set_broadcast(fd, on) -> int` | Allow sends to an IPv4 broadcast address (`SO_BROADCAST`) |
+| `net_addr_parse(text, port, *out) -> bool` | A literal IPv4 or IPv6 address (`"10.0.0.2"`, `"::1"`, `"fe80::1%en0"`), no lookup |
+| `net_addr_resolve(host, port, *out) -> bool` | The host's first address through the system resolver |
+| `NetAddr_format(*a) -> string` | `"10.0.0.2:9000"` or `"[::1]:9000"` (the caller frees it) |
+| `NetAddr_equal(*a, *b) -> bool` / `net_local_addr(fd, *out) -> bool` | Compare two addresses; the address a socket is bound to |
+
+An IPv4 peer of a dual-stack socket arrives as `NET_IPV4` (not as an IPv4-mapped IPv6
+address), and an answer to it goes out mapped. On Windows a datagram to a closed port does
+not make the next `net_recvfrom` fail (`SIO_UDP_CONNRESET` is off). Multicast is not covered
+yet.
 
 `sockaddr_in` differs between macOS and Linux; `<net>` selects the right layout
 at compile time using the predefined `__APPLE__` / `__linux__` macro (see §18).

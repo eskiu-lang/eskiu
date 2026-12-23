@@ -11,6 +11,14 @@ project follows the compatibility rules in [docs/lang/stability.md](docs/lang/st
 
 ### Added
 
+- UDP in `<net>`: `net_udp_bind`, `net_udp_open`, `net_sendto`, `net_recvfrom`,
+  `net_udp_connect` and `net_set_broadcast`, over `NetAddr`, an IPv4 or IPv6 address and port
+  (`net_addr_parse`, `net_addr_resolve`, `NetAddr_format`, `NetAddr_equal`,
+  `net_local_addr`). A socket bound to `""` takes IPv6 and IPv4 peers; a datagram longer than
+  the buffer is cut the same way on every OS; on Windows a send to a closed port no longer
+  breaks the next receive. Design in `docs/dev/udp-design.md`.
+- `net_set_nonblocking` is in `<net>` (it was in `<net_async>`, which still has it through
+  `<net>`), for a program that polls a socket from its own loop.
 - `<libc>` declares `strtok` and `strtok_r` (on Windows, `strtok_r` calls the CRT's
   `strtok_s`), so ported C code that splits strings builds without its own `extern`.
 
