@@ -23,6 +23,16 @@
 #include "codegen/codegen.h"
 
 #include "llvm/ExecutionEngine/Orc/LLJIT.h"
+#if defined(_WIN32)
+#include "llvm/ExecutionEngine/Orc/RTDyldObjectLinkingLayer.h"
+#include "llvm/ExecutionEngine/SectionMemoryManager.h"
+// Declared here rather than through <windows.h>, whose macros (IN, OUT, DELETE) collide
+// with the compiler's own names.
+extern "C" __declspec(dllimport) unsigned char __stdcall RtlAddFunctionTable(
+    void* table, unsigned long count, unsigned long long base);
+extern "C" __declspec(dllimport) unsigned char __stdcall RtlDeleteFunctionTable(void* table);
+extern "C" __declspec(dllimport) unsigned int __stdcall SetErrorMode(unsigned int mode);
+#endif
 #include "llvm/ExecutionEngine/Orc/ExecutionUtils.h"
 #include "llvm/ExecutionEngine/Orc/ThreadSafeModule.h"
 #include "llvm/ExecutionEngine/Orc/AbsoluteSymbols.h"
@@ -309,12 +319,9 @@ int Repl::run(const std::vector<std::string>& files) {
 
 int runRepl(const std::vector<std::string>& files) {
 #if defined(_WIN32)
-    // The JIT registers no Windows (SEH) unwind tables for the code it loads, so code that
-    // throws cannot run, and sessions were not reliable: the REPL is left out on Windows.
-    (void)files;
-    std::cerr << "error: `eskiuc repl` is not available on Windows in this release; "
-                 "run a file with `eskiuc run file.esk`" << std::endl;
-    return 1;
+    // A crash in JIT code ends the process with an error instead of waiting on the
+    // Windows error dialog (SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX).
+    SetErrorMode(SetErrorMode(0) | 0x1 | 0x2);
 #endif
     llvm::InitializeNativeTarget();
     llvm::InitializeNativeTargetAsmPrinter();

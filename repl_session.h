@@ -53,13 +53,72 @@ private:
     void loadLibs(const std::vector<std::string>& libs);
 };
 
+#if defined(_WIN32)
+// Windows finds a function's unwind info, and so the frames a C++ exception crosses,
+// through tables registered with RtlAddFunctionTable. RuntimeDyld hands each COFF object's
+// .pdata to registerEHFrames; its entries are RVAs from the object's image base, the lowest
+// address a section of it was loaded at (one manager per object tracks it). The .xdata
+// handler RVA of a function with a landing pad points at a stub RuntimeDyld writes into
+// .xdata itself (the personality lives in this binary, out of 32-bit range), so .xdata is
+// placed in executable memory.
+class SehMemoryManager : public llvm::SectionMemoryManager {
+    uint64_t base = UINT64_MAX;
+    std::vector<void*> tables;
+    void note(uint8_t* p) {
+        if (p && (uint64_t)p < base) base = (uint64_t)p;
+    }
+
+public:
+    uint8_t* allocateCodeSection(uintptr_t size, unsigned align, unsigned id,
+                                 llvm::StringRef name) override {
+        uint8_t* p = SectionMemoryManager::allocateCodeSection(size, align, id, name);
+        note(p);
+        return p;
+    }
+    uint8_t* allocateDataSection(uintptr_t size, unsigned align, unsigned id,
+                                 llvm::StringRef name, bool readOnly) override {
+        uint8_t* p = name == ".xdata"
+                         ? SectionMemoryManager::allocateCodeSection(size, align, id, name)
+                         : SectionMemoryManager::allocateDataSection(size, align, id, name,
+                                                                     readOnly);
+        note(p);
+        return p;
+    }
+    void registerEHFrames(uint8_t* addr, uint64_t, size_t size) override {
+        if (size < 12 || base == UINT64_MAX) return;
+        if (RtlAddFunctionTable(addr, (unsigned long)(size / 12), base)) tables.push_back(addr);
+    }
+    void deregisterEHFrames() override {
+        for (void* t : tables) RtlDeleteFunctionTable(t);
+        tables.clear();
+    }
+};
+#endif
+
 bool Repl::initJit() {
     auto jtmb = llvm::orc::JITTargetMachineBuilder::detectHost();
     if (!jtmb) {
         llvm::errs() << "error: " << llvm::toString(jtmb.takeError()) << "\n";
         return false;
     }
-    auto j = llvm::orc::LLJITBuilder().setJITTargetMachineBuilder(std::move(*jtmb)).create();
+    llvm::orc::LLJITBuilder builder;
+#if defined(_WIN32)
+    // The large code model reaches every symbol through a 64-bit address: the DLLs and this
+    // binary are far from JIT memory, and a 32-bit reference to their data cannot go
+    // through a stub as a call can.
+    jtmb->setCodeModel(llvm::CodeModel::Large);
+    builder.setObjectLinkingLayerCreator(
+        [](llvm::orc::ExecutionSession& es)
+            -> llvm::Expected<std::unique_ptr<llvm::orc::ObjectLayer>> {
+            auto layer = std::make_unique<llvm::orc::RTDyldObjectLinkingLayer>(
+                es, [](const llvm::MemoryBuffer&) { return std::make_unique<SehMemoryManager>(); });
+            layer->setOverrideObjectFlagsWithResponsibilityFlags(true);
+            layer->setAutoClaimResponsibilityForObjectSymbols(true);
+            return std::unique_ptr<llvm::orc::ObjectLayer>(std::move(layer));
+        });
+#endif
+    builder.setJITTargetMachineBuilder(std::move(*jtmb));
+    auto j = builder.create();
     if (!j) {
         llvm::errs() << "error: " << llvm::toString(j.takeError()) << "\n";
         return false;
