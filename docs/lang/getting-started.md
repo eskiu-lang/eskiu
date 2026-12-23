@@ -1,7 +1,9 @@
 # Getting Started with Eskiu
 
-A hands-on introduction to the Eskiu language. You will go from zero to writing
-and inspecting real compiled programs in about 30 minutes.
+This tutorial goes from installing the compiler to writing structs, generics, closures and
+async code. Each section builds on the ones before it, so read it in order the first time.
+The [language reference](spec.md) has the complete rules, and [patterns.md](patterns.md)
+covers the mistakes people make most often.
 
 Every complete program (one with `main`) in this document compiles and runs with **Eskiu v0.17.0**; shorter snippets show part of one.
 
@@ -9,61 +11,33 @@ Every complete program (one with `main`) in this document compiles and runs with
 
 ## Installation
 
-Prebuilt releases for macOS (Apple silicon and Intel), Linux and Windows install with
-one command; see the [README](../../README.md#install). On Windows, `install.ps1` also
-installs a C toolchain (llvm-mingw) when none is on PATH, so programs link with nothing
-else to set up. To build from source, follow the steps below
-(more detail, Windows and troubleshooting are in [build.md](build.md)).
-
-### Prerequisites
-
-| Tool         | Minimum version | Notes                             |
-| ------------ | --------------- | --------------------------------- |
-| LLVM         | 21+             | Headers and libraries required (CI uses 22) |
-| CMake        | 3.20+           | Build system                      |
-| C++ compiler | C++17           | clang++ or g++                    |
-| C compiler   | any recent      | `cc`, `clang` or `gcc`, used to link executables |
-
-### macOS
+On macOS (Apple silicon or Intel) or Linux (x86-64 or arm64):
 
 ```bash
-brew install llvm cmake
-export LLVM_DIR=$(brew --prefix llvm)/lib/cmake/llvm
+curl -fsSL https://eskiu-lang.org/install.sh | sh
 ```
 
-Add the `export` line to `~/.zshrc` to make it permanent. Then clone and build:
+On Windows (x86-64), in PowerShell:
+
+```powershell
+powershell -c "irm https://eskiu-lang.org/install.ps1 | iex"
+```
+
+The script installs the prebuilt compiler for your platform after checking its checksum.
+`eskiuc` links programs with the system C compiler (`cc`, `clang` or `gcc`); on Windows
+the script also installs llvm-mingw next to `eskiuc` when no C compiler is on `PATH`.
+Check that it works:
 
 ```bash
-git clone https://github.com/eskiu-lang/eskiu.git
-cd eskiu
-cmake -S . -B build
-cmake --build build -j$(sysctl -n hw.ncpu)
+eskiuc --version
+eskiuc doctor
 ```
-
-### Linux (Ubuntu / Debian)
-
-```bash
-sudo apt-get install -y git cmake llvm-22-dev clang-22 build-essential
-git clone https://github.com/eskiu-lang/eskiu.git
-cd eskiu
-cmake -S . -B build -DLLVM_DIR=/usr/lib/llvm-22/lib/cmake/llvm
-cmake --build build -j$(nproc)
-```
-
-### Verify
-
-```bash
-./build/eskiuc --version
-# Eskiu 0.17.0 (LLVM 22.1.6)   (exact LLVM version depends on your install)
-```
-
-Add `./build` to your `PATH` so you can type `eskiuc` from any directory.
 
 `eskiuc doctor` lists what the machine has for each kind of build (the C driver that
 links programs, git and curl for packages, OpenSSL, SDL3, Emscripten, the Android NDK, the
-iOS SDK) and what to install for what is missing. It finds SDL3 the way a build does: the
-`[native.SDL3]` archive of a package (already downloaded, or downloaded by the first build
-that links it), else the system's `libSDL3`.
+iOS SDK) and what to install for what is missing.
+
+To build the compiler from source instead, follow [build.md](build.md).
 
 ---
 
@@ -86,21 +60,10 @@ int main() {
 }
 ```
 
-Compile and run. When the `-o` name has no `.o` extension, `eskiuc` links the
-program into an executable for you (it calls your system C toolchain under the
-hood, exactly as `rustc` does):
+Compile and run it:
 
 ```bash
 eskiuc hello.esk -o hello
-./hello
-```
-
-Prefer the two steps, for example to inspect or reuse the object file? Give the
-output a `.o` name (or pass `-c`) and link it yourself:
-
-```bash
-eskiuc hello.esk -o hello.o   # object only
-clang hello.o -o hello        # link
 ./hello
 ```
 
@@ -109,6 +72,14 @@ Expected output:
 ```
 Hello from Eskiu!
 Result: 8
+```
+
+`eskiuc` compiles the program and links it with the system C compiler. To stop at the
+object file and link it yourself, give the output a `.o` name or pass `-c`:
+
+```bash
+eskiuc hello.esk -o hello.o
+cc hello.o -o hello
 ```
 
 ### Run it like a script
@@ -136,6 +107,17 @@ chmod +x hello.esk
 
 For an optimized build, pass `-O2` (or `-O1`/`-O3`), which runs the LLVM middle-end before
 code generation. The default is `-O0`, which emits naive IR straight to the backend.
+
+A script can also leave out `main`. Its top-level statements then run in order, and a
+`return` among them ends the script with that exit code:
+
+```eskiu
+#!/usr/bin/env -S eskiuc run
+import <io>;
+
+printf("hello\n");
+return 0;
+```
 
 ### Try it in the REPL
 
@@ -184,49 +166,6 @@ The prompt also takes `await`. The input runs on an event loop the session keeps
 
 When the awaited future cannot complete (nothing left on the loop could wake it), the REPL
 prints `error: the awaited future did not complete` instead of waiting forever.
-
-### Peek at the generated IR
-
-Before producing an object file you can ask the compiler to print the LLVM IR it
-would emit:
-
-```bash
-eskiuc hello.esk --test-codegen
-```
-
-Abridged output:
-
-```llvm
-@0 = private unnamed_addr constant [19 x i8] c"Hello from Eskiu!\0A\00", align 1
-@1 = private unnamed_addr constant [12 x i8] c"Result: %d\0A\00", align 1
-
-declare i32 @printf(ptr, ...)
-
-define i32 @add(i32 %a, i32 %b) {
-entry:
-  %b2 = alloca i32, align 4
-  %a1 = alloca i32, align 4
-  store i32 %a, ptr %a1, align 4
-  store i32 %b, ptr %b2, align 4
-  %0 = load i32, ptr %a1, align 4
-  %1 = load i32, ptr %b2, align 4
-  %2 = add i32 %0, %1
-  ret i32 %2
-}
-
-define i32 @main() {
-entry:
-  %result = alloca i32, align 4
-  %0 = call i32 @add(i32 5, i32 3)
-  store i32 %0, ptr %result, align 4
-  ...
-  ret i32 0
-}
-```
-
-String literals become private globals. At the default `-O0`, parameters and local
-variables are stack slots (`alloca`). Add `-O2` to see the optimized IR, where `add`
-is a single `add i32` instruction.
 
 ---
 
@@ -384,24 +323,23 @@ let ptr: *int = &n;   // address-of
 int copy = *ptr;      // dereference → 42
 ```
 
-### Pointer arithmetic
+### Increment, decrement and the conditional operator
+
+`++` and `--` work as in C, before or after the operand, and `c ? a : b` picks one of two
+values:
 
 ```eskiu
-import <mem>;     // alloc<T> / free
 import <io>;
 
 int main() {
-    let buf: *uint8 = alloc<uint8>(4);
-    *buf = 10;
-    *(buf + 1) = 20;
-    *(buf + 2) = 30;
-    printf("%d %d %d\n", *buf, *(buf + 1), *(buf + 2));
-    free(buf);
+    int i = 5;
+    int before = i++;          // before is 5, i is 6
+    int after = ++i;           // i is 7, after is 7
+    string size = i > 6 ? "big" : "small";
+    printf("%d %d %s\n", before, after, size);
     return 0;
 }
 ```
-
-`ptr + n` advances by `n * sizeof(*ptr)` bytes: typed arithmetic. Adding `1` to a `*uint8` moves one byte; adding `1` to a `*int` moves four bytes. `*void` and `*char` are the exceptions: they always use byte-level stride.
 
 ### Cast
 
@@ -465,6 +403,43 @@ int main() {
 }
 ```
 
+### do / while
+
+The body of a `do`/`while` loop runs once before the condition is first checked:
+
+```eskiu
+import <io>;
+
+int main() {
+    int n = 0;
+    do {
+        n++;
+    } while (n < 3);
+    printf("n = %d\n", n);     // 3
+    return 0;
+}
+```
+
+### for-in
+
+`for (x in ...)` walks a range or a collection. A range `a..b` counts from `a` up to, but
+not including, `b`:
+
+```eskiu
+import <io>;
+
+int main() {
+    for (i in 0..4) {
+        printf("%d ", i);      // 0 1 2 3
+    }
+    printf("\n");
+    return 0;
+}
+```
+
+The same loop walks the elements of an array, a slice or a `List<T>` (see
+[Arrays and Slices](#arrays-and-slices)).
+
 ### break and continue
 
 ```eskiu
@@ -481,6 +456,26 @@ int main() {
 ```
 
 Output: `0 1 2 4 5` (one per line).
+
+### Labeled break and continue
+
+A label before a loop lets `break` and `continue` reach an outer loop from an inner one:
+
+```eskiu
+import <io>;
+
+int main() {
+    outer: for (int r = 0; r < 3; r++) {
+        for (int c = 0; c < 3; c++) {
+            if (c == 2) { continue outer; }   // next r
+            if (r == 2) { break outer; }      // leave both loops
+            printf("(%d,%d) ", r, c);
+        }
+    }
+    printf("\n");              // (0,0) (0,1) (1,0) (1,1)
+    return 0;
+}
+```
 
 ### switch / case
 
@@ -537,38 +532,6 @@ int main() {
 }
 ```
 
-### extern for C interop
-
-`extern` declares a function that lives in a C library. The compiler emits an
-LLVM `declare` and the linker resolves it:
-
-```eskiu
-extern int printf(string fmt, ...);
-extern int puts(string s);
-extern double sqrt(double x);
-```
-
-The `...` marks a variadic function, required for `printf`, `scanf`, etc.
-
-The standard library already declares the common C functions, so most programs
-import them instead: `<io>` has `printf`, `puts` and the rest of C stdio, `<mem>` the
-memory and string functions (`memcpy`, `strlen`, `strcmp`, `strstr`, ...), `<math>`
-the libm ones (`sqrt`, `pow`, ...) and `<process>` `process_exit`. Declare an `extern`
-yourself for anything else.
-
-`extern` also declares a **global variable** defined in another translation unit.
-Drop the parentheses and end with a semicolon; the variable resolves at link time,
-so Eskiu can read and write state shared with a C library:
-
-```eskiu
-extern int   opterr;       // libc's getopt flag; read and assign it like any variable
-extern float g_volume;     // a global defined in your own C code
-
-void quiet_getopt() {
-    opterr = 0;
-}
-```
-
 ### Default values and call sites
 
 A parameter can have a constant default; a call that leaves out trailing arguments gets
@@ -588,30 +551,6 @@ int main() {
 }
 ```
 
-### Calling Eskiu from C
-
-`export` before a function definition makes it a C entry point under its own name, with
-the target's C calling convention (structs by value included). `--emit-header` writes
-the C declarations, and an `.a` output builds a static library:
-
-```eskiu
-// geom.esk
-export int sum_ints(*int xs, int n) {
-    int s = 0;
-    for (i in 0..n) { s += xs[i]; }
-    return s;
-}
-```
-
-```bash
-eskiuc geom.esk --emit-header geom.h    # int32_t sum_ints(int32_t* xs, int32_t n);
-eskiuc geom.esk -o libgeom.a
-cc main.c -L. -lgeom -o prog
-```
-
-A `.so`, `.dylib` or `.dll` output with `export` functions offers only those; the rest of
-the program stays hidden. See spec §6.1.4.
-
 ### Declaration order
 
 Definition order doesn't matter: a function can call another that's defined later in the file, and mutual recursion works out of the box. You can also write a body-less forward declaration if you prefer to state a signature up front:
@@ -629,6 +568,37 @@ int is_odd(int n) {
     return is_even(n - 1);
 }
 ```
+
+### must_use and deprecated
+
+`must_use` before a function makes ignoring its result a compile error, for results that
+report a failure or hold memory the caller has to free. `deprecated("message")` keeps a
+function working but warns at each call, which is how a library renames one without
+breaking its users:
+
+```eskiu
+import <io>;
+
+must_use int parse_port(string s) {
+    int n = 0;
+    for (int i = 0; s[i] != '\0'; i++) {
+        n = n * 10 + (s[i] - '0');
+    }
+    return n;
+}
+
+deprecated("use parse_port") int port_of(string s) { return parse_port(s); }
+
+int main() {
+    int p = parse_port("8080");
+    printf("%d\n", p);
+    return 0;
+}
+```
+
+A call such as `parse_port("1");` on its own line is rejected with `result of
+'parse_port' must be used (it is marked must_use)`, and `port_of("1")` prints `warning:
+'port_of' is deprecated: use parse_port`.
 
 ---
 
@@ -718,6 +688,31 @@ stack trace show it as written. Call it with dot syntax on a value
 pass it as a value or to call it from C. Editors offer these functions after `x.`
 (see `editor/vscode`).
 
+### Operator overloading
+
+A function named `operator` followed by the operator defines what that operator does for
+your types:
+
+```eskiu
+import <io>;
+
+struct V2 { float x; float y; }
+
+V2 operator +(V2 a, V2 b) { return V2 { x: a.x + b.x, y: a.y + b.y }; }
+bool operator ==(V2 a, V2 b) { return a.x == b.x && a.y == b.y; }
+
+int main() {
+    V2 p = V2 { x: 1.0, y: 2.0 };
+    V2 q = p + V2 { x: 0.5, y: 0.5 };
+    printf("%.1f %.1f\n", q.x, q.y);   // 1.5 2.5
+    if (q == V2 { x: 1.5, y: 2.5 }) { printf("equal\n"); }
+    return 0;
+}
+```
+
+The operators that can be overloaded, and how a call picks one, are in
+[spec §8.2.1](spec.md#821-operator-overloading).
+
 ### Fixed-size array fields
 
 A struct field can be a fixed-size array:
@@ -731,6 +726,237 @@ struct Packet {
 ```
 
 In LLVM IR this becomes `[858 x i8]`, no heap allocation required.
+
+### Unions
+
+A `union` is declared like a `struct`, but all fields share offset 0. The size of the union equals the size of its largest field, rounded up to the alignment of its most-aligned field, as in C. Reading a field reinterprets the stored bytes as that field's type.
+
+```eskiu
+import <io>;
+
+union Value {
+    int   i;
+    float f;
+}
+
+int main() {
+    let v: Value;
+    v.i = 0x3F800000;            // IEEE 754 bit pattern for 1.0
+    printf("%f\n", v.f);         // 1.000000, same bytes, read as float
+    v.f = 3.14;
+    printf("%d\n", v.i);         // raw integer bits of 3.14
+    return 0;
+}
+```
+
+### sizeof
+
+`sizeof(T)` is a compile-time constant expression that returns the size of a type in bytes as an `int64`. It works for any Eskiu type, including structs.
+
+```eskiu
+import <io>;
+
+struct Grid {
+    float x;
+    float y;
+    float z;
+}
+
+int main() {
+    printf("sizeof(int)    = %lld\n", sizeof(int));    // 4
+    printf("sizeof(int64)  = %lld\n", sizeof(int64));  // 8
+    printf("sizeof(Grid)   = %lld\n", sizeof(Grid));   // 12
+    return 0;
+}
+```
+
+`sizeof` is resolved entirely at compile time and produces no runtime code. As in C, `sizeof(x)` where `x` names a variable gives the size of that variable's type (`let d: double; sizeof(d)` is 8). A name that is neither a type nor a variable is an error.
+
+---
+
+## Arrays and Slices
+
+`T[N]` is a fixed-size array of `N` elements, stored in place (on the stack for a local).
+A slice `T[]` is a view into an array: a pointer and a length, with no copy. Slice an
+array with `a[lo..hi]`, from `lo` up to but not including `hi`:
+
+```eskiu
+import <io>;
+
+int sum(int[] xs) {
+    int total = 0;
+    for (x in xs) {
+        total += x;
+    }
+    return total;
+}
+
+int main() {
+    int[5] a = {1, 2, 3, 4, 5};
+    int[] mid = a[1..4];               // 2, 3, 4
+    printf("len %d, sum %d\n", (int)mid.len, sum(mid));
+    mid[0] = 20;                       // writes a[1]
+    printf("a[1] = %d\n", a[1]);
+    int[2][3] grid = {{1, 2, 3}, {4, 5, 6}};
+    printf("grid[1][2] = %d\n", grid[1][2]);
+    return 0;
+}
+```
+
+An array literal with fewer values than the array's size fills the rest with zeros. A
+function that takes a slice works with any array length, which is why `sum` above takes
+`int[]` rather than `int[5]`. Under [`--safe`](#safe-mode) every index into an
+array or slice is checked against its length.
+
+---
+
+## Memory
+
+### Stack allocation (default)
+
+All local variables and struct instances live on the stack automatically:
+
+```eskiu
+int x = 42;
+let p: Point = Point { x: 1.0, y: 2.0 };
+```
+
+### Heap allocation with alloc / free
+
+`alloc<T>(n)` allocates `n` items of type `T` on the heap and returns `*T`;
+`free(ptr)` releases it. Both come from the `<mem>` stdlib (they are ordinary
+generic functions, not keywords):
+
+```eskiu
+import <mem>;
+import <io>;
+
+int main() {
+    let buf: *int = alloc<int>(8);
+    for (int i = 0; i < 8; i += 1) {
+        *(buf + i) = i * i;
+    }
+    for (int i = 0; i < 8; i += 1) {
+        printf("%d ", *(buf + i));
+    }
+    printf("\n");
+    free(buf);
+    return 0;
+}
+```
+
+Output: `0 1 4 9 16 25 36 49`
+
+### Pointer arithmetic
+
+Pointer arithmetic scales by the pointed-to type's size, as in C. Adding `1` to a `*int` advances 4 bytes; adding `1` to a `*Grid` advances `sizeof(Grid)` bytes.
+
+```eskiu
+import <mem>;
+import <io>;
+
+int main() {
+    let buf: *int = alloc<int>(4);
+    *buf = 10;
+    *(buf + 1) = 20;   // +4 bytes (one int)
+    *(buf + 2) = 30;   // +8 bytes
+    *(buf + 3) = 40;   // +12 bytes
+    for (int i = 0; i < 4; i += 1) {
+        printf("%d\n", *(buf + i));
+    }
+    free(buf);
+    return 0;
+}
+```
+
+`*void` and `*char` are exceptions: they always step one byte at a time.
+
+Subtracting two pointers of the same type gives the number of elements between
+them, as in C: with `let q: *int = buf + 3;`, `q - buf` is `3`.
+
+### Null checks
+
+```eskiu
+import <io>;
+
+int main() {
+    let p: *int = null;
+    if (p == null) {
+        printf("pointer is null\n");
+    }
+    return 0;
+}
+```
+
+For checked null safety, declare the pointer `?*T`. The compiler then rejects a
+dereference until a check proves the pointer is not null. The check can be an
+`if (p != null)`, an early exit (`if (p == null) { return 0; }`), a loop condition,
+the left side of `&&` or `||`, or a ternary condition. Assigning to the pointer
+ends what the check proved.
+
+```eskiu
+int first(?*int p) {
+    if (p == null) { return -1; }
+    return *p;                 // proven non-null here
+}
+```
+
+A `?*T` field or parameter works the same way. In this loop the condition proves `n` is
+not null inside the body:
+
+```eskiu
+import <io>;
+
+struct Node { int value; ?*Node next; }
+
+int sum(?*Node n) {
+    int total = 0;
+    while (n != null) {
+        total += n.value;
+        n = n.next;
+    }
+    return total;
+}
+
+int main() {
+    let c: Node = Node { value: 3, next: null };
+    let b: Node = Node { value: 2, next: &c };
+    let a: Node = Node { value: 1, next: &b };
+    printf("%d\n", sum(&a));           // 6
+    return 0;
+}
+```
+
+### Cleaning up with defer
+
+`defer` runs a statement when the enclosing block ends, on every way out of it: falling
+off the end, `return`, `break`, `continue` or an exception. Write the cleanup right after
+the allocation and it cannot be forgotten on an early return:
+
+```eskiu
+import <mem>;
+import <io>;
+
+int count_even(int n) {
+    *int buf = alloc<int>(n);
+    defer free(buf);           // runs at each return below
+    if (n == 0) { return 0; }
+    int even = 0;
+    for (i in 0..n) {
+        buf[i] = i;
+        if (buf[i] % 2 == 0) { even++; }
+    }
+    return even;
+}
+
+int main() {
+    printf("%d\n", count_even(10));   // 5
+    return 0;
+}
+```
+
+Several `defer`s in one block run in reverse order, last one first. `errdefer` is the
+variant that runs only when the function fails; it is shown with error handling below.
 
 ---
 
@@ -772,105 +998,6 @@ int main() {
 ```
 
 A `match` must be **exhaustive**: every variant needs an arm, or there must be a `_` default. Algebraic enums may also be generic (`enum Option<T> { None, Some(T) }`) and are monomorphized per instantiation. See spec §8.7 for the full rules.
-
----
-
-## Templates
-
-### Template structs
-
-Use angle brackets to parameterize a struct over one or more types:
-
-```eskiu
-struct Pair<A, B> {
-    A first;
-    B second;
-}
-```
-
-Instantiate by supplying concrete types:
-
-```eskiu
-import <io>;
-
-struct Pair<A, B> {
-    A first;
-    B second;
-}
-
-int main() {
-    let p: Pair<int, float> = Pair<int, float> { first: 7, second: 3.14 };
-    printf("first=%d second=%f\n", p.first, p.second);
-    return 0;
-}
-```
-
-The compiler performs lazy monomorphic instantiation: `Pair<int, float>` becomes
-`%Pair_int_float` in IR.
-
-### Template functions
-
-```eskiu
-import <io>;
-
-T max<T>(T a, T b) {
-    if (a > b) { return a; }
-    return b;
-}
-
-int main() {
-    printf("%d\n", max<int>(3, 5));      // explicit type argument
-    printf("%f\n", max<float>(1.2, 0.8));
-    printf("%d\n", max(7, 2));            // inferred: T = int
-    return 0;
-}
-```
-
-The return type is `T`: the function returns the same type it is instantiated with. The type argument can be explicit (`max<int>(3, 5)`) or inferred from the arguments (`max(7, 2)`) when the type parameter appears directly as a parameter type.
-
-### Result<T, E> from stdlib
-
-`<result>` provides an error-as-value type ready to use:
-
-```eskiu
-import <result>;
-
-import <io>;
-
-Result<int, string> divide(int a, int b) {
-    if (b == 0) {
-        return Err<int, string>("division by zero");
-    }
-    return Ok<int, string>(a / b);
-}
-
-int main() {
-    let r: Result<int, string> = divide(10, 2);
-    if (r.ok == 1) {
-        printf("result = %d\n", r.value);
-    } else {
-        printf("error: %s\n", r.error);
-    }
-    return 0;
-}
-```
-
-### Bounded generics (constraints)
-
-A type parameter can require that its concrete type satisfy one or more interfaces, written after a colon. The constraint is checked at the instantiation site, not deep in codegen:
-
-```eskiu
-interface Ord {
-    int cmp(*Ord other);    // `Ord` stands for the implementing type
-}
-
-T max<T: Ord>(T a, T b) {
-    if (a.cmp(&b) > 0) { return a; }
-    return b;
-}
-```
-
-Inside an interface, a type spelled with the interface's own name stands for the implementing type, so a `struct Num` with `int cmp(*Num other)` satisfies `Ord`. Use `+` to require several interfaces at once (`<K: Hashable + Eq, V>`). A struct satisfies a constraint by defining the interface's methods. A primitive type has no methods, so it satisfies a constraint through a **free function** named like the interface method whose first parameter is that primitive, e.g. `int cmp(int a, *int b)` makes `int` satisfy the `Ord` above (the interface's `*Ord` becomes `*int`), so `max(3, 9)` works. See spec §10.6 for the full rules.
 
 ---
 
@@ -961,78 +1088,459 @@ d.draw();
 
 ---
 
-## Memory
+## Generics
 
-### Stack allocation (default)
+A struct or a function can take type parameters in angle brackets. The compiler makes one
+copy of it for each set of type arguments the program uses (monomorphization), so generic
+code runs as fast as code written for one type.
 
-All local variables and struct instances live on the stack automatically:
+### Generic structs
+
+Use angle brackets to parameterize a struct over one or more types:
 
 ```eskiu
-int x = 42;
-let p: Point = Point { x: 1.0, y: 2.0 };
+struct Pair<A, B> {
+    A first;
+    B second;
+}
 ```
 
-### Heap allocation with alloc / free
-
-`alloc<T>(n)` allocates `n` items of type `T` on the heap and returns `*T`;
-`free(ptr)` releases it. Both come from the `<mem>` stdlib (they are ordinary
-generic functions, not keywords):
+Instantiate by supplying concrete types:
 
 ```eskiu
+import <io>;
+
+struct Pair<A, B> {
+    A first;
+    B second;
+}
+
+int main() {
+    let p: Pair<int, float> = Pair<int, float> { first: 7, second: 3.14 };
+    printf("first=%d second=%f\n", p.first, p.second);
+    return 0;
+}
+```
+
+The compiler performs lazy monomorphic instantiation: `Pair<int, float>` becomes
+`%Pair_int_float` in IR.
+
+### Generic functions
+
+```eskiu
+import <io>;
+
+T max<T>(T a, T b) {
+    if (a > b) { return a; }
+    return b;
+}
+
+int main() {
+    printf("%d\n", max<int>(3, 5));      // explicit type argument
+    printf("%f\n", max<float>(1.2, 0.8));
+    printf("%d\n", max(7, 2));            // inferred: T = int
+    return 0;
+}
+```
+
+The return type is `T`: the function returns the same type it is instantiated with. The type argument can be explicit (`max<int>(3, 5)`) or inferred from the arguments (`max(7, 2)`) when the type parameter appears directly as a parameter type.
+
+### Constraints
+
+A type parameter can require that its concrete type satisfy one or more interfaces, written after a colon. The compiler checks the constraint where the generic is used with a concrete type:
+
+```eskiu
+interface Ord {
+    int cmp(*Ord other);    // `Ord` stands for the implementing type
+}
+
+T max<T: Ord>(T a, T b) {
+    if (a.cmp(&b) > 0) { return a; }
+    return b;
+}
+```
+
+Inside an interface, a type spelled with the interface's own name stands for the implementing type, so a `struct Num` with `int cmp(*Num other)` satisfies `Ord`. Use `+` to require several interfaces at once (`<K: Hashable + Eq, V>`). A struct satisfies a constraint by defining the interface's methods. A primitive type has no methods, so it satisfies a constraint through a **free function** named like the interface method whose first parameter is that primitive, e.g. `int cmp(int a, *int b)` makes `int` satisfy the `Ord` above (the interface's `*Ord` becomes `*int`), so `max(3, 9)` works. See spec §10.6 for the full rules.
+
+---
+
+## Errors
+
+Eskiu has two ways to report a failure. A `Result<T, E>` value makes the failure part of
+the function's type, so the caller has to look at it. An exception (`throw`) unwinds the
+stack to the nearest `catch`. [Spec §6.10](spec.md#610-which-error-mechanism-to-use) says
+when to use which.
+
+### Result values
+
+`<result>` provides an error-as-value type ready to use:
+
+```eskiu
+import <result>;
+
+import <io>;
+
+Result<int, string> divide(int a, int b) {
+    if (b == 0) {
+        return Err<int, string>("division by zero");
+    }
+    return Ok<int, string>(a / b);
+}
+
+int main() {
+    let r: Result<int, string> = divide(10, 2);
+    if (r.ok == 1) {
+        printf("result = %d\n", r.value);
+    } else {
+        printf("error: %s\n", r.error);
+    }
+    return 0;
+}
+```
+
+### The `?` operator
+
+`expr?` on a `Result` gives its value when it is `Ok`, and returns the `Err` from the
+enclosing function when it is not. The enclosing function must return a `Result` with the
+same error type:
+
+```eskiu
+import <result>;
 import <mem>;
 import <io>;
 
+Result<int, string> parse_digit(char c) {
+    if (c < '0' || c > '9') { return Err<int, string>("not a digit"); }
+    return Ok<int, string>(c - '0');
+}
+
+Result<int, string> two_digits(string s) {
+    *int scratch = alloc<int>(2);
+    defer free(scratch);                       // also runs when a `?` returns
+    scratch[0] = parse_digit(s[0])?;
+    scratch[1] = parse_digit(s[1])?;
+    return Ok<int, string>(scratch[0] * 10 + scratch[1]);
+}
+
 int main() {
-    let buf: *int = alloc<int>(8);
-    for (int i = 0; i < 8; i += 1) {
-        *(buf + i) = i * i;
-    }
-    for (int i = 0; i < 8; i += 1) {
-        printf("%d ", *(buf + i));
-    }
-    printf("\n");
-    free(buf);
+    let a: Result<int, string> = two_digits("42");
+    let b: Result<int, string> = two_digits("4x");
+    printf("%d %d\n", a.value, a.ok);          // 42 1
+    printf("%s\n", b.error);                   // not a digit
     return 0;
 }
 ```
 
-Output: `0 1 4 9 16 25 36 49`
+### errdefer
 
-### Null checks
+`errdefer` runs its statement only when a `?` returns an error from the function. It
+undoes the work done so far on the failure path and leaves the result alone on success:
+
+```eskiu
+import <result>;
+import <mem>;
+import <io>;
+
+struct Buf { *uint8 data; int len; }
+
+Result<int, string> check(int n) {
+    if (n > 64) { return Err<int, string>("too big"); }
+    return Ok<int, string>(n);
+}
+
+Result<*Buf, string> make_buf(int n) {
+    *Buf b = alloc<Buf>(1);
+    errdefer free(b);                    // freed only if a later `?` fails
+    b.len = check(n)?;
+    b.data = alloc<uint8>(b.len);
+    return Ok<*Buf, string>(b);          // success: the caller owns b
+}
+
+int main() {
+    let r: Result<*Buf, string> = make_buf(16);
+    printf("%d\n", r.value.len);         // 16
+    free(r.value.data);
+    free(r.value);
+    let bad: Result<*Buf, string> = make_buf(100);
+    printf("%s\n", bad.error);           // too big
+    return 0;
+}
+```
+
+### Exceptions
+
+`throw` raises a value of any type, and `catch (T name)` handles one of that type:
+
+```eskiu
+import <io>;
+
+int divide(int a, int b) {
+    if (b == 0) {
+        throw "division by zero";
+    }
+    return a / b;
+}
+
+int main() {
+    try {
+        int r = divide(10, 0);
+        printf("result: %d\n", r);
+    } catch (string e) {
+        printf("caught: %s\n", e);
+    }
+    return 0;
+}
+```
+
+Output: `caught: division by zero`
+
+### finally
+
+The `finally` block always executes, whether or not an exception was raised, and
+also when the `try` body or a `catch` handler leaves early with `return`, `break` or
+`continue`:
 
 ```eskiu
 import <io>;
 
 int main() {
-    let p: *int = null;
-    if (p == null) {
-        printf("pointer is null\n");
+    try {
+        throw "error";
+    } catch (string e) {
+        printf("caught: %s\n", e);
+    } finally {
+        printf("cleanup\n");
     }
     return 0;
 }
 ```
 
-For checked null safety, declare the pointer `?*T`. The compiler then rejects a
-dereference until a check proves the pointer is not null. The check can be an
-`if (p != null)`, an early exit (`if (p == null) { return 0; }`), a loop condition,
-the left side of `&&` or `||`, or a ternary condition. Assigning to the pointer
-ends what the check proved.
+Output:
+```
+caught: error
+cleanup
+```
+
+### Catching any exception
+
+`catch (_)` catches an exception of any type. Put it after the typed handlers, which are
+tried in order:
 
 ```eskiu
-int first(?*int p) {
-    if (p == null) { return -1; }
-    return *p;                 // proven non-null here
+import <io>;
+
+void risky(int n) {
+    if (n == 1) { throw 7; }
+    if (n == 2) { throw "bad input"; }
+}
+
+int main() {
+    for (i in 0..3) {
+        try {
+            risky(i);
+            printf("%d: ok\n", i);
+        } catch (string e) {
+            printf("%d: %s\n", i, e);
+        } catch (_) {
+            printf("%d: something else\n", i);
+        }
+    }
+    return 0;
 }
 ```
 
-### Dereference
+Exceptions use the platform's C++ runtime, which the driver links when a program throws or
+catches (`-lc++` on macOS, `-lstdc++` on Linux and Windows), so no flag is needed.
+
+---
+
+## Lambdas and Closures
+
+Eskiu supports anonymous functions (lambdas) as first-class values. The syntax
+mirrors a regular function declaration without a name.
+
+### Function types
+
+A function type is written `fn(T,...)->R`. A variable of that type holds a function value: a named function, a lambda or a closure:
 
 ```eskiu
-int n = 100;
-let ptr: *int = &n;
-*ptr = 200;       // write through pointer
-int val = *ptr;   // read through pointer, val == 200
+let f: fn(int)->int;
+let g: fn(int, int)->bool;
 ```
+
+`fn` names a *type* only. It is not how you define a function (Eskiu has no `fn name(...)` form): functions are defined C-style, return type first, as in `int add(int a, int b) { ... }`.
+
+### Writing a lambda
+
+```eskiu
+import <io>;
+
+int main() {
+    let double_it: fn(int)->int = int(int x) { return x * 2; };
+    printf("%d\n", double_it(5));   // 10
+    return 0;
+}
+```
+
+### Passing lambdas as arguments
+
+```eskiu
+import <io>;
+
+int apply(fn(int)->int f, int x) {
+    return f(x);
+}
+
+int main() {
+    let square: fn(int)->int = int(int n) { return n * n; };
+    printf("%d\n", apply(square, 6));        // 36
+    printf("%d\n", apply(int(int n) { return n + 1; }, 9));  // 10
+    return 0;
+}
+```
+
+### Closures: capturing from the enclosing scope
+
+A lambda can reference variables declared in the surrounding scope. Those variables are captured by value at the point the lambda is created. The lambda holds its own copy, so it may not assign one (`x = 1`, `x++` inside the body is a compile error) or call a method on it that takes a plain `*T self` (only a `const T* self` method); to share state, write through a pointer or use a global or a `static` local.
+
+```eskiu
+import <io>;
+
+int main() {
+    int base = 10;
+    let add: fn(int)->int = int(int x) { return x + base; };
+    printf("%d\n", add(5));   // 15
+    printf("%d\n", add(7));   // 17
+    return 0;
+}
+```
+
+Closures can be passed to higher-order functions exactly like plain lambdas: the `fn(T)->R` type is the same in both cases.
+
+```eskiu
+import <io>;
+
+int apply(fn(int)->int f, int x) { return f(x); }
+
+int main() {
+    int offset = 100;
+    let shift: fn(int)->int = int(int x) { return x + offset; };
+    printf("%d\n", apply(shift, 5));   // 105
+    return 0;
+}
+```
+
+A function value is a pair of pointers, `{fn_ptr, env_ptr}`. A lambda that captures nothing has a null `env_ptr` and works like a C function pointer.
+
+### Trailing blocks
+
+When a function's last parameter is a `fn()->void`, a call statement can pass that
+argument as a block after the parentheses. The block is a lambda like any other:
+
+```eskiu
+import <io>;
+
+void repeat(int n, fn()->void body) {
+    for (i in 0..n) { body(); }
+}
+
+int main() {
+    repeat(2) {
+        printf("hi\n");
+    }
+    return 0;
+}
+```
+
+A closure that is kept after the call (stored in a global, returned, handed to another
+thread) needs its parameter marked `escaping`; [patterns.md](patterns.md#a-closure-that-outlives-the-call)
+shows how.
+
+---
+
+## Threads
+
+`thread_create` and `thread_join` are language keywords. Pass any `fn()->void` value, including a closure, to spawn a thread.
+
+### Basic usage
+
+```eskiu
+import <io>;
+
+int main() {
+    *void t = thread_create(void() { printf("hello from thread\n"); });
+    thread_join(t);
+    return 0;
+}
+```
+
+### Capturing outer state
+
+```eskiu
+import <io>;
+
+int main() {
+    int id = 42;
+    let worker: fn()->void = void() { printf("thread id = %d\n", id); };
+    *void t = thread_create(worker);
+    thread_join(t);
+    return 0;
+}
+```
+
+A closure value's fat pointer maps directly to pthread's `(start_routine, arg)` pair. A lambda written in the call goes through a small trampoline that frees its environment when the thread ends. The driver links pthread by itself where the platform needs it:
+
+```bash
+eskiuc threads.esk -o threads
+./threads
+```
+
+---
+
+## Async and await
+
+An `async` function can suspend at an `await` and resume later, without holding a thread
+while it waits. Calling one returns a `*Future<T>` at once; `await` inside another async
+function waits for that future and gives its value. An event loop (`<eventloop>`) resumes
+the suspended functions when what they wait for is ready: a timer, a socket, another
+future.
+
+```eskiu
+import <future>;
+import <eventloop>;
+import <timer>;
+import <io>;
+
+async int twice(*EventLoop lp, int x) {
+    await timer_after(lp, 10);           // suspend for 10 ms
+    return x * 2;
+}
+
+async int sum_twice(*EventLoop lp) {
+    int a = await twice(lp, 20);
+    int b = await twice(lp, 1);
+    return a + b;
+}
+
+int main() {
+    *EventLoop lp = el_new(16);
+    *Future<int> f = sum_twice(lp);      // runs until its first await
+    if (Future_poll<int>(f, void() { EventLoop_stop(lp); }) == 0) {
+        EventLoop_run(lp);               // run until the future completes
+    }
+    printf("%d\n", f.value);             // 42
+    Future_free_polled<int>(f);
+    EventLoop_free(lp);
+    return 0;
+}
+```
+
+`main` is not async, so it cannot `await`: it registers a callback with `Future_poll`
+(which returns 1 when the future is already done) and runs the loop until the callback
+stops it. Every task on one event loop runs on one thread, and a task only gives way to
+another at an `await`. `<net_async>` has socket reads, writes and accepts as futures,
+`<http_async>` an HTTP server built on them, and `<future>` the combinators `spawn`,
+`select2` and `join2`. See [spec §6.8](spec.md#68-async-functions-and-await) for the rules.
 
 ---
 
@@ -1094,7 +1602,7 @@ eskiuc main.esk -o main
 
 ### Using stdlib modules
 
-Import stdlib modules with angle brackets, no path needed:
+Import a standard library module by its name in angle brackets:
 
 ```eskiu
 import <result>;
@@ -1102,72 +1610,19 @@ import <io>;
 import <math>;
 ```
 
-Available modules:
+The modules cover collections and strings (`<list>`, `<map>`, `<string>`, `<bytes>`),
+files, processes and the environment (`<fs>`, `<path>`, `<process>`, `<env>`), data
+formats (`<json>`, `<csv>`, `<base64>`, `<hash>`), networking (`<net>`, `<dns>`, `<http>`,
+`<fetch>`, `<http2>`), threads and async (`<threading>`, `<atomic>`, `<future>`,
+`<eventloop>`), allocators (`<alloc>`) and the C library (`<libc>`). The
+[spec, §14](spec.md#14-stdlib) lists every module and function.
 
-| Module              | Contents                                              |
-| ------------------- | ----------------------------------------------------- |
-| `<result>`   | `Result<T,E>`, `Ok<T,E>()`, `Err<T,E>()`             |
-| `<list>`     | `List<T>`: `List_init`, `push`, `get`, `len`, `free`; `map`, `filter`, `reduce`, `find`, `any`, `all`, `contains`, `index_of`, `reverse`, `slice`, `unique`, `clear`, `pop`, `insert` |
-| `<map>`      | `Map<V>`: string-keyed hash map (`Map_init`/`_at`/`_get`/`_free`); `HashMap<K,V>`: keyed on any type via `hash`/`eq` function pointers; both with `has`, `get_or`, `len`, `remove`, `keys`, `values`, `each`; `Set<T>`: hash set (`add`/`has`/`remove`/`len`/`each`/`items`) |
-| `<bytes>`    | `Bytes`: growable, binary-safe byte buffer (`_init`/`_push`/`_append`/`_slice`/`_eq`/`_from_str`, plus base64 round-trip) |
-| `<string>`   | `String`: `init`, `from`, `append`, `concat`, `cstr`, `len`, `free`, `starts_with`, `ends_with`, `trim`, `split`, `next_token`; `find`, `contains`, `replace`, `replace_all`, `split_str`, `lines`, `join`, `lower`, `upper`, `repeat`, `pad_left`, `pad_right`, `to_double`, `parse_double`, `from_double`, `appendf`; `List_join`, `String_format` |
-| `<ctype>`    | ASCII character classes: `is_space`, `is_digit`, `is_hex`, `is_alpha`, `is_alnum`, `is_ident_start`, `is_ident_cont` |
-| `<math>`     | `sqrt`, `fabs`, `pow`, `floor`, `ceil`, `abs`         |
-| `<io>`       | `printf`, `fprintf`, `sprintf`, `scanf`, `puts`; `print`, `println`, `print_err`, `println_err`, `read_line`, `input`, `read_all_stdin` |
-| `<mem>`      | `alloc<T>(n)`, `free(p)`, `memcpy`, `memset`, `memmove`, `memcmp`, `strlen` |
-| `<ctypes>`   | `size_t`, `ssize_t`, `c_long`: C integer types for `extern` declarations, as wide as the target's C types (32 bits on wasm32 and 32-bit ARM and x86) |
-| `<libc>`     | the common C library for ported code (opt-in): string.h, stdlib.h (`malloc`, `strtoll`, `qsort`, ...), stdio.h (`snprintf`, `sscanf`, `fopen`, ...), ctype.h, the rest of libm (`sin`, `log`, `round`, ...), POSIX unistd, `libc_errno()` |
-| `<atomic>`   | `atomic_load`/`store`/`swap`/`cas`/`fetch_add`... on `int`, `int64` (`...64`) and pointer (`..._ptr`) cells, `..._relaxed` forms, `atomic_fence()` |
-| `<alloc>`    | `Bump`, `Arena`, `Pool`, `FirstFit`: explicit allocators over a buffer you own (the Zig model; not a `malloc` replacement) |
-| `<either>`   | sum types: `Option<T>`, `Either<A,B>` + helpers (built on generic algebraic enums) |
-| `<futureval>`| value-returning combinators: `select2v` -> `Either`, `join2v` -> `Pair` |
-| `<http2>`    | HTTP/2 (RFC 7540) wire layer: frame-header codec + constants, connection lifecycle (`H2Conn`), per-stream state machine + flow control (`H2Stream`), and async frame I/O |
-| `<hpack>`    | HPACK (RFC 7541) header compression: static + dynamic tables, prefix-integer / string coding, Huffman |
-| `<http2_server>`| HTTP/2 (h2c, cleartext) server over the event loop: `http2_serve_async`, multiplexed streams, same handler interface as `<http>` |
-| `<tls>`      | h2 over TLS via OpenSSL with ALPN `"h2"`: `http2_tls_serve_conn` (blocking) / `http2_tls_serve_async`; TLS 1.2 or newer, compression and renegotiation off |
-| `<sysheap>`  | `Heap`: a general heap that `mmap`s OS pages and runs `FirstFit` on them (no libc `malloc`) |
-| `<fs>`       | `fs_open`, `fs_close`, `fs_flush`, `fs_read`, `fs_readline`, `fs_write`, `fs_puts`, `fs_seek`, `fs_tell`, `fs_size`, `fs_read_all`, `fs_write_all`, `fs_eof`, `fs_error`; `fs_read_text`, `fs_write_text`, `fs_append_text`, `fs_read_lines`, `fs_stat`, `fs_exists`, `fs_is_dir`, `fs_is_file`, `fs_mkdir`, `fs_mkdir_p`, `fs_remove`, `fs_remove_all`, `fs_rename`, `fs_copy`, `fs_list_dir`, `fs_walk`, `fs_glob`, `fs_cwd`, `fs_chdir`, `fs_temp_file`, `fs_temp_dir`, `fs_last_error` |
-| `<net>`      | TCP sockets: `net_tcp_listen`, `net_accept`, `net_tcp_connect` (IPv4 address or host name), `net_send`, `net_recv`, `net_close`; UDP: `net_udp_bind`, `net_sendto`, `net_recvfrom` over `NetAddr` (IPv4 or IPv6) |
-| `<dns>`      | `dns_resolve` (IPv4 and IPv6 addresses of a host), `dns_free_list`, `dns_last_error` |
-| `<http>`     | HTTP/1.1: `HttpRequest`/`HttpResponse`, threaded `http_serve(port, workers, handler)`; `HttpLimits` (via `http_serve_with`) sets timeouts and `max_body` |
-| `<fetch>`    | HTTP client for `http://` and `https://`: `fetch`, `fetch_with` + `FetchOptions` (method, headers, body, JSON body, timeout, redirects, body cap), `fetch_async`; `Response` with `Response_header`, `Response_text`, `Response_bytes`, `Response_json`, `Response_ok`; `fetch_last_error` |
-| `<json>`     | `Json` builder + `json_parse` → `JsonValue` tree; build and edit with `JsonValue_object`/`_array`/`_set`/`_push`/`_remove`, print with `JsonValue_stringify`/`_pretty`, paths with `json_get`; `json_parse_doc` → read-only `JsonDoc` in one arena, about 3x faster |
-| `<csv>`      | RFC 4180 CSV: `csv_parse` into a `CsvTable` (`CsvTable_get(t, row, "column")`), `CsvReader` row by row, `csv_write_row` |
-| `<dotenv>`   | `.env` files: `dotenv_load`, `dotenv_load_override`, `dotenv_parse` |
-| `<hash>`     | SHA-256, SHA-1, MD5, HMAC-SHA256 (streaming and one-shot), `hash_hex_encode`/`hash_hex_decode`, `hash_equal` |
-| `<multipart>`| extract a named part from a `multipart/form-data` body: `multipart_boundary`, `multipart_part` |
-| `<base64>`   | `base64_encode` / `base64_decode` over byte buffers |
-| `<random>`   | seedable PRNG (xoshiro256\*\*): `Rng_seed`, `Rng_next`, `Rng_below`, `Rng_range`, `Rng_double`, `Rng_bool`, `Rng_fill` |
-| `<regex>`    | linear-time regex (Thompson NFA) over UTF-8: `regex_match`, `regex_compile`/`Regex_search` with capture groups (`Match_group`), `Regex_search_at` from an offset, `Regex_iter` over every match, `\d \w \s`, `\p{L}` Unicode classes, `* + ? {m,n}`, `|`, `( )`, `(?:)`, `(?i)`, `^ $`, `\b \B`, `\Q..\E` (RE2 syntax, as Go's regexp) |
-| `<sort>`     | generic in-place `sort<T>`, `sort_partial<T>`, `sort_nth<T>` (libc++'s algorithms, so ties order as in C++) + `sort_search<T>` over a `*T` array, via a `cmp(&x, &y)` function; `List_sort_by` sorts a `List<T>` |
-| `<url>`      | RFC 3986 percent-encoding: `url_encode`, `url_decode`, form-query lookup `url_query_get`; `url_parse` into a `Url`, `Url_resolve`, `url_query_add` |
-| `<uuid>`     | RFC 4122 v4 UUIDs: `uuid_v4(&rng, &out)` (built on `<random>`) |
-| `<time>`     | `time_now_ms`, `time_now_s`, `time_monotonic_ms`, `time_sleep_ms`; UTC civil calendar (`DateTime`, `time_to_utc`/`DateTime_to_epoch`, `DateTime_format_iso`); local time, `time_format`/`time_parse` (strftime-style), `time_format_duration`, `Stopwatch` |
-| `<env>`      | `env_get`, `env_has`, `env_get_or`, `env_get_int`, `env_set`, `env_unset`, `env_list` |
-| `<process>`  | `process_run` (capture output, stdin text, cwd, env, timeout), `sh`, `sh_with`, `process_spawn` + `Process_write_stdin`/`_read`/`_wait`/`_kill`, `process_exit`, `process_pid` |
-| `<args>`     | command-line parsing: `ArgParser`, `ArgParser_flag`, `ArgParser_option`, `ArgParser_option_int`, `ArgParser_argument`, generated `--help`, `ArgParser_parse_or_exit`, `ArgParser_get`/`ArgParser_get_int`/`ArgParser_get_flag`/`ArgParser_count` |
-| `<term>`     | ANSI styles and colors (`TERM_BOLD \| TERM_RED`, `term_fg256`, `term_fg_rgb`), `term_style`, `term_println`, `term_is_tty`, `term_width`; honors `NO_COLOR`/`FORCE_COLOR` |
-| `<log>`      | `log_info`/`log_warn`/`log_error`/`log_debug`/`log_trace` (printf-style), `LOG_LEVEL` or `log_set_level`, timestamps, `log_set_file`, `log_set_rotation` |
-| `<path>`     | `path_join`, `path_basename`, `path_dirname`, `path_extension`, `path_is_absolute` |
-| `<threading>`| `Mutex`, `Cond`, `Sem` over pthread (pairs with `thread_create`/`thread_join`) |
-| `<eventloop>`| readiness reactor over kqueue/epoll: `el_new`/`EventLoop_add_read`/`EventLoop_run`/`EventLoop_stop`/`EventLoop_add_timer` |
-| `<atomic>`   | atomic `int` cell: `atomic_load`/`atomic_store`/`atomic_swap`/`atomic_cas` |
-| `<future>`   | the `async`/`await` runtime: `Future<T>`, `Future_poll`/`complete`/`drop`, `spawn`/`select2`/`join2` |
-| `<executor>` | `Executor`: event loop + thread-safe ready-queue + self-pipe wakeup |
-| `<net_async>`| async leaf futures: `net_read_async`, `net_accept_async` |
-| `<timer>`    | `timer_after(lp, ms)`: a `*Future<int>` that completes after a delay (timeouts) |
-| `<channel>`  | async message channel: `chan_new`/`Chan_send`/`Chan_recv` (a `*Future<T>`) |
-| `<http_async>`| non-blocking concurrent HTTP/1.1 server: `http_serve_async` |
+Modules that need a system library link it themselves (`<math>` adds `-lm` on Linux
+through `#pragma link("m")`), so a program using them builds with no `-l` flag.
 
-Modules that need a system library link it themselves (`<math>` adds `-lm` on
-Linux through `#pragma link("m")`), so a program using them builds with no `-l`
-flag:
+---
 
-```bash
-eskiuc file.esk -o file
-```
-
-### Standard library highlights
+## The Standard Library at Work
 
 A few of the modules. See the [language spec §14](spec.md#14-stdlib) for the full reference.
 
@@ -1381,71 +1836,9 @@ A stdlib module keeps its name: `import <io>;` is always the stdlib one. An impo
 names neither a stdlib module nor a package in the lock is an error:
 `unknown package 'x' (not in eskiu.toml)`.
 
-### Native libraries
-
-A package that binds a C library can ship it: a `[native.NAME]` table lists one prebuilt
-archive per platform for the library that `#pragma link("NAME")` (or `-lNAME`) links, with
-its SHA-256 and the directory inside it that holds the libraries.
-
-```toml
-[native.onnxruntime]
-macos-arm64  = { url = "https://github.com/microsoft/onnxruntime/releases/download/v1.31.0/onnxruntime-osx-arm64-1.31.0.tgz",
-                 sha256 = "1031b36d...", lib = "onnxruntime-osx-arm64-1.31.0/lib" }
-linux-x86_64 = { url = "...", sha256 = "...", lib = "onnxruntime-linux-x64-1.31.0/lib" }
-```
-
-The platforms are `macos-arm64`, `macos-x86_64`, `linux-x86_64`, `linux-arm64`,
-`windows-x86_64`, `windows-arm64`, `ios-arm64`, `ios-arm64-simulator`,
-`ios-x86_64-simulator`, `android-arm64` and `android-x86_64`; `lib` defaults to `lib`. The
-first build for a platform that links the library, inside the package or a package that
-depends on it (by `eskiuc build`, `run`, `test`, `eskiuc file.esk`, or a `--target` cross
-build), downloads the archive with `curl`, refuses it when its SHA-256 differs, and unpacks
-it (`tar`, or `unzip` for a `.zip` on Linux) into `~/.eskiu/native/SHA256`, once. An
-archive whose `lib` directory is a symbolic link, or holds one that leads out of the
-archive, is refused too;
-`eskiuc fetch` downloads every host one ahead. The build then links against that directory
-and records it as the program's run-time path; on Windows the DLLs are copied next to the
-program. A program that does not link the library downloads nothing, and a platform the
-table leaves out links it from the system as before. Both compilers read the table.
-
-To link the system's copy of a library instead of the archive (a distribution package, a
-build of your own, or a machine with no network), name it in `ESKIU_SYSTEM_LIBS`,
-separated by commas (`*` names every one):
-
-```bash
-ESKIU_SYSTEM_LIBS=SDL3 eskiuc build
-ESKIU_SYSTEM_LIBS=SDL3,wgpu_native eskiuc run
-```
-
-The archive is then neither downloaded nor linked, and the build looks for `libNAME` in
-`LIBRARY_PATH`, the directory `pkg-config` gives for it (the C++ `eskiuc` only), and the
-usual library directories (`/opt/homebrew/lib`, `/usr/local/lib`, `/usr/lib` and the
-others), adding its directory as `-L` and run-time path. When the download of an archive
-fails (no network) and the system has the library, the build prints a warning and links
-the system's instead; without one it stops with the download error. Both apply to builds
-for this machine; a `--target` build for another one skips a listed archive and takes the
-library from its own `-L`. `eskiuc doctor` shows which one a build of SDL3 would use.
-
-### Web assets
-
-A package whose code needs files next to the page in a browser (a WebAssembly module it
-loads, a worker script) lists them in a `[web]` table, as paths inside the package:
-
-```toml
-[web]
-assets = ["web/gpu-naga.wasm"]
-```
-
-A build for `wasm32-unknown-emscripten` in the package, or in a package that depends on
-it, copies each one (a file, or a directory with its contents) into the directory of the
-output (`build/app.html` gets `build/gpu-naga.wasm`), with either compiler. An asset that
-does not exist, or that has the file name of another package's, is a warning. Symbolic
-links are not followed: an asset that is one, or lies under one, is skipped with a warning,
-and a link inside an asset directory is not copied. A compiler
-older than 0.15.1 rejects the table (`unknown table [web]`), so a package that adds it
-needs 0.15.1 or newer.
-
-The [eskiu-lang](https://github.com/eskiu-lang) organization publishes packages that are
+A package can also ship prebuilt C libraries and web assets; see
+[commands.md](commands.md#native-libraries). The
+[eskiu-packages](https://github.com/eskiu-packages) organization publishes packages that are
 added this way: [gpu](https://github.com/eskiu-packages/gpu) (WebGPU compute, 3D and machine learning),
 [onnx](https://github.com/eskiu-packages/onnx), [tflite](https://github.com/eskiu-packages/tflite),
 [compress](https://github.com/eskiu-packages/compress), [audio](https://github.com/eskiu-packages/audio),
@@ -1455,13 +1848,14 @@ added this way: [gpu](https://github.com/eskiu-packages/gpu) (WebGPU compute, 3D
 The package commands:
 
 ```bash
-eskiuc build [-o out] [flags]   # compile src/main.esk to build/NAME
-eskiuc build tool.esk [flags]   # compile tool.esk (an example, a tool) to build/tool
+eskiuc build                    # compile src/main.esk to build/NAME
 eskiuc run [args]               # build, then run with args
-eskiuc test                     # compile and run every tests/*.esk, pass = exit code 0
-eskiuc test inv -j 4 -O2        # the tests named *inv*, 4 at a time, optimized
-eskiuc fetch                    # re-resolve the dependencies, rewrite eskiu.lock
+eskiuc test                     # compile and run every tests/*.esk; a test passes when it exits with 0
+eskiuc fetch                    # resolve the dependencies again and rewrite eskiu.lock
 ```
+
+Their flags, and how tests are selected and reported, are in
+[commands.md](commands.md#package-commands).
 
 `eskiuc run file.esk` still compiles and runs that one file, inside a package or not, and
 compiling any file of a package (`eskiuc src/tool.esk -o tool`) resolves package imports
@@ -1472,313 +1866,73 @@ reads the lock as it is; the package commands themselves are in the C++ `eskiuc`
 
 ---
 
-## Lambdas
+## Calling C, and Being Called from C
 
-Eskiu supports anonymous functions (lambdas) as first-class values. The syntax
-mirrors a regular function declaration without a name.
+### extern for C interop
 
-### Function pointer types
-
-Use the `fn(T,...)->R` syntax to declare a function pointer type:
+`extern` declares a function that lives in a C library. The compiler emits an
+LLVM `declare` and the linker resolves it:
 
 ```eskiu
-let f: fn(int)->int;
-let g: fn(int, int)->bool;
+extern int printf(string fmt, ...);
+extern int puts(string s);
+extern double sqrt(double x);
 ```
 
-`fn` names a *type* only. It is not how you define a function (Eskiu has no `fn name(...)` form): functions are defined C-style, return type first, as in `int add(int a, int b) { ... }`.
+The `...` marks a variadic function, required for `printf`, `scanf`, etc.
 
-### Writing a lambda
+The standard library already declares the common C functions, so most programs
+import them instead: `<io>` has `printf`, `puts` and the rest of C stdio, `<mem>` the
+memory and string functions (`memcpy`, `strlen`, `strcmp`, `strstr`, ...), `<math>`
+the libm ones (`sqrt`, `pow`, ...) and `<process>` `process_exit`. Declare an `extern`
+yourself for anything else.
+
+`extern` also declares a **global variable** defined in another translation unit.
+Drop the parentheses and end with a semicolon; the variable resolves at link time,
+so Eskiu can read and write state shared with a C library:
 
 ```eskiu
-import <io>;
+extern int   opterr;       // libc's getopt flag; read and assign it like any variable
+extern float g_volume;     // a global defined in your own C code
 
-int main() {
-    let double_it: fn(int)->int = int(int x) { return x * 2; };
-    printf("%d\n", double_it(5));   // 10
-    return 0;
+void quiet_getopt() {
+    opterr = 0;
 }
 ```
 
-### Passing lambdas as arguments
+### Calling Eskiu from C
+
+`export` before a function definition makes it a C entry point under its own name, with
+the target's C calling convention (structs by value included). `--emit-header` writes
+the C declarations, and an `.a` output builds a static library:
 
 ```eskiu
-import <io>;
-
-int apply(fn(int)->int f, int x) {
-    return f(x);
-}
-
-int main() {
-    let square: fn(int)->int = int(int n) { return n * n; };
-    printf("%d\n", apply(square, 6));        // 36
-    printf("%d\n", apply(int(int n) { return n + 1; }, 9));  // 10
-    return 0;
+// geom.esk
+export int sum_ints(*int xs, int n) {
+    int s = 0;
+    for (i in 0..n) { s += xs[i]; }
+    return s;
 }
 ```
 
-### Closures: capturing from the enclosing scope
-
-A lambda can reference variables declared in the surrounding scope. Those variables are captured by value at the point the lambda is created. The lambda holds its own copy, so it may not assign one (`x = 1`, `x++` inside the body is a compile error) or call a method on it that takes a plain `*T self` (only a `const T* self` method); to share state, write through a pointer or use a global or a `static` local.
-
-```eskiu
-import <io>;
-
-int main() {
-    int base = 10;
-    let add: fn(int)->int = int(int x) { return x + base; };
-    printf("%d\n", add(5));   // 15
-    printf("%d\n", add(7));   // 17
-    return 0;
-}
+```bash
+eskiuc geom.esk --emit-header geom.h    # int32_t sum_ints(int32_t* xs, int32_t n);
+eskiuc geom.esk -o libgeom.a
+cc main.c -L. -lgeom -o prog
 ```
 
-Closures can be passed to higher-order functions exactly like plain lambdas: the `fn(T)->R` type is the same in both cases.
-
-```eskiu
-import <io>;
-
-int apply(fn(int)->int f, int x) { return f(x); }
-
-int main() {
-    int offset = 100;
-    let shift: fn(int)->int = int(int x) { return x + offset; };
-    printf("%d\n", apply(shift, 5));   // 105
-    return 0;
-}
-```
-
-Under the hood, `fn(T)->R` is a fat pointer `{fn_ptr, env_ptr}`. Non-capturing lambdas have `env_ptr = null` and behave like plain function pointers.
+A `.so`, `.dylib` or `.dll` output with `export` functions offers only those; the rest of
+the program stays hidden. See spec §6.1.4.
 
 ---
 
-## Threads
+## Low-Level Code
 
-`thread_create` and `thread_join` are language keywords. Pass any `fn()->void` value, including a closure, to spawn a thread.
-
-### Basic usage
-
-```eskiu
-import <io>;
-
-int main() {
-    *void t = thread_create(void() { printf("hello from thread\n"); });
-    thread_join(t);
-    return 0;
-}
-```
-
-### Capturing outer state
-
-```eskiu
-import <io>;
-
-int main() {
-    int id = 42;
-    let worker: fn()->void = void() { printf("thread id = %d\n", id); };
-    *void t = thread_create(worker);
-    thread_join(t);
-    return 0;
-}
-```
-
-A closure value's fat pointer maps directly to pthread's `(start_routine, arg)` pair. A lambda written in the call goes through a small trampoline that frees its environment when the thread ends. The driver links pthread by itself where the platform needs it:
-
-```bash
-eskiuc threads.esk -o threads
-./threads
-```
-
----
-
-## Exception Handling
-
-Use `try`, `catch`, `finally`, and `throw` for structured exception handling.
-
-### Basic try/catch
-
-```eskiu
-import <io>;
-
-int divide(int a, int b) {
-    if (b == 0) {
-        throw "division by zero";
-    }
-    return a / b;
-}
-
-int main() {
-    try {
-        int r = divide(10, 0);
-        printf("result: %d\n", r);
-    } catch (string e) {
-        printf("caught: %s\n", e);
-    }
-    return 0;
-}
-```
-
-Output: `caught: division by zero`
-
-### With finally
-
-The `finally` block always executes, whether or not an exception was raised, and
-also when the `try` body or a `catch` handler leaves early with `return`, `break` or
-`continue`:
-
-```eskiu
-import <io>;
-
-int main() {
-    try {
-        throw "error";
-    } catch (string e) {
-        printf("caught: %s\n", e);
-    } finally {
-        printf("cleanup\n");
-    }
-    return 0;
-}
-```
-
-Output:
-```
-caught: error
-cleanup
-```
-
-### Linking
-
-Exception handling uses the Itanium C++ ABI personality function, from the platform C++ runtime. The driver links it when the program uses `throw` or `try` (`-lc++` on macOS, `-lstdc++` on Linux and Windows), so no flag is needed:
-
-```bash
-eskiuc file.esk -o file
-./file
-```
-
----
-
-## IDE Tooling (VS Code)
-
-The `editor/vscode/` directory contains a VS Code extension for Eskiu.
-
-### Install
-
-Package the extension and install the `.vsix` (from the repository root):
-
-```bash
-cd editor/vscode
-npx @vscode/vsce package --allow-missing-repository --skip-license
-code --install-extension eskiu-language-*.vsix
-```
-
-For development, link the folder instead: `ln -s "$PWD/editor/vscode" ~/.vscode/extensions/eskiu-language`, then reload the window. The extension uses the `eskiuc` on your `PATH`. See `editor/vscode/README.md` for details.
-
-### Features
-
-Errors and warnings as you type, completion, hover with types and signatures, signature
-help, go to definition, find references and rename, an outline, formatting and a Run
-command. The extension gets each answer from `eskiuc` itself, on your unsaved text:
-
-| Feature | `eskiuc` mode |
-|---------|-------------|
-| Errors as you type | `--test-typechecker --diagnostics=json` (with `--overlay` for unsaved files) |
-| Hover, go to definition | `--hover-at LINE:COL`, `--definition-at LINE:COL` |
-| Completion | `--complete-at LINE:COL` |
-| References and rename | `--references-at LINE:COL` |
-| Outline | `--symbols` |
-
-`LINE:COL` is 1-based. The modes print plain text and work from a shell too:
-
-```bash
-eskiuc file.esk --hover-at 10:5
-eskiuc file.esk --definition-at 10:5
-```
-
-### Other editors
-
-`editor/vscode/server.js` is a language server with the same features, for editors that
-speak LSP (Neovim, Helix, Zed); the IntelliJ plugin in `editor/intellij/` uses it too. Its
-setup for each editor is in `editor/vscode/README.md`.
-
-For tools that read compiler errors, `--diagnostics=json` prints each error and
-warning on stderr as one JSON object per line, with a stable `id` per kind of
-diagnostic, the position and range, and any "did you mean" hint:
-
-```bash
-eskiuc bad.esk --diagnostics=json
-# {"severity":"error","id":"undefined-variable","message":"undefined variable 'cout'","file":"bad.esk","line":3,"col":12,"end_line":3,"end_col":16,"hints":["did you mean 'count'?"],"notes":[]}
-```
-
----
-
-## Using the Test Modes
-
-The compiler exposes diagnostic flags that stop compilation after a specific
-phase and print what was produced. None of them produce an object file. They
-predefine the same macros as a real build (so `#ifdef __APPLE__` picks the same
-branch), and each exits with a non-zero status when it reports an error.
-
-| Flag                      | Phase        | Output                       | When to use                                   |
-| ------------------------- | ------------ | ---------------------------- | --------------------------------------------- |
-| `--test-lexer`            | Lexer        | Token stream with line/col   | Debugging unexpected parse errors             |
-| `--test-parser`           | Parser       | Indented AST                 | Checking whether syntax is parsed correctly   |
-| `--test-typechecker`      | Type checker | Errors, then `Type checking succeeded!` / `failed!` | Catching type mismatches before codegen |
-| `--test-codegen`          | Code gen     | LLVM IR                      | Inspecting what IR the compiler produces      |
-| `--hover-at LINE:COL`     | Type checker | Type at position             | Hover type info (used by VS Code extension)   |
-| `--definition-at LINE:COL`| Type checker | Definition location          | Go-to-definition (used by VS Code extension)  |
-
-### --test-lexer
-
-```bash
-eskiuc hello.esk --test-lexer
-```
-
-Produces one token per line with its kind, text, and `line:col` position.
-Useful when you see a parse error and want to check if the tokenizer is splitting
-tokens correctly.
-
-### --test-parser
-
-```bash
-eskiuc hello.esk --test-parser
-```
-
-Prints the full AST as an indented tree. Each node shows its kind and the
-relevant identifiers or literals. Use this to verify that operator precedence,
-struct literals, and template arguments are parsed the way you expect.
-
-### --test-typechecker
-
-```bash
-eskiuc hello.esk --test-typechecker
-```
-
-Runs type inference and struct field validation. If a struct field name is wrong
-you see the error here, before any IR is generated:
-
-```
-error: hello.esk:5:14: struct 'Point' has no member 'z'
-```
-
-### --test-codegen
-
-```bash
-eskiuc hello.esk --test-codegen
-```
-
-Prints the full LLVM IR to stdout. Useful for verifying that a cast, bitwise
-operation, or pointer dereference lowered the way you intended.
-
----
-
-## Inline Assembly and volatile
-
-These features are primarily useful for bare-metal and kernel programming. Both are available in any Eskiu program.
+`volatile`, inline assembly and freestanding builds are for bare-metal and kernel code, though `volatile` and `asm` work in any program.
 
 ### volatile
 
-Mark a pointer variable `volatile` to prevent the compiler from optimising away loads and stores through it. This is essential for memory-mapped I/O (MMIO) registers:
+Mark a pointer variable `volatile` to prevent the compiler from optimizing away loads and stores through it. This is essential for memory-mapped I/O (MMIO) registers:
 
 ```eskiu
 volatile let uart: *uint8 = (*uint8) 0x3F8;
@@ -1843,7 +1997,9 @@ You must provide `esk_alloc` and `esk_free` in your own source or a C shim:
 void  esk_free(*void ptr)  { bump_free(ptr); }
 ```
 
-### Safe mode
+---
+
+## Safe Mode
 
 Pass `--safe` to insert run-time safety checks. A failed check prints one line to stderr
 with the file, line and column of the operation, then aborts the program:
@@ -1883,7 +2039,7 @@ in an inner loop can keep the optimizer from vectorizing it, so array-heavy hot 
 down noticeably while code dominated by calls and I/O barely changes. They are **off by
 default**, so a build without `--safe` carries no overhead.
 
-#### The development profile: `--dev`
+### The development profile: `--dev`
 
 `--dev` is the profile to develop and test with: every `--safe` check and the `-Wall`
 lints, at the default `-O0`. An explicit `--safe=LIST` picks the checks instead, and an
@@ -1911,88 +2067,28 @@ stop with a message than run on with corrupted memory can ship with `--safe` (or
 
 ---
 
-## sizeof
+## Tools
 
-`sizeof(T)` is a compile-time constant expression that returns the size of a type in bytes as an `int64`. It works for any Eskiu type, including structs.
+- `eskiuc fmt file.esk` formats a file in place, and `eskiuc fmt --check` reports files
+  that would change.
+- In a package, `eskiuc test` builds and runs every `tests/*.esk`, several at a time.
+- `eskiuc hello.esk --test-codegen` prints the LLVM IR the compiler generates. At the
+  default `-O0`, each local variable is a stack slot (`alloca`); add `-O2` to see the
+  optimized IR. `--test-lexer`, `--test-parser` and `--test-typechecker` stop after the
+  earlier phases.
+- The VS Code extension and a language server for other editors give errors as you type,
+  completion, go to definition, references and rename.
 
-```eskiu
-import <io>;
-
-struct Grid {
-    float x;
-    float y;
-    float z;
-}
-
-int main() {
-    printf("sizeof(int)    = %lld\n", sizeof(int));    // 4
-    printf("sizeof(int64)  = %lld\n", sizeof(int64));  // 8
-    printf("sizeof(Grid)   = %lld\n", sizeof(Grid));   // 12
-    return 0;
-}
-```
-
-`sizeof` is resolved entirely at compile time and produces no runtime code. As in C, `sizeof(x)` where `x` names a variable gives the size of that variable's type (`let d: double; sizeof(d)` is 8). A name that is neither a type nor a variable is an error.
-
----
-
-## Unions
-
-A `union` is declared like a `struct`, but all fields share offset 0. The size of the union equals the size of its largest field, rounded up to the alignment of its most-aligned field, as in C. Reading a field reinterprets the stored bytes as that field's type.
-
-```eskiu
-import <io>;
-
-union Value {
-    int   i;
-    float f;
-}
-
-int main() {
-    let v: Value;
-    v.i = 0x3F800000;            // IEEE 754 bit pattern for 1.0
-    printf("%f\n", v.f);         // 1.000000, same bytes, read as float
-    v.f = 3.14;
-    printf("%d\n", v.i);         // raw integer bits of 3.14
-    return 0;
-}
-```
-
----
-
-## Typed Pointer Arithmetic
-
-Pointer arithmetic scales by the pointed-to type's size, matching C behaviour. Adding `1` to a `*int` advances 4 bytes; adding `1` to a `*Grid` advances `sizeof(Grid)` bytes.
-
-```eskiu
-import <mem>;
-import <io>;
-
-int main() {
-    let buf: *int = alloc<int>(4);
-    *buf = 10;
-    *(buf + 1) = 20;   // +4 bytes (one int)
-    *(buf + 2) = 30;   // +8 bytes
-    *(buf + 3) = 40;   // +12 bytes
-    for (int i = 0; i < 4; i += 1) {
-        printf("%d\n", *(buf + i));
-    }
-    free(buf);
-    return 0;
-}
-```
-
-`*void` and `*char` are exceptions: they always step one byte at a time.
-
-Subtracting two pointers of the same type gives the number of elements between
-them, as in C: with `let q: *int = buf + 3;`, `q - buf` is `3`.
+[commands.md](commands.md) covers all of these, with the package commands, the object
+cache and the editor setup.
 
 ---
 
 ## What's Next
 
-- Full language reference: [spec.md](spec.md)
-- Formal grammar: [grammar.md](grammar.md)
-- Standard library source: [`stdlib/`](../../stdlib/)
-- Worked examples: [`examples/`](../../examples/)
-- Contributing guide: [contributing.md](../dev/contributing.md)
+- [spec.md](spec.md): the full language reference and the standard library.
+- [patterns.md](patterns.md): captures, pointer lifetimes, ownership and the C boundary,
+  with the mistakes the compiler catches.
+- [commands.md](commands.md): `eskiuc run`, packages, tests and editors.
+- [The Book of Eskiu](https://eskiu-lang.org/the-book-of-eskiu.html): a longer guide.
+- `examples/` in the repository: small programs, from hello world to an HTTP/2 server.

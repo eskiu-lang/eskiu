@@ -120,15 +120,77 @@ The `root` line is the package itself, so `import <myapp/helper>;` finds its own
 `src/helper.esk`. Both compilers read this file to resolve package imports.
 
 A package's prebuilt native libraries (`[native.NAME]`, see
-[getting started](getting-started.md#native-libraries)) are downloaded with `curl` into
+[native libraries](#native-libraries)) are downloaded with `curl` into
 `~/.eskiu/native/SHA256` by the first build that links one (or the host ones by
 `eskiuc fetch`) and checked against their SHA-256; a build in the package links them
 with no `-L`, with either compiler (`eskiuc` or the self-hosted `eskiuc-esk`). The lock
 does not list them: the manifest's SHA-256 names each one. `ESKIU_SYSTEM_LIBS=NAME,...`
 links the system's library in place of the archive, and a build whose download fails
 falls back to the system's library when there is one, with a warning (see
-[getting started](getting-started.md#native-libraries)). A web build copies the files a
-package lists in `[web] assets` next to its output ([web assets](getting-started.md#web-assets)).
+[native libraries](#native-libraries)). A web build copies the files a
+package lists in `[web] assets` next to its output ([web assets](#web-assets)).
+
+### Native libraries
+
+A package that binds a C library can ship it: a `[native.NAME]` table lists one prebuilt
+archive per platform for the library that `#pragma link("NAME")` (or `-lNAME`) links, with
+its SHA-256 and the directory inside it that holds the libraries.
+
+```toml
+[native.onnxruntime]
+macos-arm64  = { url = "https://github.com/microsoft/onnxruntime/releases/download/v1.31.0/onnxruntime-osx-arm64-1.31.0.tgz",
+                 sha256 = "1031b36d...", lib = "onnxruntime-osx-arm64-1.31.0/lib" }
+linux-x86_64 = { url = "...", sha256 = "...", lib = "onnxruntime-linux-x64-1.31.0/lib" }
+```
+
+The platforms are `macos-arm64`, `macos-x86_64`, `linux-x86_64`, `linux-arm64`,
+`windows-x86_64`, `windows-arm64`, `ios-arm64`, `ios-arm64-simulator`,
+`ios-x86_64-simulator`, `android-arm64` and `android-x86_64`; `lib` defaults to `lib`. The
+first build for a platform that links the library, inside the package or a package that
+depends on it (by `eskiuc build`, `run`, `test`, `eskiuc file.esk`, or a `--target` cross
+build), downloads the archive with `curl`, refuses it when its SHA-256 differs, and unpacks
+it (`tar`, or `unzip` for a `.zip` on Linux) into `~/.eskiu/native/SHA256`, once. An
+archive whose `lib` directory is a symbolic link, or holds one that leads out of the
+archive, is refused too;
+`eskiuc fetch` downloads every host one ahead. The build then links against that directory
+and records it as the program's run-time path; on Windows the DLLs are copied next to the
+program. A program that does not link the library downloads nothing, and a platform the
+table leaves out links it from the system as before. Both compilers read the table.
+
+To link the system's copy of a library instead of the archive (a distribution package, a
+build of your own, or a machine with no network), name it in `ESKIU_SYSTEM_LIBS`,
+separated by commas (`*` names every one):
+
+```bash
+ESKIU_SYSTEM_LIBS=SDL3 eskiuc build
+ESKIU_SYSTEM_LIBS=SDL3,wgpu_native eskiuc run
+```
+
+The archive is then neither downloaded nor linked, and the build looks for `libNAME` in
+`LIBRARY_PATH`, the directory `pkg-config` gives for it (the C++ `eskiuc` only), and the
+usual library directories (`/opt/homebrew/lib`, `/usr/local/lib`, `/usr/lib` and the
+others), adding its directory as `-L` and run-time path. When the download of an archive
+fails (no network) and the system has the library, the build prints a warning and links
+the system's instead; without one it stops with the download error. Both apply to builds
+for this machine; a `--target` build for another one skips a listed archive and takes the
+library from its own `-L`. `eskiuc doctor` shows which one a build of SDL3 would use.
+
+### Web assets
+
+A package whose code needs files next to the page in a browser (a WebAssembly module it
+loads, a worker script) lists them in a `[web]` table, as paths inside the package:
+
+```toml
+[web]
+assets = ["web/gpu-naga.wasm"]
+```
+
+A build for `wasm32-unknown-emscripten` in the package, or in a package that depends on
+it, copies each one (a file, or a directory with its contents) into the directory of the
+output (`build/app.html` gets `build/gpu-naga.wasm`), with either compiler. An asset that
+does not exist, or that has the file name of another package's, is a warning. Symbolic
+links are not followed: an asset that is one, or lies under one, is skipped with a warning,
+and a link inside an asset directory is not copied.
 
 ### Running a package's tests
 
