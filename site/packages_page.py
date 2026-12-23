@@ -116,7 +116,7 @@ PKG_TEXT = {
                     "eskiuc run"],
         "how_p2": "A package's modules are imported by the package name and the file name, as in "
                   "<code>import &lt;gpu/model&gt;;</code>. Chapter 13 of the "
-                  "<a href=\"{p}the-book-of-eskiu.html#sec-13-5\">Book</a> covers manifests, locks "
+                  "<a href=\"{p}the-book-of-eskiu.html#sec-packages\">Book</a> covers manifests, locks "
                   "and <code>eskiuc test</code>.",
         "chips": "Packages", "install": "Install", "example": "Example from the README",
         "soon_tag": "private for now",
@@ -161,7 +161,7 @@ PKG_TEXT = {
                     "eskiuc run"],
         "how_p2": "Los módulos de un paquete se importan con el nombre del paquete y el del archivo, "
                   "por ejemplo <code>import &lt;gpu/model&gt;;</code>. El capítulo 13 del "
-                  "<a href=\"{p}the-book-of-eskiu.html#sec-13-5\">libro</a> explica los manifiestos, "
+                  "<a href=\"{p}the-book-of-eskiu.html#sec-packages\">libro</a> explica los manifiestos, "
                   "el lock y <code>eskiuc test</code>.",
         "chips": "Paquetes", "install": "Instalación", "example": "Ejemplo del README",
         "soon_tag": "privado por ahora",
