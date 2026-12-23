@@ -18,7 +18,7 @@ MCP server: `https://mcp.eskiu-lang.org/mcp` (remote, no key). It searches the c
 - [Language specification](https://eskiu-lang.org/docs/spec.html): every construct and its rules
 - [Patterns and pitfalls](https://eskiu-lang.org/docs/patterns.html): captures, pointer lifetimes, ownership, copies, initialization and the C boundary, with the compiler's message for each common mistake
 - [Grammar](https://eskiu-lang.org/docs/grammar.html)
-- [Build and tooling](https://eskiu-lang.org/docs/build.html): `eskiuc` flags, `--dev`, `--time`, the object cache, exit codes, packages (`eskiu.toml`, `eskiuc add`, `eskiuc test` with `-j`, filters and `--json`), cross-compilation
+- [Build and tooling](https://eskiu-lang.org/docs/commands.html): `eskiuc` flags, `--dev`, `--time`, the object cache, exit codes, packages (`eskiu.toml`, `eskiuc add`, `eskiuc test` with `-j`, filters and `--json`), cross-compilation
 - [C interop and ABIs](https://eskiu-lang.org/docs/abi.html): `extern`, structs by value, `export` and `--emit-header`
 - [Stability policy](https://eskiu-lang.org/docs/stability.html)
 - [Diagnostic ids](https://github.com/eskiu-lang/eskiu/blob/main/docs/dev/diagnostic-ids.txt): the stable ids of `--diagnostics=json`
@@ -39,7 +39,7 @@ MCP server: `https://mcp.eskiu-lang.org/mcp` (remote, no key). It searches the c
 
 ## Packages
 
-- [Package index](https://github.com/eskiu-lang/index): every published package, from anyone; a package is added to the index with a pull request that adds `packages/NAME.toml` (see [publishing](https://eskiu-lang.org/docs/build.html#publishing-a-package))
+- [Package index](https://github.com/eskiu-lang/index): every published package, from anyone; a package is added to the index with a pull request that adds `packages/NAME.toml` (see [publishing](https://eskiu-lang.org/docs/commands.html#publishing-a-package))
 - [Package catalog](https://eskiu-lang.org/packages.html): gpu, scene, ar, video, camera, onnx, tflite, audio, font, yaml, jni, quickjs and more, each with its API reference
 - [gpu](https://github.com/eskiu-packages/gpu): WebGPU compute and rendering, glTF models, image-based lighting, YUV frames
 - [scene](https://github.com/eskiu-packages/scene): a scene graph and material renderer on gpu, with input, physics, animation, particles and headset rendering (Meta Quest, Apple Vision Pro)

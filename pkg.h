@@ -2,7 +2,7 @@
 
 // The package manager: eskiu.toml (the manifest), eskiu.lock (the resolved
 // dependencies), git fetching into $ESKIU_HOME/pkgs, and the `new`, `add`, `build`,
-// `run`, `test` and `fetch` commands. See pkg.cpp and docs/lang/build.md.
+// `run`, `test` and `fetch` commands. See pkg.cpp and docs/lang/commands.md.
 
 #include <string>
 #include <vector>

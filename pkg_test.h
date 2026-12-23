@@ -2,7 +2,7 @@
 // it once, inside its anonymous namespace). Each tests/NAME.esk is compiled to
 // build/tests/NAME and run, N at a time; build and run output go to build/tests/NAME.log.
 // Statuses: pass (exit 0), fail (another exit code), build-failed, timeout (killed after
-// --timeout seconds), crashed (killed by a signal). docs/lang/build.md has the flags and
+// --timeout seconds), crashed (killed by a signal). docs/lang/commands.md has the flags and
 // the --json schema.
 
 struct TestOptions {

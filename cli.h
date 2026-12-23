@@ -1,5 +1,5 @@
 // cli.h: the subcommands' usage texts, --help and usage errors (cli.cpp). Exit codes of
-// every command (docs/lang/build.md, "Exit codes"): 0 success, 1 the work failed (a
+// every command (docs/lang/commands.md, "Exit codes"): 0 success, 1 the work failed (a
 // compile error, a failed test, a missing file), 2 the command line is wrong (an unknown
 // option, a missing or bad option value, wrong arguments).
 #pragma once

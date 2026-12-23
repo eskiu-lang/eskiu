@@ -104,7 +104,7 @@ flagcheck unknown  reject --no-such-flag "$ARGS_ESK" -o "$WORK/f.u"
 flagcheck linklib  ok     -lm "$ARGS_ESK" -o "$WORK/f.lm"
 flagcheck badopt   reject -O9 "$ARGS_ESK" -o "$WORK/f.o9"
 flagcheck dirinput reject "$WORK" -o "$WORK/f.dir"
-# Exit codes (docs/lang/build.md): a wrong command line is 2 in both drivers, and
+# Exit codes (docs/lang/commands.md): a wrong command line is 2 in both drivers, and
 # `fmt --help` prints the same usage with exit 0; `fmt` with a wrong option says the same.
 usagecheck() { # name want-rc args...
     local name="$1" want="$2"; shift 2

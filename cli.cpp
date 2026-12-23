@@ -40,7 +40,7 @@ std::string cliUsage(const std::string& cmd) {
          "                     glob (*, ?, [...]), or is its file (tests/NAME.esk)\n"
          "  -j N, --jobs N     run N tests at a time (default: half the cores)\n"
          "  --timeout SECONDS  kill a test that runs longer (default 60; 0: no limit)\n"
-         "  --json             one JSON object per test, then a summary (docs/lang/build.md)\n"
+         "  --json             one JSON object per test, then a summary (docs/lang/commands.md)\n"
          "Exit code: 0 all passed, 1 a test failed (or no test matched), 2 wrong command line.\n"},
         {"fetch",
          "usage: eskiuc fetch\n\n"

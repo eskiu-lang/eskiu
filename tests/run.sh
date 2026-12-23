@@ -287,7 +287,7 @@ if [[ $code -eq 139 ]]; then ok "run/signal"; else bad "run/signal" "exit $code 
 # Every subcommand answers --help / -h with its usage and exit 0, doing nothing else (no
 # file opened or created, no package needed); an unknown option is
 # `error: CMD: unknown option 'X' (see 'eskiuc CMD --help')` and exit 2, as is a wrong
-# compiler command line (docs/lang/build.md, "Exit codes").
+# compiler command line (docs/lang/commands.md, "Exit codes").
 echo "command line:"
 mkdir -p "$work/cli" && pushd "$work/cli" > /dev/null
 for cmd in new add build run test fetch fmt repl doctor; do
