@@ -69,7 +69,7 @@ bool _net_from_sockaddr(*uint8 sa, *NetAddr out) {
     if (af != DNS_AF_INET6) {
         return false;
     }
-    bool v4mapped = sa[18] == 255 && sa[19] == 255;
+    bool v4mapped = sa[18] == (uint8)255 && sa[19] == (uint8)255;
     for (i in 8..18) {
         if (sa[i] != 0) { v4mapped = false; }
     }
