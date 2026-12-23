@@ -62,6 +62,7 @@ PAGES = [
     ("docs/dev/http2-design.md",     "http2-design.html",    "HTTP/2 design",        "dev"),
     ("docs/dev/debugging.md",        "debugging.html",       "Debugging",            "dev"),
     ("docs/dev/contributing.md",     "contributing.html",    "Contributing",         "dev"),
+    ("docs/dev/glossary.md",         "dev-glossary.html",    "Compiler glossary",    "dev"),
 ]
 
 # repo-relative source path (normalized) -> output html, for link rewriting
@@ -92,6 +93,7 @@ NAV_DEV = [
     ("api.html", "C++ API"),
     ("debugging.html", "Debugging"),
     ("contributing.html", "Contributing"),
+    ("dev-glossary.html", "Glossary"),
     ("roadmap.html", "Roadmap"),
 ]
 NAVS = {"lang": NAV_LANG, "dev": NAV_DEV}
