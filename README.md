@@ -24,10 +24,10 @@
 
 ---
 
-Eskiu is a systems language with C's control over memory and calling conventions, and a
-quicker feel for everyday work. It compiles to native code through LLVM and calls C
-libraries directly, and `eskiuc run file.esk` (or a `#!/usr/bin/env -S eskiuc run` shebang)
-runs a source file the way you would run a Python or Ruby script.
+Eskiu gives you C's control over memory and calling conventions, plus generics, sum types,
+closures and `async`/`await`. It compiles to native code through LLVM and calls C libraries
+directly, and `eskiuc run file.esk` (or a `#!/usr/bin/env -S eskiuc run` shebang) runs a
+source file the way you would run a Python or Ruby script.
 
 It is used in production at [ReactVision](https://reactvision.xyz): the
 [ViroReact](https://eskiu-lang.org/case-study-reactvision.html) renderer moved its AR/VR
@@ -76,9 +76,9 @@ printf("%s has %lld stars\n", JsonValue_as_cstr(json_get(repo, "full_name")),
        JsonValue_as_int(json_get(repo, "stargazers_count")));
 ```
 
-A script needs no `main`: its statements run in order. [`examples/scripts/`](examples/scripts/)
-has longer ones: a to-do list in a JSON file, a
-GitHub repository report and a downloads folder organizer.
+A script needs no `main`: its statements run in order, and a `return` ends it with that exit
+code. [`examples/scripts/`](examples/scripts/) has longer ones: a to-do list in a JSON file,
+a GitHub repository report and a downloads folder organizer.
 
 ## Systems code
 
@@ -143,8 +143,8 @@ $ eskiuc fmt src/main.esk        # format in place
 Dependencies are git repositories or local directories, pinned to a commit in
 `eskiu.lock`, and imported as `import <jsonx/parse>;`. Editors get errors as you type,
 completion, signatures and quick fixes through the
-[VS Code extension](editor/vscode) (also Cursor, Antigravity and VSCodium) and the
-[IntelliJ plugin](editor/intellij).
+[VS Code extension](editor/vscode) (also Cursor, Antigravity and VSCodium), the
+[IntelliJ plugin](editor/intellij) and a language server for Neovim, Helix and Zed.
 
 The [eskiu-packages](https://github.com/eskiu-packages) organization publishes packages:
 [gpu](https://github.com/eskiu-packages/gpu) (WebGPU compute, 3D and machine learning),
