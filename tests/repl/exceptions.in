@@ -1,4 +1,4 @@
-// Exceptions in the REPL (not run on Windows, where the REPL refuses them).
+// Exceptions in the REPL.
 let ok = 1;
 throw 5;
 ok + 3
