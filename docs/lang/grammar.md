@@ -103,7 +103,8 @@ the platform macros clang defines for wasm32, Android, iOS and visionOS (`__wasm
 
 ```
 program     = item*
-item        = import | declaration
+item        = import | declaration | statement   // statements at top level: a script with no
+                                                 // main() runs them in order (spec: scripts)
 
 import      = 'import' STRING_LIT ';'           // relative path
             | 'import' '<' module-path '>' ';'  // stdlib module
@@ -118,22 +119,24 @@ declaration =
     function-decl | struct-decl | union-decl | interface-decl | enum-decl
   | type-alias  | extern-decl  | intrinsic-decl | var-decl
 
-function-decl   = 'export'? ('async' | 'must_use')? type IDENT type-params? '(' param-list? ')' ( block | ';' )
+function-decl   = deprecated? 'export'? ('async' | 'must_use')? type IDENT type-params? '(' param-list? ')' ( block | ';' )
                 | type 'operator' overload-op '(' param-list ')' block   // operator overload
 overload-op     = '+' | '-' | '*' | '/' | '%' | '==' | '!=' | '<' | '>' | '<=' | '>='
                 | '&' | '|' | '^' | '<<' | '>>' | '!' | '~' | '[' ']'
 extern-decl     = 'extern'    type IDENT '(' param-list? ')' ';'
                 | 'extern' 'const'? type IDENT ';'                       // C global variable
 intrinsic-decl  = 'intrinsic' type IDENT '(' param-list? ')' ';'
+deprecated      = 'deprecated' '(' STRING_LIT ')'               // contextual word, not a keyword
 
 type-params     = '<' type-param (',' type-param)* '>'
 type-param      = IDENT ( ':' IDENT ('+' IDENT)* )?   // optional interface constraint(s)
 
 param-list      = param (',' param)* (',' '...')?  |  '...'
-param           = 'escaping'? type IDENT
+param           = 'escaping'? type IDENT ('=' expr)?            // default value: constant, folded at the declaration
 
 struct-decl     = 'packed'? 'struct' IDENT type-params? '{' struct-member* '}'
 struct-member   = type IDENT (':' INT_LIT)? ';'                 // field, optional bitfield width
+                | type IDENT '=' expr ';'                       // field with a default value
                 | type ':' INT_LIT ';'                          // unnamed bitfield (width may be 0)
                 | type IDENT '(' param-list? ')' block          // method
 
@@ -210,6 +213,7 @@ break-stmt    = 'break' IDENT? ';'      // IDENT = a labeled enclosing loop (def
 continue-stmt = 'continue' IDENT? ';'   // IDENT = a labeled enclosing loop (default: innermost)
 throw-stmt    = 'throw' expr ';'
 expr-stmt     = expr ';'
+              | postfix-call block ';'?                // trailing block: f(a) { B } is f(a, void() { B })
 
 switch-stmt   = 'switch' '(' expr ')' '{' (switch-case | default-case)* '}'   // any order, at most one `default`
 switch-case   = 'case' expr ':' ( declaration | statement )*   // the switch body is one scope
@@ -219,7 +223,8 @@ match-stmt    = 'match' expr '{' match-arm+ '}'
 match-arm     = IDENT ( '(' IDENT (',' IDENT)* ')' )? '->' statement   // variant + payload bindings
               | '_' '->' statement                                     // default
 
-try-stmt      = 'try' block ( 'catch' '(' type IDENT ')' block )* ( 'finally' block )?
+try-stmt      = 'try' block ( 'catch' '(' type IDENT ')' block )* ( 'catch' '(' '_' ')' block )?
+                ( 'finally' block )?                     // catch (_) catches anything, last
 defer-stmt    = ( 'defer' | 'errdefer' ) statement   // block-exit cleanup, LIFO; errdefer runs only on the `?`-error path
 asm-stmt      = 'asm' '(' STRING_LIT ( ':' asm-operands                 // outputs: "=r" / "+r" / "=m" (lvalues)
                               ( ':' asm-operands                  // inputs: "r" / "m" / "i"; x86 GCC "a" "Nd" or LLVM "{ax}" "N{dx}"
@@ -266,6 +271,7 @@ postfix-op      = '(' arg-list? ')'          // call
                 | '?'                        // error propagation (Result)
                 | '++' | '--'                // post-increment / decrement
 arg-list        = expr (',' expr)*
+postfix-call    = postfix ending in a call '(' arg-list? ')'
 ```
 
 `?` is overloaded: `cond ? a : b` is the conditional (ternary) operator, while a
