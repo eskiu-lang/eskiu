@@ -1676,26 +1676,30 @@ For development, link the folder instead: `ln -s "$PWD/editor/vscode" ~/.vscode/
 
 ### Features
 
-| Feature | How it works |
-|---------|-------------|
-| Syntax highlighting | TextMate grammar (`eskiu.tmLanguage.json`) |
-| Real-time error squiggles | Extension runs `eskiuc --test-typechecker` as you type (on the unsaved buffer) and on save, and parses the `file:line:col: message` output |
-| Hover type info | Extension calls `eskiuc --hover-at LINE:COL` and shows the result in a tooltip |
-| Go-to-definition | Extension calls `eskiuc --definition-at LINE:COL` and jumps to the returned location |
+Errors and warnings as you type, completion, hover with types and signatures, signature
+help, go to definition, find references and rename, an outline, formatting and a Run
+command. The extension gets each answer from `eskiuc` itself, on your unsaved text:
 
-### CLI flags used by the extension
+| Feature | `eskiuc` mode |
+|---------|-------------|
+| Errors as you type | `--test-typechecker --diagnostics=json` (with `--overlay` for unsaved files) |
+| Hover, go to definition | `--hover-at LINE:COL`, `--definition-at LINE:COL` |
+| Completion | `--complete-at LINE:COL` |
+| References and rename | `--references-at LINE:COL` |
+| Outline | `--symbols` |
+
+`LINE:COL` is 1-based. The modes print plain text and work from a shell too:
 
 ```bash
-# Print the inferred type of the expression at line 10, column 5
 eskiuc file.esk --hover-at 10:5
-
-# Print the definition location of the symbol at line 10, column 5
 eskiuc file.esk --definition-at 10:5
 ```
 
-Both flags accept `LINE:COL` with 1-based line and column numbers and print a
-single line of output. They can also be used directly on the command line for
-scripting.
+### Other editors
+
+`editor/vscode/server.js` is a language server with the same features, for editors that
+speak LSP (Neovim, Helix, Zed); the IntelliJ plugin in `editor/intellij/` uses it too. Its
+setup for each editor is in `editor/vscode/README.md`.
 
 For tools that read compiler errors, `--diagnostics=json` prints each error and
 warning on stderr as one JSON object per line, with a stable `id` per kind of

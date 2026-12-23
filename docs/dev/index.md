@@ -60,7 +60,7 @@ All compiler phases and editor tooling are complete and tested end-to-end. The l
 
 The compiler is also **self-hosted**: the whole pipeline is reimplemented in Eskiu under `selfhost/`, reaching a 3-stage bootstrap fixpoint with a code generator feature-complete against the C++ corpus (see [`self-hosting.md`](self-hosting.md)). The Eskiu-written compiler is behaviorally equivalent to the C++ one over the whole corpus (CI-gated) and dual-built as `eskiuc-esk`, with the C++ binary staying the shipped artifact. Release history is in the [changelog](../../CHANGELOG.md); the roadmap is in [`roadmap.md`](roadmap.md).
 
-The VS Code extension provides real-time error squiggles, hover type info, and go-to-definition via two CLI flags (`--hover-at`, `--definition-at`).
+The editors (the VS Code extension, and the language server `editor/vscode/server.js` for Neovim, Helix, Zed and IntelliJ) get errors, hover, completion, go to definition, references and the outline from `eskiuc` editor modes (`--diagnostics=json`, `--overlay`, `--hover-at`, `--definition-at`, `--complete-at`, `--references-at`, `--symbols`).
 
 ---
 
