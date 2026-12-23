@@ -211,7 +211,13 @@ bool Repl::compileAndRun(Attempt& a, const std::string& valueSemaType,
     } catch (...) {
         threw = true;
         fflush(stdout);
-        std::cerr << "error: uncaught exception" << std::endl;
+        // mingw's SEH personality also hands a foreign exception (an access violation) to
+        // catch (...): it has no C++ type.
+        const std::type_info* t = abi::__cxa_current_exception_type();
+        if (!t)
+            std::cerr << "error: the input crashed; the session may be unstable" << std::endl;
+        else
+            std::cerr << "error: uncaught exception (C++ type " << t->name() << ")" << std::endl;
     }
     fflush(stdout);
     if (!threw && a.usesAwait) {
