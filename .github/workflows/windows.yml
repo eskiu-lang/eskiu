@@ -206,7 +206,7 @@ jobs:
             if [ $code -eq 0 ] && diff "winbin/repl_$name.want" "winbin/repl_$name.got" > "winbin/repl_$name.diff"; then
               echo "ok repl/$name"
             else
-              echo "FAIL repl/$name (exit $code)"; head -20 "winbin/repl_$name.diff"; tail -5 "winbin/repl_$name.got"; fail=1
+              echo "FAIL repl/$name (exit $code)"; head -20 "winbin/repl_$name.diff"; cat "winbin/repl_$name.got"; fail=1
             fi
           done
           exit $fail
