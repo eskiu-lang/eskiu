@@ -17,7 +17,8 @@ Eskiu is a statically typed systems programming language: native code through LL
 | [spec.md](spec.md) | Complete language reference | You need exact syntax or semantics |
 | [patterns.md](patterns.md) | Captures, pointer lifetimes, ownership, copies, initialization and the C boundary: the working form and the common mistake | You write or review real code |
 | [grammar.md](grammar.md) | Formal EBNF grammar | You need the precise concrete syntax |
-| [build.md](build.md) | Build the compiler from source on macOS, Linux and Windows | You need to set up a dev environment |
+| [commands.md](commands.md) | `eskiuc run`, packages and their tests, the object cache, `--time`, exit codes, the phase dump modes, editors | You build, test or ship Eskiu code |
+| [build.md](build.md) | Build the compiler from source on macOS, Linux and Windows | You work on the compiler itself |
 | [stability.md](stability.md) | What can change between releases, and how renames are deprecated | You maintain code across Eskiu versions |
 | [glossary.md](glossary.md) | Terminology definitions | You encounter an unfamiliar term |
 
@@ -96,7 +97,7 @@ postfix     f() a[i] a.b ++ -- ?
 | `--no-default-libs`         | Link only the `-l` libraries given (no `#pragma link`, no implied runtimes) |
 | `eskiuc run file.esk [-- args]` | Compile to a temp executable and run it     |
 | `eskiuc repl [file.esk ...]` | Interactive session over the JIT            |
-| `eskiuc new` / `add` / `build` / `test` / `fetch` | Package commands (see [build.md](build.md)) |
+| `eskiuc new` / `add` / `build` / `test` / `fetch` | Package commands (see [commands.md](commands.md#package-commands)) |
 | `eskiuc doctor` | What this machine has for native, package and cross builds, and what is missing |
 | `eskiuc fmt [--check] [--width N] file.esk` | Format source in place; `--width` also breaks code lines longer than N |
 | `-Wall` / `-Wextra`         | Lint warnings / signed-unsigned comparison warnings |

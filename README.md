@@ -204,6 +204,7 @@ cmake -S . -B build && cmake --build build
 | [Tutorial](docs/lang/getting-started.md) | The language, step by step |
 | [The Book of Eskiu](https://eskiu-lang.org/the-book-of-eskiu.html) | A longer guide, from basics to async and C interop |
 | [Language reference](docs/lang/spec.md) | Every construct and the standard library |
+| [Commands and tooling](docs/lang/commands.md) | `eskiuc run`, packages, tests, the object cache, editors |
 | [Examples](examples/) | Small programs, from hello world to an HTTP/2 server |
 | [Stability](docs/lang/stability.md) | What can change between releases |
 | [Compiler internals](docs/dev/index.md) | Architecture, ABI notes and design decisions |
