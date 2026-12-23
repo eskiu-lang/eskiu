@@ -189,23 +189,27 @@ jobs:
         if: ${{ !cancelled() }}
         run: ESKIUC="$PWD/build/eskiuc.exe" tests/scripts/check.sh
 
-      - name: REPL left out on Windows
+      - name: REPL transcripts
         if: ${{ !cancelled() }}
         run: |
-          # `eskiuc repl` is not available on Windows in this release: it must say so and
-          # exit 1 instead of starting a session.
+          # Every tests/repl transcript, exceptions included: the JIT registers the SEH
+          # unwind tables of the code it loads.
           set +e
           mkdir -p winbin
-          printf '1 + 1\n' > winbin/repl.in
-          ./build/eskiuc.exe repl < winbin/repl.in > winbin/repl.out 2>&1
-          code=$?
-          out=$(tr -d '\r' < winbin/repl.out)
-          want='error: `eskiuc repl` is not available on Windows in this release; run a file with `eskiuc run file.esk`'
-          if [ "$out" = "$want" ] && [ "$code" -eq 1 ]; then
-            echo "ok repl/not-available"
-          else
-            echo "FAIL repl/not-available (exit $code): $out"; exit 1
-          fi
+          fail=0
+          for in_file in tests/repl/*.in; do
+            name=$(basename "$in_file" .in)
+            (cd tests/repl && timeout 120 ../../build/eskiuc.exe repl < "$name.in" > "../../winbin/repl_$name.out" 2>&1)
+            code=$?
+            tr -d '\r' < "tests/repl/$name.expected" > "winbin/repl_$name.want"
+            tr -d '\r' < "winbin/repl_$name.out" > "winbin/repl_$name.got"
+            if [ $code -eq 0 ] && diff "winbin/repl_$name.want" "winbin/repl_$name.got" > "winbin/repl_$name.diff"; then
+              echo "ok repl/$name"
+            else
+              echo "FAIL repl/$name (exit $code)"; head -20 "winbin/repl_$name.diff"; tail -5 "winbin/repl_$name.got"; fail=1
+            fi
+          done
+          exit $fail
 
       - name: Package manager
         if: ${{ !cancelled() }}
