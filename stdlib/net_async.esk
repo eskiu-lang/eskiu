@@ -21,18 +21,12 @@ import <eventloop>;
 import <net>;
 import <timer>;
 
-// Socket I/O + non-blocking mode + the "would block" errno, all platform-specific. On
+// Socket I/O and the "would block" errno, platform-specific (net_set_nonblocking is <net>'s). On
 // Windows a socket is not a file descriptor, so read/write/fcntl/errno do not apply: use
 // recv/send, ioctlsocket, and WSAGetLastError. `_net_read`/`_net_write` unify the two so the
 // async bodies below stay platform-agnostic.
 // The errno helpers (_net_errno, _NET_EAGAIN) live in <net>.
 #ifdef _WIN32
-// FIONBIO = 0x8004667E as a signed 32-bit value (its top bit is set).
-void net_set_nonblocking(int fd) {
-    int one = 1;
-    ioctlsocket(fd, 0 - 2147195266, &one);
-}
-
 int64 _net_read(int fd, *void buf, int64 n) {
     return net_recv(fd, buf, n);
 }
@@ -42,19 +36,10 @@ int64 _net_write(int fd, *void buf, int64 n) {
 }
 #else
 #ifdef __APPLE__
-const int _NET_NONBLOCK = 4;     // O_NONBLOCK
 const int _NET_ENOTSOCK = 38;
 #else
-const int _NET_NONBLOCK = 2048;  // O_NONBLOCK (0x800)
 const int _NET_ENOTSOCK = 88;
 #endif
-
-// Put `fd` into non-blocking mode (so read/write return EAGAIN instead of
-// blocking the event-loop thread). F_GETFL = 3, F_SETFL = 4.
-void net_set_nonblocking(int fd) {
-    const int fl = fcntl(fd, 3, 0);
-    fcntl(fd, 4, fl | _NET_NONBLOCK);
-}
 
 int64 _net_read(int fd, *void buf, int64 n) {
     return read(fd, buf, n);

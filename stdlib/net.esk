@@ -1,4 +1,4 @@
-// net.esk — TCP sockets over the POSIX BSD socket API.
+// net.esk: TCP and UDP sockets over the BSD socket API (Winsock on Windows).
 //
 // Hosted mode only (uses libc); link normally, no extra flags. The raw
 // `extern`s are exposed for advanced use, but most code only needs the
@@ -9,6 +9,13 @@
 //   int c  = net_accept(fd);
 //   net_send_str(c, "hello\n");
 //   net_close(c);
+//
+// Datagrams (UDP) and the addresses they come from and go to (NetAddr, IPv4 or IPv6):
+//
+//   int u = net_udp_bind("", 9000);
+//   NetAddr from;
+//   int64 n = net_recvfrom(u, buf, 1500, &from);
+//   if (n >= 0) { net_sendto(u, buf, n, &from); }
 
 import <ctypes>;
 import <c/socket>;   // socket, bind, connect, send, recv, ... (closesocket, WSAStartup)
@@ -291,6 +298,26 @@ int net_would_block() {
     return e == _NET_EAGAIN || e == _NET_ETIMEDOUT ? 1 : 0;
 }
 
+// Put socket `fd` into non-blocking mode: a recv or accept with nothing waiting and a send
+// with a full buffer return -1 at once with net_would_block() == 1, so a program's loop (a
+// game's frame) can poll it. Every socket of <net_async> runs this way.
+#ifdef _WIN32
+void net_set_nonblocking(int fd) {
+    int one = 1;
+    ioctlsocket(fd, 0 - 2147195266, &one);   // FIONBIO = 0x8004667E as a signed 32-bit value
+}
+#else
+#ifdef __APPLE__
+const int _NET_NONBLOCK = 4;     // O_NONBLOCK
+#else
+const int _NET_NONBLOCK = 2048;  // O_NONBLOCK (0x800)
+#endif
+void net_set_nonblocking(int fd) {
+    const int fl = fcntl(fd, 3, 0);   // F_GETFL = 3, F_SETFL = 4
+    fcntl(fd, 4, fl | _NET_NONBLOCK);
+}
+#endif
+
 // ── Socket timeouts ──────────────────────────────────────────────────────────
 // SO_RCVTIMEO / SO_SNDTIMEO bound how long a blocking recv / send on `fd` waits
 // (`ms` milliseconds; 0 waits forever). A recv or send that runs out returns -1
@@ -433,3 +460,6 @@ int net_wait_ready(int fd, int mode, int64 deadline) {
     }
     return -1;
 }
+
+import "_net/addr.esk";
+import "_net/udp.esk";

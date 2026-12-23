@@ -19,6 +19,8 @@ extern uint32 inet_addr(string dotted);
 // would be 4294967295. inet_ntop's size is a size_t there.
 extern int send(int fd, *void buf, int n, int flags);
 extern int recv(int fd, *void buf, int n, int flags);
+extern int sendto(int fd, *void buf, int n, int flags, *void to, int tolen);
+extern int recvfrom(int fd, *void buf, int n, int flags, *void from, *int fromlen);
 extern string inet_ntop(int af, *void src, *char dst, size_t size);
 // Sockets are closed with closesocket, not the CRT close, and the library must be
 // started once before any socket call.
@@ -26,8 +28,12 @@ extern int closesocket(int fd);
 extern int WSAStartup(int version, *void data);
 extern int WSAGetLastError();
 extern int ioctlsocket(int fd, int cmd, *int argp);
+extern int WSAIoctl(int fd, uint32 code, *void input, uint32 inlen, *void out, uint32 outlen, *uint32 returned,
+    *void overlapped, *void routine);
 #else
 extern ssize_t send(int fd, *void buf, size_t n, int flags);
 extern ssize_t recv(int fd, *void buf, size_t n, int flags);
+extern ssize_t sendto(int fd, *void buf, size_t n, int flags, *void to, int tolen);
+extern ssize_t recvfrom(int fd, *void buf, size_t n, int flags, *void from, *int fromlen);
 extern string inet_ntop(int af, *void src, *char dst, uint32 size);
 #endif

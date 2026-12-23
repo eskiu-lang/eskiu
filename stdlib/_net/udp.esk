@@ -1,0 +1,126 @@
+// _net/udp.esk: datagram (UDP) sockets over NetAddr (part of <net>, imported by net.esk).
+
+#define _NET_SOCK_DGRAM 2
+#define _NET_IPPROTO_IPV6 41
+#ifdef __linux__
+#define _NET_IPV6_V6ONLY 26
+#define _NET_SO_BROADCAST 6
+#else
+#define _NET_IPV6_V6ONLY 27
+#define _NET_SO_BROADCAST 32
+#endif
+
+// Readies a new datagram socket: an IPv6 one takes IPv4 peers too (as mapped addresses), and
+// on Windows a send to a closed port does not break the next receive (SIO_UDP_CONNRESET off).
+void _net_udp_setup(int fd, bool v6) {
+    if (v6) {
+        int zero = 0;
+        setsockopt(fd, _NET_IPPROTO_IPV6, _NET_IPV6_V6ONLY, (*void)&zero, 4);
+    }
+#ifdef _WIN32
+    uint32 off = 0;
+    uint32 returned = 0;
+    WSAIoctl(fd, (uint32)2550136844, (*void)&off, 4, null, 0, &returned, null, null);   // SIO_UDP_CONNRESET
+#endif
+}
+
+// An unbound datagram socket for family (NET_IPV4 or NET_IPV6; the system binds it on the
+// first send). An IPv6 socket also sends to and receives from IPv4 addresses. The fd, or -1.
+int net_udp_open(int family) {
+    _net_wsa_init();
+    const bool v6 = family == NET_IPV6;
+    const int fd = socket(v6 ? DNS_AF_INET6 : AF_INET, _NET_SOCK_DGRAM, 0);
+    if (fd < 0) { return -1; }
+    _net_udp_setup(fd, v6);
+    return fd;
+}
+
+// A datagram socket bound to host and port: "" for every interface (IPv6 and IPv4 where the
+// system has IPv6, IPv4 alone otherwise), or a literal address or a name of this machine
+// ("127.0.0.1", "::1", "localhost"). Port 0 takes a free port (net_local_addr reads it). The
+// fd, or -1.
+int net_udp_bind(string host, uint16 port) {
+    _net_wsa_init();
+    NetAddr at = NetAddr{};
+    if (host == null || host[0] == 0) {
+        at.family = NET_IPV6;
+        at.port = port;
+        int fd = _net_udp_bind_at(&at);
+        if (fd >= 0) { return fd; }
+        at.family = NET_IPV4;
+        return _net_udp_bind_at(&at);
+    }
+    if (!net_addr_parse(host, port, &at) && !net_addr_resolve(host, port, &at)) { return -1; }
+    return _net_udp_bind_at(&at);
+}
+
+int _net_udp_bind_at(*NetAddr at) {
+    const int fd = net_udp_open(at.family);
+    if (fd < 0) { return -1; }
+    uint8[_NET_SOCKADDR_MAX] sa;
+    const int len = _net_to_sockaddr(at, &sa[0], false);
+    if (bind(fd, (*void)&sa[0], len) != 0) {
+        _net_close_fd(fd);
+        return -1;
+    }
+    return fd;
+}
+
+// Whether socket fd is an IPv6 one (an IPv4 destination then goes out mapped).
+bool _net_is_v6(int fd) {
+    uint8[_NET_SOCKADDR_MAX] sa;
+    int len = _NET_SOCKADDR_MAX;
+    if (getsockname(fd, (*void)&sa[0], &len) != 0) { return false; }
+#ifdef __APPLE__
+    return (int)sa[1] == DNS_AF_INET6;
+#else
+    return ((int)sa[0] | ((int)sa[1] << 8)) == DNS_AF_INET6;
+#endif
+}
+
+// Sends the n bytes at buf as one datagram to `to`. The bytes sent, or -1 (net_would_block()
+// on a non-blocking socket whose buffer is full).
+int64 net_sendto(int fd, *void buf, int64 n, *NetAddr to) {
+    uint8[_NET_SOCKADDR_MAX] sa;
+    const int len = _net_to_sockaddr(to, &sa[0], to.family == NET_IPV4 && _net_is_v6(fd));
+#ifdef _WIN32
+    return (int64)sendto(fd, buf, _net_io_len(n), 0, (*void)&sa[0], len);
+#else
+    return sendto(fd, buf, n, 0, (*void)&sa[0], len);
+#endif
+}
+
+// Receives one datagram into buf (at most cap bytes; a longer one is cut to cap) and its
+// sender into *from (null to ignore). The bytes read, or -1 (net_would_block() on a
+// non-blocking socket with nothing waiting).
+int64 net_recvfrom(int fd, *void buf, int64 cap, *NetAddr from) {
+    uint8[_NET_SOCKADDR_MAX] sa;
+    int len = _NET_SOCKADDR_MAX;
+#ifdef _WIN32
+    int64 got = (int64)recvfrom(fd, buf, _net_io_len(cap), 0, (*void)&sa[0], &len);
+    if (got < 0 && _net_errno() == 10040) {   // WSAEMSGSIZE: the datagram was cut
+        got = cap;
+    }
+#else
+    int64 got = recvfrom(fd, buf, cap, 0, (*void)&sa[0], &len);
+#endif
+    if (got >= 0 && from != null) {
+        _net_from_sockaddr(&sa[0], from);
+    }
+    return got;
+}
+
+// Fixes the socket's peer: net_send and net_recv then work on it, and the system drops
+// datagrams from any other address. 0, or -1.
+int net_udp_connect(int fd, *NetAddr to) {
+    uint8[_NET_SOCKADDR_MAX] sa;
+    const int len = _net_to_sockaddr(to, &sa[0], to.family == NET_IPV4 && _net_is_v6(fd));
+    return connect(fd, (*void)&sa[0], len) == 0 ? 0 : -1;
+}
+
+// Lets an IPv4 datagram socket send to a broadcast address (255.255.255.255, or a
+// network's), for discovery on a local network. 0, or -1.
+int net_set_broadcast(int fd, bool on) {
+    int v = on ? 1 : 0;
+    return setsockopt(fd, SOL_SOCKET, _NET_SO_BROADCAST, (*void)&v, 4) == 0 ? 0 : -1;
+}

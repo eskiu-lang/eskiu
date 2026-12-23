@@ -1,0 +1,164 @@
+// _net/addr.esk: NetAddr, an IPv4 or IPv6 address and port, and its conversions to the
+// platform's sockaddr_in / sockaddr_in6 (part of <net>, imported by net.esk).
+//
+// The sockaddr layouts: macOS leads with a length byte and a family byte, Linux and Windows
+// with a 2-byte family; then the port (network order) and, for IPv4, the address. IPv6 has
+// 4 bytes of flow info, the 16-byte address and the 4-byte scope id (28 bytes in all).
+
+// NetAddr.family: an IPv4 address (in the first 4 bytes of ip) or an IPv6 address.
+const int NET_IPV4 = 4;
+const int NET_IPV6 = 6;
+
+// An IPv4 or IPv6 address and a port, as a plain value: copy it, keep it, compare it with
+// NetAddr_equal. family is 0 in an address never set.
+struct NetAddr {
+    int family;
+    uint16 port;        // host order
+    uint8[16] ip;       // network order; IPv4 uses the first 4 bytes
+    uint32 scope;       // an IPv6 link-local address's interface, else 0
+}
+
+#define _NET_SOCKADDR_MAX 128
+#define _NET_AI_NUMERICHOST 4
+
+// Writes a as a sockaddr into sa (_NET_SOCKADDR_MAX bytes) and returns its length; with
+// mapped, an IPv4 address goes out as IPv6's ::ffff:a.b.c.d (for a dual-stack socket).
+int _net_to_sockaddr(*NetAddr a, *uint8 sa, bool mapped) {
+    for (i in 0.._NET_SOCKADDR_MAX) { sa[i] = 0; }
+    const bool v6 = a.family == NET_IPV6 || mapped;
+    const int af = v6 ? DNS_AF_INET6 : AF_INET;
+#ifdef __APPLE__
+    sa[0] = (uint8)(v6 ? 28 : 16);
+    sa[1] = (uint8)af;
+#else
+    sa[0] = (uint8)(af & 255);
+    sa[1] = (uint8)(af >> 8);
+#endif
+    sa[2] = (uint8)((int)a.port >> 8);
+    sa[3] = (uint8)((int)a.port & 255);
+    if (!v6) {
+        for (i in 0..4) { sa[4 + i] = a.ip[i]; }
+        return 16;
+    }
+    if (a.family == NET_IPV4) {
+        sa[18] = 255;
+        sa[19] = 255;
+        for (i in 0..4) { sa[20 + i] = a.ip[i]; }
+    } else {
+        for (i in 0..16) { sa[8 + i] = a.ip[i]; }
+        for (i in 0..4) { sa[24 + i] = (uint8)((a.scope >> (uint32)(8 * i)) & 255); }
+    }
+    return 28;
+}
+
+// Reads the sockaddr at sa into *out (an IPv4-mapped IPv6 address comes back as IPv4).
+// False for a family that is neither.
+bool _net_from_sockaddr(*uint8 sa, *NetAddr out) {
+#ifdef __APPLE__
+    const int af = (int)sa[1];
+#else
+    const int af = (int)sa[0] | ((int)sa[1] << 8);
+#endif
+    *out = NetAddr{};
+    out.port = (uint16)(((int)sa[2] << 8) | (int)sa[3]);
+    if (af == AF_INET) {
+        out.family = NET_IPV4;
+        for (i in 0..4) { out.ip[i] = sa[4 + i]; }
+        return true;
+    }
+    if (af != DNS_AF_INET6) {
+        return false;
+    }
+    bool v4mapped = sa[18] == 255 && sa[19] == 255;
+    for (i in 8..18) {
+        if (sa[i] != 0) { v4mapped = false; }
+    }
+    if (v4mapped) {
+        out.family = NET_IPV4;
+        for (i in 0..4) { out.ip[i] = sa[20 + i]; }
+        return true;
+    }
+    out.family = NET_IPV6;
+    for (i in 0..16) { out.ip[i] = sa[8 + i]; }
+    for (i in 0..4) { out.scope = out.scope | ((uint32)sa[24 + i] << (uint32)(8 * i)); }
+    return true;
+}
+
+// getaddrinfo for a datagram address of text (numeric only with numeric), the first answer.
+bool _net_lookup(string text, uint16 port, bool numeric, *NetAddr out) {
+    if (text == null) { return false; }
+    _dns_wsa_init();
+    let hints: _dns_addrinfo;
+    hints.ai_family = DNS_AF_UNSPEC;
+    hints.ai_socktype = 2;   // SOCK_DGRAM: one entry per address
+    hints.ai_flags = numeric ? _NET_AI_NUMERICHOST : 0;
+    *_dns_addrinfo res = null;
+    if (getaddrinfo(text, null, &hints, &res) != 0 || res == null) {
+        return false;
+    }
+    const bool ok = _net_from_sockaddr((*uint8)res.ai_addr, out);
+    freeaddrinfo(res);
+    if (ok) { out.port = port; }
+    return ok;
+}
+
+// A literal IPv4 or IPv6 address ("192.168.1.4", "::1", "fe80::1%en0") and port into *out,
+// without a lookup. False when text is not one.
+bool net_addr_parse(string text, uint16 port, *NetAddr out) { return _net_lookup(text, port, true, out); }
+
+// The first address of host (a name or a literal) and port into *out, through the system
+// resolver (<dns>). False when it does not resolve (dns_last_error() is not set).
+bool net_addr_resolve(string host, uint16 port, *NetAddr out) { return _net_lookup(host, port, false, out); }
+
+// Whether a and b are the same address and port.
+bool NetAddr_equal(*NetAddr a, *NetAddr b) {
+    if (a.family != b.family || a.port != b.port || a.scope != b.scope) { return false; }
+    const int n = a.family == NET_IPV6 ? 16 : 4;
+    for (i in 0..n) {
+        if (a.ip[i] != b.ip[i]) { return false; }
+    }
+    return true;
+}
+
+// The address as text: "192.168.1.4:9000", "[::1]:9000", "[fe80::1%4]:9000"; "" for an
+// unset address. The caller frees it.
+string NetAddr_format(*NetAddr self) {
+    *char out = alloc<char>(80);
+    if (self.family != NET_IPV4 && self.family != NET_IPV6) { return (string)out; }
+    char[64] text;
+    const bool v6 = self.family == NET_IPV6;
+    inet_ntop(v6 ? DNS_AF_INET6 : AF_INET, (*void)&self.ip, &text[0], 64);
+    int k = 0;
+    if (v6) { out[k++] = '['; }
+    for (int i = 0; text[i] != 0; i++) { out[k++] = text[i]; }
+    if (v6 && self.scope != 0) {
+        out[k++] = '%';
+        k = _net_put_uint(out, k, self.scope);
+    }
+    if (v6) { out[k++] = ']'; }
+    out[k++] = ':';
+    k = _net_put_uint(out, k, (uint32)self.port);
+    out[k] = 0;
+    return (string)out;
+}
+
+// Writes v in decimal at out[k]; returns the index after it.
+int _net_put_uint(*char out, int k, uint32 v) {
+    char[12] digits;
+    int n = 0;
+    while (true) {
+        digits[n++] = (char)(48 + (int)(v % 10));
+        v = v / 10;
+        if (v == 0) { break; }
+    }
+    while (n > 0) { out[k++] = digits[--n]; }
+    return k;
+}
+
+// The address socket fd is bound to (its port after binding port 0) into *out.
+bool net_local_addr(int fd, *NetAddr out) {
+    uint8[_NET_SOCKADDR_MAX] sa;
+    int len = _NET_SOCKADDR_MAX;
+    if (getsockname(fd, (*void)&sa[0], &len) != 0) { return false; }
+    return _net_from_sockaddr(&sa[0], out);
+}
