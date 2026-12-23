@@ -1,14 +1,14 @@
 # Stability
 
-Eskiu is stable since 0.13: code that compiles with 0.13.0 keeps compiling in every 0.13.x
-release. Before 1.0 a minor release (0.13, 0.14) can still change the language or the
+Eskiu is stable since 0.13: code that compiles with a 0.N.0 release keeps compiling in every
+0.N.x release. Before 1.0 a minor release (0.17 to 0.18) can still change the language or the
 standard library, but every change that can break a program follows the rules below, so code
 moves forward with warnings instead of failing to compile.
 
 ## Standard library names
 
 - A public name (one without a leading `_`) is not renamed or removed in a patch release
-  (0.13.0 to 0.13.1).
+  (0.17.0 to 0.17.1).
 - A rename in a minor release keeps the old name for that release as a wrapper marked
   `deprecated("use NEW")`. Each use prints a warning that names the replacement; the next
   minor release removes it. `-Wno-deprecated` silences the warnings.
@@ -22,8 +22,10 @@ moves forward with warnings instead of failing to compile.
   what to edit. When the old form can be detected, the release before warns about it first.
 - New syntax uses contextual words where it can (`deprecated` is not a keyword), so existing
   names keep working.
-- Patch releases only fix bugs. A fix can still reject a program the compiler accepted by
-  mistake (for example code that miscompiled); the CHANGELOG says so.
+- Patch releases break nothing: they fix bugs and can add functions, modules and platform
+  support, but no change in them makes a valid program invalid. A fix can still reject a
+  program the compiler accepted by mistake (for example code that miscompiled); the CHANGELOG
+  says so.
 
 ## `deprecated`
 

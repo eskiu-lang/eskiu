@@ -2,8 +2,8 @@
 
 Eskiu is a statically typed systems programming language: native code through LLVM, explicit memory and the C ABI, from firmware to native apps. `eskiuc run file.esk` also runs a source file directly, like Python or Ruby. This is the full language reference. New to Eskiu? Start with the [tutorial](getting-started.md).
 
-**Current version: v0.17.0**; 0.13.0 was the first public release. Code that compiles with 0.16.0 keeps
-compiling in every 0.16.x, and later changes are announced by warnings first
+**Current version: v0.17.0**. Code that compiles with a 0.N.0 release keeps compiling in every
+0.N.x release, and later changes are announced by warnings first
 ([stability.md](stability.md)). What the release contains is in the
 [changelog](../../CHANGELOG.md).
 

@@ -146,7 +146,7 @@ completion, signatures and quick fixes through the
 [VS Code extension](editor/vscode) (also Cursor, Antigravity and VSCodium) and the
 [IntelliJ plugin](editor/intellij).
 
-The [eskiu-lang](https://github.com/eskiu-lang) organization publishes packages:
+The [eskiu-packages](https://github.com/eskiu-packages) organization publishes packages:
 [gpu](https://github.com/eskiu-packages/gpu) (WebGPU compute, 3D and machine learning),
 [onnx](https://github.com/eskiu-packages/onnx), [tflite](https://github.com/eskiu-packages/tflite),
 [compress](https://github.com/eskiu-packages/compress), [audio](https://github.com/eskiu-packages/audio),
@@ -154,8 +154,8 @@ The [eskiu-lang](https://github.com/eskiu-lang) organization publishes packages:
 
 ## Stability
 
-Eskiu is stable since 0.13. Code that compiles with 0.14.0 keeps compiling in every 0.14.x
-release. A later minor release (0.15, 0.16) may still change the language or the standard
+Eskiu is stable since 0.13. Code that compiles with a 0.N.0 release keeps compiling in every
+0.N.x release. A later minor release may still change the language or the standard
 library before 1.0, but never by surprise: a renamed or removed function keeps working for a
 whole minor release, marked `deprecated`, and each use prints a warning that names its
 replacement. The rules are in [docs/lang/stability.md](docs/lang/stability.md).
