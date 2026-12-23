@@ -359,9 +359,9 @@ ul.summary, ol.exercises { font-size: 16px; }
 <a href="#sec-two-structs-one-interface" class="toc-sec">8.2 Two structs, one interface</a>
 <a href="#sec-using-the-interface" class="toc-sec">8.3 Using the interface</a>
 <a href="#sec-interface-values" class="toc-sec">8.4 Interface values</a>
-<a href="#ch-generics" class="toc-ch">9 Templates</a>
-<a href="#sec-a-template-function" class="toc-sec">9.1 A template function</a>
-<a href="#sec-a-template-struct" class="toc-sec">9.2 A template struct</a>
+<a href="#ch-generics" class="toc-ch">9 Generics</a>
+<a href="#sec-a-template-function" class="toc-sec">9.1 A generic function</a>
+<a href="#sec-a-template-struct" class="toc-sec">9.2 A generic struct</a>
 <a href="#sec-result" class="toc-sec">9.3 Result</a>
 <a href="#sec-bounded-type-parameters-constraints" class="toc-sec">9.4 Bounded type parameters (constraints)</a>
 <a href="#ch-closures" class="toc-ch">10 Closures and Lambdas</a>
@@ -598,7 +598,7 @@ ul.summary, ol.exercises { font-size: 16px; }
   <div class="toc-entry"><a href="#ch-structs"><strong>Chapter 6: Structs and Methods</strong> <span class="toc-entry-desc">(Grouping data with the behavior it needs)</span></a></div>
   <div class="toc-entry"><a href="#ch-pointers"><strong>Chapter 7: Pointers and Memory</strong> <span class="toc-entry-desc">(Addresses, stack, heap, and the rules)</span></a></div>
   <div class="toc-entry"><a href="#ch-interfaces"><strong>Chapter 8: Interfaces</strong> <span class="toc-entry-desc">(Polymorphism without inheritance)</span></a></div>
-  <div class="toc-entry"><a href="#ch-generics"><strong>Chapter 9: Templates</strong> <span class="toc-entry-desc">(Generic code at zero runtime cost)</span></a></div>
+  <div class="toc-entry"><a href="#ch-generics"><strong>Chapter 9: Generics</strong> <span class="toc-entry-desc">(Generic code at zero runtime cost)</span></a></div>
   <div class="toc-entry"><a href="#ch-closures"><strong>Chapter 10: Closures and Lambdas</strong> <span class="toc-entry-desc">(Functions as values, functions with memory)</span></a></div>
   <div class="toc-entry"><a href="#ch-errors"><strong>Chapter 11: Error Handling</strong> <span class="toc-entry-desc">(Result, the ? operator, and exceptions)</span></a></div>
   <div class="toc-entry"><a href="#ch-sum-types"><strong>Chapter 12: Sum Types and Match</strong> <span class="toc-entry-desc">(Enums with data, match, Option versus ?*T)</span></a></div>
@@ -1649,9 +1649,9 @@ int main() {
 <li>What happens if you pass the struct itself instead of its address to a function that takes a <code>Shape</code>? Try it and read the error.</li>
 </ol>
 <div class="chapter-start" id="ch-generics"><span id="chapter-8"></span><span class="chapter-label">Chapter 9</span>
-<h1 class="chapter-title">Templates</h1><hr class="chapter-rule"></div>
-<p>A template is a blueprint the compiler fills in with a concrete type when you use it. You write the logic once, parameterized by a type placeholder, and the compiler generates a separate, fully optimized version for each type you actually use. There is no runtime overhead: templates are entirely a compile-time mechanism.</p>
-<h2 class="section" id="sec-a-template-function"><span id="sec-8-1"></span>9.1 A template function</h2>
+<h1 class="chapter-title">Generics</h1><hr class="chapter-rule"></div>
+<p>A generic function or struct is a blueprint the compiler fills in with a concrete type when you use it. You write the logic once, parameterized by a type placeholder, and the compiler generates a separate, fully optimized version for each type you actually use. There is no runtime overhead: generics are entirely a compile-time mechanism.</p>
+<h2 class="section" id="sec-a-template-function"><span id="sec-8-1"></span>9.1 A generic function</h2>
 <p>Type parameters in angle brackets. The return type can also be T:</p>
 <pre class="code-block">T identity&lt;T&gt;(T x) { return x; }
 T max&lt;T&gt;(T a, T b) {
@@ -1681,20 +1681,20 @@ printf("%lld\n", max(1, big));   // 5000000000: T is int64
 int[4] a = {1, 2, 3, 4};
 double[2] d = {0.5, 1.25};
 printf("%d %.2f\n", sum(a[0..4]), sum(d[0..2]));   // 10 1.75</pre>
-<p>The body is checked too, once for each set of type arguments you actually use. A template that only works for some types is fine until you instantiate it with one it does not support, and the error then points at the offending line and names the instance:</p>
+<p>The body is checked too, once for each set of type arguments you actually use. A generic function that only works for some types is fine until you instantiate it with one it does not support, and the error then points at the offending line and names the instance:</p>
 <pre class="code-block">struct Box { int v; }
 T twice&lt;T&gt;(T x) { return x + x; }
 Box b = Box { v: 1 };
 Box c = twice&lt;Box&gt;(b);   // error: invalid operands for operator: struct:Box and
 // struct:Box (in instantiation of twice&lt;Box&gt;)</pre>
-<h2 class="section" id="sec-a-template-struct"><span id="sec-8-2"></span>9.2 A template struct</h2>
+<h2 class="section" id="sec-a-template-struct"><span id="sec-8-2"></span>9.2 A generic struct</h2>
 <pre class="code-block">struct Pair&lt;A, B&gt; {
     A first;
     B second;
 }
 Pair&lt;int, string&gt; p = Pair&lt;int, string&gt; { first: 1, second: "one" };
 printf("%d %s\n", p.first, p.second);   // 1 one</pre>
-<p>A template struct can declare methods in its body, the same way as a plain struct. The compiler generates each method for every instance that calls it, so <code>Stack&lt;int&gt;</code> and <code>Stack&lt;double&gt;</code> each get their own <code>push</code>. A generic function written in the <code>Type_method</code> form, with the struct as its first parameter, is callable with dot syntax as well. Its type arguments are taken from the receiver, so <code>s.peek()</code> on a <code>Stack&lt;int&gt;</code> is <code>Stack_peek&lt;int&gt;(&amp;s)</code>:</p>
+<p>A generic struct can declare methods in its body, the same way as a plain struct. The compiler generates each method for every instance that calls it, so <code>Stack&lt;int&gt;</code> and <code>Stack&lt;double&gt;</code> each get their own <code>push</code>. A generic function written in the <code>Type_method</code> form, with the struct as its first parameter, is callable with dot syntax as well. Its type arguments are taken from the receiver, so <code>s.peek()</code> on a <code>Stack&lt;int&gt;</code> is <code>Stack_peek&lt;int&gt;(&amp;s)</code>:</p>
 <pre class="code-block">struct Stack&lt;T&gt; {
     T[8] items;
     int n;
@@ -1763,17 +1763,17 @@ printf("%d\n", pick&lt;Num&gt;(&amp;y, &amp;x).v);   // 3: structs use the point
 <p><code>Num.cmp</code> takes a <code>*Num</code>, so a struct goes through <code>pick</code>, which passes pointers. Calling <code>smaller&lt;Num&gt;</code> with values is rejected.</p>
 <h3 class="subsection">Summary</h3>
 <ul class="summary">
-<li>A template function or struct takes type parameters, such as <code>T</code>, and the compiler makes one copy of the code per type you use.</li>
+<li>A generic function or struct takes type parameters, such as <code>T</code>, and the compiler makes one copy of the code per type you use.</li>
 <li>The type arguments are usually worked out from the call; you can also write them, as in <code>max&lt;int&gt;(a, b)</code>.</li>
 <li><code>Result&lt;T, E&gt;</code> holds either a value or an error.</li>
-<li>A constraint such as <code>&lt;T: Ord&gt;</code> limits a template to types that have certain methods.</li>
+<li>A constraint such as <code>&lt;T: Ord&gt;</code> limits a generic to types that have certain methods.</li>
 </ul>
 <h3 class="subsection">Exercises</h3>
 <ol class="exercises">
-<li>Write a template <code>T min&lt;T&gt;(T a, T b)</code> and use it with <code>int</code> and <code>double</code>.</li>
-<li>Write a template struct <code>Pair&lt;A, B&gt;</code> with fields <code>first</code> and <code>second</code>, and create a <code>Pair&lt;string, int&gt;</code>.</li>
+<li>Write a generic function <code>T min&lt;T&gt;(T a, T b)</code> and use it with <code>int</code> and <code>double</code>.</li>
+<li>Write a generic struct <code>Pair&lt;A, B&gt;</code> with fields <code>first</code> and <code>second</code>, and create a <code>Pair&lt;string, int&gt;</code>.</li>
 <li>Write <code>Result&lt;int, string&gt; parse_digit(char c)</code> that succeeds for '0' to '9' and fails otherwise.</li>
-<li>Write a template function that swaps two values through pointers: <code>void swap&lt;T&gt;(*T a, *T b)</code>.</li>
+<li>Write a generic function that swaps two values through pointers: <code>void swap&lt;T&gt;(*T a, *T b)</code>.</li>
 </ol>
 <div class="chapter-start" id="ch-closures"><span id="chapter-9"></span><span class="chapter-label">Chapter 10</span>
 <h1 class="chapter-title">Closures and Lambdas</h1><hr class="chapter-rule"></div>
@@ -1837,7 +1837,7 @@ on_ready(fd, void(int n) { printf("%d %d\n", x, n); });
 // free_closure(cb) when done</pre>
 <p>The escaping qualifier states, and the compiler enforces, that the closure may outlive its creator. Pass a non-escaping closure to an escaping parameter and you get a compile error. The check follows captures too: a lambda that captures a non-<code>escaping</code> closure parameter and outlives the call (it is returned, stored, passed to an <code>escaping</code> parameter or given to <code>thread_create</code>) needs that parameter marked <code>escaping</code>.</p>
 <h2 class="section" id="sec-closures-inside-generic-functions"><span id="sec-9-7"></span>10.7 Closures inside generic functions</h2>
-<p>A lambda declared inside a generic function body captures correctly across all instantiations. The closure environment is monomorphized alongside the outer template: a field typed by the type parameter gets the concrete type at each instantiation:</p>
+<p>A lambda declared inside a generic function body captures correctly across all instantiations. The closure environment is monomorphized alongside the outer generic: a field typed by the type parameter gets the concrete type at each instantiation:</p>
 <pre class="code-block">int call_it(escaping fn()-&gt;int op) { return op(); }
 // box&lt;T&gt; captures a T-typed value and an *int in its closure
 int box&lt;T&gt;(T v, int bump) {
@@ -3364,7 +3364,7 @@ int main() {
         printf("done\n");                         // once, on every exit
     }
 }</pre>
-<p>An async function can be generic. It is instantiated per type argument like any template, and each instance returns its own <code>Future</code>:</p>
+<p>An async function can be generic. It is instantiated per type argument like any generic, and each instance returns its own <code>Future</code>:</p>
 <pre class="code-block">async T twice&lt;T&gt;(T v) {
     int n = await produce();
     return v + v;
@@ -4469,7 +4469,7 @@ printf("%s\n", msg);               // Hello, world!</pre>
 <tr><td>Fixed array</td><td><code>T[N]</code></td><td>N is a compile-time integer constant; <code>T[N][M]</code> is N arrays of M</td></tr>
 <tr><td>Slice</td><td><code>T[]</code></td><td>Pointer and length; <code>.len</code> is an <code>int64</code></td></tr>
 <tr><td>Function value</td><td><code>fn(T)-&gt;R</code></td><td>Two words: function pointer and environment pointer</td></tr>
-<tr><td>Template instance</td><td><code>Name&lt;T&gt;</code></td><td>One copy of the code per distinct set of type arguments</td></tr>
+<tr><td>Generic instance</td><td><code>Name&lt;T&gt;</code></td><td>One copy of the code per distinct set of type arguments</td></tr>
 <tr><td>Interface value</td><td><code>Name</code></td><td>Two words: data pointer and method table</td></tr>
 </table>
 <h2 class="section" id="sec-conversions">R2.3 Conversions</h2>
@@ -5260,16 +5260,16 @@ Bump_reset(&amp;b);                      // free all at once</pre>
 <p>The intermediate representation used internally: platform-independent, strongly typed, SSA form. Inspect it with <code>--test-codegen</code>.</p>
 <h3 class="subsection">memory leak</h3>
 <p>An allocation that is never freed. The program slowly consumes all available memory.</p>
-<h3 class="subsection">monomorphic template</h3>
-<p>A template that generates one concrete type or function per unique set of type arguments. No runtime overhead compared to hand-written type-specific code.</p>
+<h3 class="subsection">monomorphic generic</h3>
+<p>A generic that generates one concrete type or function per unique set of type arguments. No runtime overhead compared to hand-written type-specific code.</p>
 <h3 class="subsection">monomorphization</h3>
-<p>Generating a separate concrete copy of a template function or struct for each unique set of type arguments at compile time. Zero runtime overhead.</p>
+<p>Generating a separate concrete copy of a generic function or struct for each unique set of type arguments at compile time. Zero runtime overhead.</p>
 <h3 class="subsection">null</h3>
 <p>A pointer value that points to nothing. Dereferencing <code>null</code> crashes; check <code>ptr != null</code> before dereferencing.</p>
 <h3 class="subsection">pointer</h3>
 <p>A variable holding a memory address. <code>*T</code> is a pointer to T, <code>&amp;x</code> gives the address of x, and <code>*ptr</code> reads or writes through the pointer.</p>
 <h3 class="subsection">Result</h3>
-<p>Template struct from stdlib: <code>ok == 1</code> and <code>value</code> holds T on success; <code>ok == 0</code> and <code>error</code> holds E on failure.</p>
+<p>Generic struct from stdlib: <code>ok == 1</code> and <code>value</code> holds T on success; <code>ok == 0</code> and <code>error</code> holds E on failure.</p>
 <h3 class="subsection">self</h3>
 <p>Implicit pointer to the struct instance inside a method body. Equivalent to <code>this</code> in C++ or Java.</p>
 <h3 class="subsection">stack</h3>
