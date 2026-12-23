@@ -10,12 +10,15 @@ Eskiu is a statically typed, compiled systems language. It lowers to native code
 
 Core properties:
 
-- Statically typed with explicit type annotations
-- Manual memory management, no garbage collector
-- Compiles to native code via LLVM: AArch64 and x86-64 (macOS, Linux, Windows), plus cross-compilation to 32-bit ARM and 32-bit x86
-- Structs with methods, monomorphic templates, and structural interfaces
-- Lambdas and `fn(T)->R` function pointer types
-- Multi-file programs via `import`
+- Statically typed: every variable, parameter and field has a declared type
+- Explicit memory: `alloc`/`free`, allocators and `defer`; no garbage collector
+- C compatibility: C syntax and integer rules, and `extern` declarations laid out and called as the target's C compiler does
+- Structs with methods, unions, sum types (`enum` variants with payloads) with exhaustive `match`, structural interfaces and monomorphized generics
+- Lambdas, closures and function types `fn(T)->R`
+- Error handling with `Result<T, E>` and `?`, and with exceptions (`try`/`catch`/`finally`)
+- `async`/`await` over an event loop, and OS threads
+- Native code through LLVM for AArch64 and x86-64 (macOS, Linux, Windows), and cross-compilation to WebAssembly (emscripten, WASI), iOS, Android, 32-bit ARM and 32-bit x86, or bare metal
+- Multi-file programs via `import`, and packages
 - Error locations reported as `file.esk:line:col: message`
 
 The full compilation pipeline:
@@ -58,7 +61,7 @@ Single-line comments begin with `//` and extend to the end of the line. A traili
 
 An identifier begins with a letter (`a`–`z`, `A`–`Z`) or underscore (`_`), followed by zero or more letters, digits (`0`–`9`), or underscores. Identifiers are case-sensitive: `point` and `Point` are distinct. Identifiers and operators are ASCII: a UTF-8 character outside a string literal, a character literal or a comment is a lexical error that names it (`non-ASCII character 'ñ' outside a string or comment`). Strings and comments may hold any UTF-8 text.
 
-```eskiu
+```text
 my_var    _internal    Count    x1
 ```
 
@@ -86,19 +89,19 @@ sizeof  free_closure  union  enum
 
 **Integer decimal literals** are sequences of decimal digits:
 
-```eskiu
+```text
 0    42    1000
 ```
 
 **Integer hex literals** are prefixed with `0x` followed by hexadecimal digits (`0`–`9`, `a`–`f`, `A`–`F`):
 
-```eskiu
+```text
 0xFF    0x0F    0xDEAD    0xBEEF
 ```
 
 **Integer binary literals** are prefixed with `0b` (or `0B`) followed by `0` and `1` digits:
 
-```eskiu
+```text
 0b1011    0B1000_0001    0b0
 ```
 
@@ -110,7 +113,7 @@ forms work in a `#if` expression.
 
 **Negative numeric literals** are written with a leading `-`:
 
-```eskiu
+```text
 -1    -42    -100
 -3.14    -0.5
 ```
@@ -123,7 +126,7 @@ cast). Integer literals are `int` (i32), widening to `int64` when they exceed 32
 A float literal may carry an exponent (`1e10`, `2.5e-3`), which needs at least one
 digit. An integer literal that does not fit in 64 bits is a lexical error.
 
-```eskiu
+```text
 3.14    2.0    0.5
 ```
 
@@ -149,7 +152,7 @@ Any other escape (`\q`), an octal escape above `\377`, and `\x` with no hex digi
 errors located at the backslash. As in C, an octal escape takes at most three digits
 (`"\1234"` is `S` followed by `4`), and `\0` followed by a non-octal character is NUL.
 
-```eskiu
+```text
 "Hello, world!\n"
 "path\\to\\file"
 "column\theader"
@@ -157,7 +160,7 @@ errors located at the backslash. As in C, an octal escape takes at most three di
 
 **Character literals** are a single character or escape sequence enclosed in single quotes:
 
-```eskiu
+```text
 'a'    '\n'    '\\'
 ```
 
@@ -200,7 +203,7 @@ After promotion, two operands of different types meet under C's usual arithmetic
 
 A pointer type is written with a leading `*`:
 
-```eskiu
+```text
 *int       // pointer to int
 *uint8     // pointer to uint8
 **char     // pointer to pointer to char
@@ -220,7 +223,7 @@ of pointee, such as `*int` to `*Big` or `**int` to `*int`, needs an explicit cas
 (`(*Big)p`). A `*void` points at no type, so it cannot be dereferenced (`*p` is a compile
 error); cast it to a typed pointer first.
 
-#### Checked nullable pointers (`?*T`)
+#### 3.2.1 Checked Nullable Pointers (`?*T`)
 
 A plain `*T` may hold `null` (as in C), and dereferencing a null one is undefined. For
 opt-in null safety, write `?*T`, a **checked nullable pointer**. The compiler will not let
@@ -364,9 +367,9 @@ let p: Point;
 let r: Rect;
 ```
 
-### 3.5 Template Types
+### 3.5 Generic Types
 
-Template structs and functions are parameterized by one or more type variables. Instantiation is lazy and monomorphic: the compiler generates one concrete definition per unique set of type arguments.
+Generic structs and functions are parameterized by one or more type variables. Instantiation is lazy and monomorphic: the compiler generates one concrete definition per unique set of type arguments.
 
 ```eskiu
 let r: Result<int, string>;
@@ -384,11 +387,11 @@ interface Drawable { void draw(); }
 // any struct with a draw() method satisfies Drawable
 ```
 
-### 3.7 Function Pointer Types
+### 3.7 Function Types
 
-A function pointer type is written using the `fn` keyword:
+A function type is written using the `fn` keyword. A value of a function type (a function value) is a named function, a lambda or a closure:
 
-```eskiu
+```text
 fn(int)->int          // function taking one int, returning int
 fn(int, int)->bool    // function taking two ints, returning bool
 fn()->void            // function taking no arguments, returning void
@@ -400,7 +403,7 @@ fn()->void            // function taking no arguments, returning void
 > only where a *type* is expected: a variable's type, a struct field, or a parameter. There
 > is no `fn name(...)` definition syntax.
 
-Function pointer types can be used anywhere a type annotation is expected: variable declarations, struct fields, and function parameters.
+Function types can be used anywhere a type annotation is expected: variable declarations, struct fields, and function parameters.
 
 ```eskiu
 let callback: fn(int)->int = int(int x) { return x * 2; };
@@ -557,7 +560,7 @@ const let p: Point = Point { x: 1.0, y: 2.0 };
 p.x = 5.0;                      // error: cannot assign to read-only location 'p'
 ```
 
-### Pointer constness
+### 4.6.1 Pointer Constness
 
 For pointers, `const` distinguishes *what* is read-only, as in C (the C spellings, `const int*`, `int* const`, mean the same):
 
@@ -768,7 +771,7 @@ Subtracting two pointers of the same type gives an `int64` count of **elements**
 
 `sizeof(T)` is a compile-time constant expression that evaluates to the size of type `T` in bytes as an `int64`. It works for all Eskiu types, including structs and unions.
 
-```eskiu
+```text
 sizeof(int)    // 4
 sizeof(int64)  // 8
 sizeof(float)  // 4
@@ -1009,7 +1012,9 @@ The one function that may not be `void` is `main`: its return value is the proce
 code, so it must return `int` (`int main()` or `int main(int argc, *string argv)`). A
 `void main()` is a compile error.
 
-**Scripts.** A file may instead have statements at the top level, mixed with declarations. It is then a script: the compiler gives it `int main(int __argc, *string __argv)`, whose body is those statements in source order. The arguments are in the globals `int argc` and `*string argv`. A top-level variable of a script is a global that the functions see; one with an initializer starts at zero and is assigned at its place in that order, so its initializer may be any expression (a call, `argv[1]`), not only a constant. A `const` variable and an array-literal initializer keep the global rules (a constant). A statement cannot name a global declared after it, as a function cannot. A `return n;` ends the script with exit code `n`; reaching the end returns 0.
+### 6.2.1 Scripts
+
+A file may instead have statements at the top level, mixed with declarations. It is then a script: the compiler gives it `int main(int __argc, *string __argv)`, whose body is those statements in source order. The arguments are in the globals `int argc` and `*string argv`. A top-level variable of a script is a global that the functions see; one with an initializer starts at zero and is assigned at its place in that order, so its initializer may be any expression (a call, `argv[1]`), not only a constant. A `const` variable and an array-literal initializer keep the global rules (a constant). A statement cannot name a global declared after it, as a function cannot. A `return n;` ends the script with exit code `n`; reaching the end returns 0.
 
 ```eskiu
 extern int printf(string fmt, ...);
@@ -1082,7 +1087,7 @@ An anonymous function (lambda) is written with a C-style function body and no na
 int(int x) { return x * 2; }
 ```
 
-The type of a lambda is the corresponding function pointer type `fn(T,...)->R`. Lambdas are assigned to variables, passed as arguments, or used anywhere a function pointer value is expected.
+The type of a lambda is the corresponding function type `fn(T,...)->R`. Lambdas are assigned to variables, passed as arguments, or used anywhere a function value is expected.
 
 ```eskiu
 // Assign to a variable
@@ -1143,7 +1148,9 @@ int r   = apply(inc, 41);          // r == 42
 
 The compiler synthesizes a tiny adapter so the function fits the `{fn_ptr, env_ptr}` calling convention (the function does not take an environment); this is transparent to your code.
 
-**Trailing blocks.** A call statement may end in a block. The block is a `void()` lambda passed as the call's last argument, so `f(a) { BODY }` is `f(a, void() { BODY })`:
+### 6.5.1 Trailing Blocks
+
+A call statement may end in a block. The block is a `void()` lambda passed as the call's last argument, so `f(a) { BODY }` is `f(a, void() { BODY })`:
 
 ```eskiu
 void twice(fn()->void body) { body(); body(); }
@@ -1160,9 +1167,9 @@ list.each() { total_seen++; }   // a dot-call, a generic call or a closure varia
 
 The block is a lambda in every other respect: it captures by value, a `return;` leaves the block, and `break`, `continue`, `await`, `?` and `return` with a value cannot reach the enclosing function (each is a compile error that says the block is a closure). A `;` after the block is accepted. The block must follow the call's own `)` on a call statement: `(f()) { }`, `f()() { }`, an initializer (`int x = f(1) { };`) and a `return` value are errors. At the start of a statement `Name(...) {` is a call with a trailing block, not a lambda whose return type is `Name`; write a lambda there in parentheses or bind it.
 
-### 6.6 Template Functions
+### 6.6 Generic Functions
 
-Template functions are parameterized by one or more type variables declared in angle brackets after the function name:
+Generic functions are parameterized by one or more type variables declared in angle brackets after the function name:
 
 ```eskiu
 T identity<T>(T x) {
@@ -1196,7 +1203,7 @@ int first = List_get(&nums, 0);
 ```
 
 Inference unifies each parameter type against the concrete argument type
-structurally (peeling pointers, matching template instances and slice element types),
+structurally (peeling pointers, matching generic instances and slice element types),
 so a `*List<T>` parameter binds `T` from a `*List<int>` argument and a `T[]` parameter
 binds `T` from an `int[]` slice (`sum(a[0..4])`). If a type parameter cannot be
 inferred from any argument, pass the type arguments explicitly. Each unique set
@@ -1215,7 +1222,7 @@ as for any call (`swap(&i64, &i32)` against `*T` is an error).
 
 `thread_create` and `thread_join` are language keywords that spawn and await OS threads.
 
-```eskiu
+```text
 thread_create(fn()->void worker) -> *void
 thread_join(*void handle) -> void
 ```
@@ -1331,7 +1338,7 @@ a combinator before it resolves drops its inputs with it), and
 
 Eskiu supports structured exception handling via `try`, `catch`, `finally`, and `throw`.
 
-#### Syntax
+#### 6.9.1 Syntax
 
 ```eskiu
 try {
@@ -1347,7 +1354,7 @@ try {
 
 Multiple `catch` clauses may be chained. A `catch (_)` clause catches any exception without binding a variable; it must be the last `catch` clause. The `finally` clause is optional. Either `catch` or `finally` (or both) must follow `try`.
 
-#### throw
+#### 6.9.2 `throw`
 
 `throw expr` throws the value of `expr` as an exception. Any Eskiu value type may be thrown: `string`, an integer of any width, `float`, `double`, a pointer, or a struct by value. The value is copied into the exception object with its own type, so a `catch` of the same type receives it unchanged. Inside a generic function the thrown type is the instance's type (`throw x` with `x: T` in `f<double>` is caught by `catch (double d)`).
 
@@ -1360,7 +1367,7 @@ int divide(int a, int b) {
 }
 ```
 
-#### Catching exceptions
+#### 6.9.3 Catching exceptions
 
 Each typed `catch` clause names a type and a variable. If the thrown value's static type is the declared type (after aliases are resolved), control transfers to that clause and the variable holds the thrown value. There is no conversion: a thrown `int` is not caught by `catch (int64 e)`.
 
@@ -1378,7 +1385,7 @@ try {
 }
 ```
 
-#### finally
+#### 6.9.4 `finally`
 
 The `finally` block executes unconditionally after the `try` body and any `catch` clause, regardless of whether an exception was raised. It also runs when the body or a `catch` handler leaves early with `return`, `break`, `continue` or `?`, and when a `catch` handler throws (directly or from a call); the new exception then propagates after the `finally` body.
 
@@ -1394,7 +1401,7 @@ try {
 }
 ```
 
-#### Unhandled exceptions
+#### 6.9.5 Unhandled exceptions
 
 If no `catch` clause matches the thrown value, the exception propagates up the call stack. If it reaches the top with no handler (the end of `main`, of a thread's function, or a C frame that cannot unwind), the program prints the exception's type, and its value for every primitive type (integers of every width, `float`, `double`, `bool`, `char`, `string`), to stderr and aborts (exit status 134 on Unix):
 
@@ -1406,7 +1413,7 @@ error: uncaught exception: ParseError
 
 This is the format the REPL uses. A program that never throws does not install the handler; neither does a `--freestanding` build, which has no C++ runtime.
 
-#### Linking
+#### 6.9.6 Linking
 
 Exceptions use the platform C++ runtime. When a program contains `throw` or `try`, the driver links that runtime by itself: `-lc++` on macOS and `-lstdc++` on Linux and Windows (mingw). A bare-metal target gets nothing, and `--no-default-libs` turns this off (see the Linking paragraph of §16).
 
@@ -1805,7 +1812,7 @@ l.free();
 
 It works the same way inside a generic body, where the receiver's type arguments are the enclosing instance's (`void Box_twice<T>(*Box<T> self, T x) { self.set(x); }`). An inline method declared in the struct body takes precedence over a free function of the same name.
 
-### 8.2a Operator Overloading
+### 8.2.1 Operator Overloading
 
 A type can give meaning to an operator by declaring `operator <op>`, so `a + b` reads as algebra instead of a nested call. This is aimed at value types like vectors and matrices, where the notation carries the meaning.
 
@@ -1958,7 +1965,7 @@ Shape a = Circle(2.0);          // construct; payload-free variants are bare (`U
 ```
 
 Algebraic enums may be **generic** and are monomorphized per instantiation, like
-template structs. Where an instance of the variant's enum is expected (a declaration,
+generic structs. Where an instance of the variant's enum is expected (a declaration,
 an assignment, a `return`, an argument of a function or of a generic function called
 with explicit type arguments, a struct-literal field, an array-literal element, or the
 payload of another variant), the variant takes that instance's type arguments, and its
@@ -1993,7 +2000,7 @@ condition of an `if`; wrap it in parens if you need one.)
 
 ### 8.8 Type Aliases
 
-`type Name = ExistingType;` introduces a name for an existing type. The alias is fully interchangeable with its underlying type. It resolves before type checking and code generation. Aliases work for any type, including pointers, arrays, slices, fn types, interfaces, enums and templates: a value of an alias type derefs, indexes, calls, boxes, matches and dispatches methods and operators exactly as a value of the target type. An alias of an array or slice given more dimensions keeps them outer (`type IS = int[]; IS[2]` is two slices).
+`type Name = ExistingType;` introduces a name for an existing type. The alias is fully interchangeable with its underlying type. It resolves before type checking and code generation. Aliases work for any type, including pointers, arrays, slices, function types, interfaces, enums and generic types: a value of an alias type derefs, indexes, calls, boxes, matches and dispatches methods and operators exactly as a value of the target type. An alias of an array or slice given more dimensions keeps them outer (`type IS = int[]; IS[2]` is two slices).
 
 ```eskiu
 type u8      = uint8;
@@ -2109,11 +2116,11 @@ The vtable is a struct of function pointers, one per interface method, generated
 
 ---
 
-## 10. Templates
+## 10. Generics
 
-### 10.1 Template Structs
+### 10.1 Generic Structs
 
-Template structs are declared with one or more type parameters in angle brackets:
+Generic structs are declared with one or more type parameters in angle brackets:
 
 ```eskiu
 struct Pair<A, B> {
@@ -2127,7 +2134,7 @@ struct Box<T> {
 }
 ```
 
-A template struct may declare methods in its body. Each method is generated per struct instance, on the first call: for `Box<int>` the method `get` becomes `Box_int_get(*Box_int self)`. A method that only makes sense for some type arguments is fine as long as no other instance calls it.
+A generic struct may declare methods in its body. Each method is generated per struct instance, on the first call: for `Box<int>` the method `get` becomes `Box_int_get(*Box_int self)`. A method that only makes sense for some type arguments is fine as long as no other instance calls it.
 
 ```eskiu
 struct Cell<T> {
@@ -2142,7 +2149,7 @@ int n = c.twice();                // 42
 
 A generic function in the `Type_method` form (`T Cell_peek<T>(*Cell<T> self)`) is also callable as `c.peek()`, with its type arguments taken from the receiver (§8.2).
 
-### 10.2 Template Functions
+### 10.2 Generic Functions
 
 ```eskiu
 T identity<T>(T x) {
@@ -2157,7 +2164,7 @@ T max<T>(T a, T b) {
 
 ### 10.3 Instantiation
 
-Template instantiation is lazy and monomorphic. The compiler generates one concrete struct or function definition per unique set of type arguments. The generated name uses underscores: `Result<int, string>` becomes `%Result_int_string` in LLVM IR.
+Instantiation is lazy and monomorphic. The compiler generates one concrete struct or function definition per unique set of type arguments. The generated name uses underscores: `Result<int, string>` becomes `%Result_int_string` in LLVM IR.
 
 ```eskiu
 let p: Pair<int, float>;
@@ -2167,7 +2174,7 @@ p.second = 3.14;
 int big = max<int>(10, 20);
 ```
 
-The body of a template is type-checked once per instance, with the concrete type arguments substituted, after the rest of the program. An error that exists only for some type arguments (an operator the concrete type lacks, a value passed where a method takes a pointer) is reported at the offending expression, with the instance named:
+The body of a generic is type-checked once per instance, with the concrete type arguments substituted, after the rest of the program. An error that exists only for some type arguments (an operator the concrete type lacks, a value passed where a method takes a pointer) is reported at the offending expression, with the instance named:
 
 ```
 error: f.esk:3:28: invalid operands for operator: struct:Box and struct:Box (in instantiation of twice<Box>)
@@ -2255,7 +2262,7 @@ the implementing type (§9), so `struct Num { int v; int cmp(*Num o) {...} }` sa
 `Ord` above. There is no `Self` keyword: `*Self` is an ordinary (unknown) type name and
 no struct matches it.
 
-The constraint is enforced when the template is instantiated. If the concrete
+The constraint is enforced when the generic is instantiated. If the concrete
 type does not satisfy the interface, the compiler reports the error at the
 instantiation site:
 
@@ -2264,7 +2271,7 @@ error: main.esk:9:15: type 'int' does not satisfy constraint 'Ord' (required by 
 ```
 
 Constraints are checked for both explicit (`max<Num>(...)`) and inferred
-(`max(a, b)`) instantiations, and for template structs the moment a concrete
+(`max(a, b)`) instantiations, and for generic structs the moment a concrete
 `Name<...>` type is resolved. They do not affect name mangling; instances are
 still keyed on the concrete type arguments (§10.3).
 
@@ -2436,7 +2443,7 @@ import <util>;          // package util, no module named
 
 `import <pkg/module>` resolves to `src/module.esk` in the package's root directory when that file exists, else to `module.esk` there; a module may contain further `/` (`<pkg/sub/mod>`). `import <pkg>` resolves to `pkg.esk`, `src/pkg.esk` or `lib.esk` in the package root, the first that exists. A name without `/` that is a stdlib module stays the stdlib module, so a package named like one is reachable only with a module (`<pkg/module>`). The package itself is in its lock too, so its own modules can be imported as `<name/module>`. Inside a package, an angle-bracket import that names neither a stdlib module nor a package of the lock is an error, `unknown package 'x' (not in eskiu.toml)`, at the import. The lock is written by the package commands (`eskiuc build`, `add`, `fetch`; see the build guide); compiling a file does not fetch anything.
 
-All declarations in the imported file (functions, structs, templates, externs) become available in the importing file.
+All declarations in the imported file (functions, structs, generics, externs) become available in the importing file.
 
 The program and its imports share one top-level namespace, so a struct, function, global, enum, union, interface or type alias the program declares with the name of one in an imported module (a stdlib module or a package) is a redefinition, whichever comes first. The error is followed by a note at the other declaration, naming its module:
 
@@ -2578,7 +2585,7 @@ error-reporter callback `void (*)(void* ud, const char* fmt, va_list ap)`: the
 thunk takes the `va_list` as C passes it, and the function can hand it to
 `vsnprintf` or read it with `va_arg`.
 
-An `extern` parameter of fn type is a C function pointer, so the prototype can
+An `extern` parameter of function type is a C function pointer, so the prototype can
 spell the callback's signature and the call passes a top-level function by name
 (or `null`), with no cast:
 
@@ -2598,8 +2605,8 @@ Eskiu ships a set of standard library files in the `stdlib/` directory. Import a
 
 | File                  | Contents                                                         |
 |-----------------------|------------------------------------------------------------------|
-| `stdlib/result.esk`   | `Result<T,E>` template struct; `Ok<T,E>(value)` and `Err<T,E>(err)` constructor functions |
-| `stdlib/list.esk`     | `List<T>` template struct; `List_init`, `List_push`, `List_get`, `List_set`, `List_remove`, `List_len`, `List_free`; scripting helpers `List_map`, `List_filter`, `List_reduce`, `List_find`, `List_any`, `List_all`, `List_contains`, `List_index_of`, `List_reverse`, `List_slice`, `List_unique`, `List_clear`, `List_pop`, `List_insert`, `List_reserve`, `List_resize`, `List_copy_from` (see [List helpers](#list-helpers)) |
+| `stdlib/result.esk`   | `Result<T,E>` generic struct; `Ok<T,E>(value)` and `Err<T,E>(err)` constructor functions |
+| `stdlib/list.esk`     | `List<T>` generic struct; `List_init`, `List_push`, `List_get`, `List_set`, `List_remove`, `List_len`, `List_free`; scripting helpers `List_map`, `List_filter`, `List_reduce`, `List_find`, `List_any`, `List_all`, `List_contains`, `List_index_of`, `List_reverse`, `List_slice`, `List_unique`, `List_clear`, `List_pop`, `List_insert`, `List_reserve`, `List_resize`, `List_copy_from` (see [List helpers](#list-helpers)) |
 | `stdlib/string.esk`   | `String` struct; `String_init`, `String_from`, `String_append`, `String_append_bytes`, `String_concat`, `String_push`, `String_char_at`, `String_set`, `String_clear`, `String_index_of`, `String_eq`, `String_eq_cstr`, `String_reverse`, `String_substring`, `String_from_int`, `String_to_int`, `String_cstr`, `String_len`, `String_free`, `String_starts_with`, `String_ends_with`, `String_trim`, `String_next_token` (streaming split), `String_split`/`String_split_free` (into a `List<String>`); scripting helpers `String_find`, `String_contains`, `String_replace`, `String_replace_all`, `String_split_str`, `String_lines`, `String_join`, `List_join`, `String_lower`, `String_upper`, `String_repeat`, `String_pad_left`, `String_pad_right`, `String_to_double`, `String_parse_double`, `String_from_double`, `String_reserve`, `String_appendf`, `String_format` (see [String scripting helpers](#string-scripting-helpers)). `String_to_int` accepts a leading sign and saturates at the `int` range. `String_is_space` is deprecated; use `is_space` from `<ctype>` |
 | `stdlib/ctype.esk`    | Pure-Eskiu ASCII character classification (comparisons only, no libc, freestanding-safe): `is_space`, `is_digit`, `is_hex`, `is_alpha`, `is_alnum`, `is_ident_start`, `is_ident_cont`. Each takes and returns `int` (1/0) |
 | `stdlib/math.esk`     | `extern` declarations for `sqrt`, `fabs`, `pow`, `floor`, `ceil`, `fmod`, `abs` |
@@ -2610,7 +2617,7 @@ Eskiu ships a set of standard library files in the `stdlib/` directory. Import a
 | `stdlib/alloc.esk`    | Allocators over caller-provided memory for `alloc_with` (see §11.5): `Bump`, `Arena`, `Pool`, `FirstFit`, each with `_init`/`_alloc` (and `_free`/`_reset`/`_save`/`_restore` as applicable) |
 | `stdlib/time.esk`     | `time_now_ms`, `time_now_s`, `time_monotonic_ms`, `time_sleep_ms`; a UTC civil calendar: `DateTime` (year/month/day/hour/min/sec plus `wday`/`yday`), `time_to_utc(t, &dt)` (epoch seconds to fields), `DateTime_to_epoch`, and `DateTime_format_iso` (ISO 8601, e.g. `2026-07-13T18:30:00Z`); local time (`time_to_local`, `time_local_offset`), `time_format`/`time_parse`/`time_parse_local` with strftime-style specifiers, `time_format_duration`, `Stopwatch` |
 | `stdlib/random.esk`   | `Rng`, a seedable xoshiro256\*\* generator (not cryptographic): `Rng_seed`, `Rng_next` (raw 64-bit), `Rng_below` (unbiased `[0, n)`), `Rng_range` (`[lo, hi)`), `Rng_bool`, `Rng_double` (`[0.0, 1.0)`), `Rng_fill` (random bytes) |
-| `stdlib/regex.esk`    | A Thompson-NFA regex engine (linear time, no catastrophic backtracking): a lazily built DFA finds where the leftmost match ends, a DFA over the reversed pattern where it starts, and a Pike VM runs over that span only for the capture groups (the DFA's states are cached per `Regex`; one that outgrows its budget leaves the search to the Pike VM alone); `regex_compile(pattern) -> Regex` (check `.ok` / `.err`), `Regex_search(&re, text, &m)` for the leftmost match with capture groups, `Regex_search_at(&re, text, len, start, &m)` for the leftmost match at or after byte offset `start` in `len` bytes (no NUL needed; the bytes before `start` are context for `^`, `\b` and `\B`, and offsets are into the whole text), `Regex_iter(&re, text, len)` with `RegexIter_next(&it, &m)` for every match in turn (as Go's `FindAll`: after an empty match the search moves on one code point, and an empty match where the previous one ended is skipped), `Match_group`, `Match_free`, `Regex_free`, and the one-shot `regex_match(pattern, text)`. A compiled `Regex` can be searched from several threads at once. RE2 syntax and semantics (as Go's regexp) over UTF-8: `.`, classes and literals match whole code points, match offsets are byte offsets, and a byte that is not valid UTF-8 reads as U+FFFD. Literals, `.`, classes `[a-z]`/`[^...]` with POSIX names inside (`[[:alpha:]]`, `[[:^space:]]`), the ASCII shorthands `\d \w \s` (and negations; `\s` is `[\t\n\f\r ]`), Unicode classes `\pL`, `\p{Lu}`, `\p{Greek}`, `\P{..}`, `\p{^..}` (general categories, scripts, `Any`; the Unicode 15 tables are `stdlib/regex_unicode.esk`), `* + ? {m} {m,} {m,n}` (lazy with `?`; any other `{` is a literal), `|`, groups, non-capturing `(?:...)`, named `(?P<name>...)` / `(?<name>...)`, the flags `(?i)` (simple case folding) `(?m)` `(?s)` `(?U)` for the rest of a group or scoped `(?flags:...)`, `^` / `$`, `\A` / `\z`, the ASCII word boundaries `\b` / `\B`, `\xHH` / `\x{10FFFF}` and octal escapes, literal text `\Q...\E` (any other escaped letter or digit is an error) |
+| `stdlib/regex.esk`    | Linear-time regular expressions with RE2 syntax over UTF-8: `regex_compile`, `Regex_search`, `Regex_search_at`, `Regex_iter`, `Match_group`, `regex_match`. See [§14.9](#149-regular-expressions-regex) |
 | `stdlib/sort.esk`     | Generic in-place `sort<T>(a, n, cmp)`, `sort_partial<T>(a, mid, n, cmp)` (the `mid` smallest, sorted, first) and `sort_nth<T>(a, nth, n, cmp)` (the element a full sort puts at `nth`), which are libc++'s `std::sort`, `std::partial_sort` and `std::nth_element` with `cmp(x, y) < 0` (introsort; tied elements end up in the order the C++ calls leave them in), and binary search `sort_search<T>(a, n, key, cmp)` (index or `-1`) over a `*T` array; `cmp` is `fn(*T, *T)->int` (negative / zero / positive); `List_sort_by(&list, cmp)` sorts a `List<T>` in place |
 | `stdlib/url.esk`      | RFC 3986 percent-encoding: `url_encode`, `url_decode` (and `url_decode_range`), plus `url_query_get(query, key, &out)` for `a=1&b=2` query strings (keys and values are decoded, `+` to a space); `url_parse(text, &u)` into a `Url` (`scheme`, `host`, `port`, `path`, `query`), `Url_resolve(&base, ref, &u)` (RFC 3986 reference resolution), `Url_to_string`, `Url_target`, `Url_host_port`, `url_default_port`, `url_query_add(&text, key, value)` (see [HTTP client](#http-client-fetch)) |
 | `stdlib/uuid.esk`     | `uuid_v4(&rng, &out)`: an RFC 4122 version-4 UUID string (`xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx`) drawn from a `<random>` `Rng` |
@@ -2622,7 +2629,7 @@ Eskiu ships a set of standard library files in the `stdlib/` directory. Import a
 | `stdlib/base64.esk`   | `base64_encode` / `base64_decode` over byte buffers (decoding rejects bad padding and truncated input), plus `base64_encoded_len` / `base64_decoded_len` and the `base64_value` / `base64_digit` primitives |
 | `stdlib/bytes.esk`    | `Bytes`, a growable, binary-safe byte buffer (`*uint8` + length; embedded NULs survive, unlike `String`): `Bytes_init`/`_free`/`_push`/`_append`/`_append_raw`/`_slice` (non-owning view)/`_eq`/`_from_str`/`_cstr`, plus `Bytes_from_base64`/`Bytes_to_base64` |
 | `stdlib/path.esk`     | Unix path manipulation: `path_join`, `path_basename`, `path_dirname`, `path_extension`, `path_is_absolute` |
-| `stdlib/http.esk`     | HTTP/1.1: `HttpRequest` + `HttpRequest_parse`/`_parse_status`/`_header` (RFC 9112 framing, the same as `http_recv`: `_parse_status` is 0 for a complete request, -1 when more bytes are needed, else the HTTP error status), `HttpResponse` + `HttpResponse_header`/`_set_body`/`_render`/`_render_head` (a HEAD response: Content-Length, no body; a 1xx, 204 or 304 has neither; `HttpResponse_header` returns 1, or 0 and adds nothing for a name that is not a token or a value with a CR or LF, which would inject a header line; a Content-Length the handler sets is not sent next to the automatic one, only a 1xx, 204 or 304 keeps it), and a threaded worker pool `http_serve(port, nworkers, handler)` where `handler` is `fn(*HttpRequest, *HttpResponse)->void` (`http_serve_with(port, nworkers, handler, lim)` takes an `HttpLimits`); it reads each request until complete (`HttpConnBuf_feed`, incremental: the head is parsed once and a chunked body decoded as it arrives), answering a bad one 400, 413, 501 or 505 without the handler (limits: a head over `HTTP_SERVE_MAX_HEAD`, 64 KiB with its terminating blank line, is 400 however it is split into reads (`http_recv` too), a body over `HttpLimits.max_body`, by default `HTTP_SERVE_MAX_BODY` (1 MiB), 413). `HttpLimits` (`HttpLimits_init` / `http_limits()` give the defaults) holds every server's timeouts in ms, 0 turning one off: `header_ms` (`HTTP_HEADER_TIMEOUT_MS`, 10 s: the whole head; trickled bytes do not extend it), `body_ms` (`HTTP_BODY_TIMEOUT_MS`, 60 s: the body once the head is in), `idle_ms` (`HTTP_IDLE_TIMEOUT_MS`, 60 s: an HTTP/2 connection with no open stream), `write_ms` (`HTTP_WRITE_TIMEOUT_MS`, 30 s: the client must take the answer; an HTTP/2 stream counts it from the last response data sent), `write_total_ms` (`HTTP_WRITE_TOTAL_MS`, 5 min: an HTTP/2 stream's whole response must be sent within it from when it is ready, however the peer paces its window updates; past it the stream is reset with CANCEL and its buffered response freed, the connection stays open), `max_open` (`HTTP_MAX_OPEN_CONNS`, 1024: connections an async server holds at once; one past it is closed at once), and `max_body` (`HTTP_SERVE_MAX_BODY`, 1 MiB: the largest request body, HTTP/1.1 and HTTP/2, answered 413 past it; a server taking uploads raises it). A request cut by `header_ms` or `body_ms` after some of it arrived is answered 408; a peer that sent nothing is just closed. `http_serve` applies them with `SO_RCVTIMEO` (set to what is left of the deadline before each read) and `SO_SNDTIMEO`. `http_chunked_step` decodes a chunked body incrementally; a chunk-size or trailer line longer than `HTTP_CHUNK_LINE_MAX` (8192 bytes, CRLF included) is malformed however it was split into reads. The servers and `http_recv` drop the chunked input they have decoded, so their buffer holds the head and one unfinished chunk or line, and they reject a trailer section longer than `HTTP_CHUNK_TRAILER_MAX` (64 KiB) with 400. Plus a binary-safe full-body reader `HttpReq` + `http_recv` (loops until the Content-Length body arrives, or decodes a chunked body, into a `*uint8` body; RFC 9112 framing: `Transfer-Encoding` with `Content-Length`, a missing, repeated or invalid `Host` (not uri-host [":" port]), whitespace before a header colon, an obsolete line fold or a bad version is 400, a coding other than `chunked` 501), `HttpReq_header`, `http_reply`, `http_reply_error`: for uploads a single-recv String body would corrupt binary bytes |
+| `stdlib/http.esk`     | HTTP/1.1: request parsing (`HttpRequest`, `HttpRequest_parse`), responses (`HttpResponse`, `HttpResponse_header`, `_set_body`, `_render`), the threaded server `http_serve(port, nworkers, handler)` and `http_serve_with`, `HttpLimits` (timeouts and size limits shared by every server), the chunked decoder `http_chunked_step`, and the binary-safe reader `HttpReq` + `http_recv`. See [§14.8](#148-http-server-http) |
 | `stdlib/multipart.esk`| Extract a named part from a `multipart/form-data` body over raw bytes: `multipart_boundary(ct, out)` and `multipart_part(body, len, boundary, name, *out_ptr, *out_len)` (the part whose `Content-Disposition` `name` parameter is `name`; returns a slice into the body) |
 | `stdlib/map.esk`      | `Map<V>`, a string-keyed hash map (open addressing, linear probing, grows at 0.75 load): `Map_init`, `Map_at` (get-or-insert → `*V` slot, sets `*created`), `Map_get`, `Map_free`. Plus `HashMap<K,V>`, keyed on any value type via `hash`/`eq` function pointers passed to `HashMap_init` (built-in `int_hash`/`int_eq`, and `cstr_hash`/`cstr_eq` for `string` keys by content); same `_at`/`_get`/`_free` shape. Both have `_has`, `_get_or`, `_len`, `_remove`, `_keys`, `_values`, `_each`. `Set<T>` is a hash set over `HashMap`: `Set_init`, `Set_add`, `Set_has`, `Set_remove`, `Set_len`, `Set_each`, `Set_items`, `Set_free` (see [Map, HashMap and Set](#map-hashmap-and-set)) |
 | `stdlib/threading.esk`| Synchronization over pthread: `Mutex` (`_init`/`_lock`/`_unlock`/`_destroy`), `Cond` (`_init`/`_wait`/`_signal`/`_broadcast`/`_destroy`), `Sem` (`_init`/`_wait`/`_post`/`_destroy`). Pairs with the `thread_create`/`thread_join` built-ins |
@@ -2648,14 +2655,14 @@ Eskiu ships a set of standard library files in the `stdlib/` directory. Import a
 | `stdlib/http2.esk`    | HTTP/2 (RFC 7540) wire layer: the 9-byte frame header codec, frame-type/flag constants, the connection lifecycle (`H2Conn`: SETTINGS exchange + ACK, PING/PONG, GOAWAY), the per-stream state machine and credit-based flow control (`H2Stream`), the HEADERS/DATA/WINDOW_UPDATE/RST_STREAM codecs, and async frame I/O |
 | `stdlib/hpack.esk`    | HPACK (RFC 7541) header compression: prefix-integer and string-literal coding, the 61-entry static table, a per-connection dynamic table, and the §6 field representations; the encoder picks the shorter of raw and Huffman |
 | `stdlib/hpack_huffman.esk`| The HPACK Huffman code table (RFC 7541 Appendix B), generated from the RFC: `hpack_huff_code(i)` / `hpack_huff_len(i)`, used by `<hpack>` |
-| `stdlib/http2_server.esk`| HTTP/2 (h2c, cleartext) server over the async event loop, `http2_serve_async` (`http2_serve_async_with` / `http2_serve_conn_async_with` take an `HttpLimits`: a connection without the preface and SETTINGS by `header_ms` is closed, one with no open stream gets GOAWAY NO_ERROR after `idle_ms` (PING does not extend it), a stream must be received within `body_ms` and its response taken within `write_ms` of the last data sent and within `write_total_ms` in all (a stream past `write_total_ms` is reset with CANCEL, `H2Server_expire`); the transport reads with `H2Server_deadline` after `H2Server_tick` and on a timeout calls `H2Server_timed_out_with`). The protocol is the transport-agnostic `H2Server` engine (also used by `<tls>`): multiplexed streams, flow control in both directions, padding, CONTINUATION, and RFC 9113 connection/stream errors; a completed request is HPACK-decoded into an `HttpRequest` and the `HttpResponse` goes back as a HEADERS frame plus flow-controlled DATA frames. Request bodies are bounded: at most `s.max_body` bytes per stream (default the `max_body` of the server's `HttpLimits`, `HTTP_SERVE_MAX_BODY`, 1 MiB) and `s.max_buffered` across a connection's streams (default `H2_MAX_BUFFERED`, 4 MiB), both settable after `H2Server_init`; a request past either, or with a content-length past `max_body`, is answered 413 without the handler and its stream reset with NO_ERROR. A request's decoded header list is bounded too: more than `H2_MAX_HEADERS` (64) fields, more than `H2_MAX_HEADER_LIST` bytes (64 KiB, counted as `SETTINGS_MAX_HEADER_LIST_SIZE` counts them: name + value + 32 per field, and advertised in the server's SETTINGS), or more than `s.max_buffered` leaves (the open streams' header lists count toward it with their bodies) is answered 431 without the handler. The HTTP/1.1 Host rules apply: a host field or `:authority` that is not uri-host [":" port] is 400, and two host fields or a host that differs from `:authority` (ignoring case) is malformed (RST_STREAM PROTOCOL_ERROR); without a host field the handler sees `:authority` as its Host header. A response header line with a non-token name or an LF or NUL in its value is not sent |
+| `stdlib/http2_server.esk`| HTTP/2 (h2c, cleartext) server over the async event loop: `http2_serve_async` and the `H2Server` engine that `<tls>` shares. See [§14.10](#1410-http2-server-http2_server) |
 | `stdlib/tls.esk`      | TLS for HTTP/2 over OpenSSL (libssl) with ALPN negotiating `"h2"`: a server `SSL_CTX` (`tls_server_ctx`) that asks for TLS 1.2 or newer, turns off compression and renegotiation, loads a cert/key and checks that they match (`SSL_CTX_check_private_key`; null otherwise), and selects `"h2"` (a client that offers no `"h2"` gets no ALPN answer and fails at the HTTP/2 preface), plus blocking (`http2_tls_serve_conn`) and async (`http2_tls_serve_async`) h2-over-TLS servers that run the `<http2>` protocol over the encrypted stream, with the h2c server's deadlines (`http2_tls_serve_conn_with`, `http2_tls_serve_async_with` take an `HttpLimits`; the handshake counts toward `header_ms`, and `tls_accept` bounds a blocking handshake too, `tls_accept_with` with other limits). The blocking calls (`tls_accept_with`, `tls_read_full_deadline`, `tls_write_all_deadline`, `http2_tls_serve_conn_with`) run the socket non-blocking and wait with `poll` on what is left of the deadline, so a peer that trickles bytes inside one TLS record cannot stretch it (a socket timeout restarts with every byte OpenSSL's record loop reads); `tls_accept_with` leaves the socket non-blocking. On Linux the first TLS connection sets `SIGPIPE` to ignored for the process, as `<fetch>` does |
 
 **C library declarations (`stdlib/c/`).** Each C library function the stdlib calls is declared once, in an internal module per C header that the stdlib modules import (`import <c/unistd>;`, resolved to `stdlib/c/unistd.esk`): `<c/string>` (string.h: `memcpy` ... `strstr`, `strerror`), `<c/stdlib>` (`atoi`, `atof`, `strtod`, `getenv`, `exit`), `<c/stdio>` (the `FILE*` functions and `vsnprintf`), `<c/unistd>` (POSIX unistd.h and fcntl.h: `close`, `read`, `write`, `pipe`, `dup2`, `isatty`, `open`, `fcntl`, ...), `<c/time>` (`time`, `sleep`, `usleep`), `<c/signal>`, `<c/errno>` (the per-platform errno cell: `_errno`, `__error`, `__errno` or `__errno_location`, read with `_c_errno()`), `<c/poll>` (`poll` with each platform's `nfds_t`, `WSAPoll`, and `_c_poll(fds, n, ms)`), `<c/socket>` (BSD sockets and Winsock) and `<c/windows>` (the Win32 calls several modules share). Each declaration spells the C types with `<ctypes>` (`size_t`, `ssize_t`, `c_long`) and the platform `#ifdef`s. The `c/` modules are not a public API: a program reaches these functions through the public modules (`<mem>`, `<io>`, `<fs>`, `<net>`, ...) or `<libc>`. A program that declares one of them itself must spell the same types, as with any extern declared twice. The functions that only `<libc>` offers stay in `libc.esk`, so that importing `<mem>` or `<net>` does not claim names such as `strcpy`, `snprintf`, `qsort` or `log`.
 
 Modules built around a struct name their operations `Type_method`, so they can also be called with dot syntax (`rng.next()` calls `Rng_next(&rng)`). There is no `Type::method` syntax: `Type_method` is the function's name and its linker symbol (no name mangling), and dot syntax is the way to call it as a method. A keyword after `.` is a member name, so `j.int(5)` and `j.bool(1)` call `<json>`'s `Json_int` and `Json_bool`. Functions that create a value keep a lowercase module name (`el_new`, `executor_new`, `chan_new`, `regex_compile`).
 
-### Result<T,E>
+### 14.1 Result<T,E>
 
 ```eskiu
 import <result>;
@@ -2677,7 +2684,7 @@ int main() {
 }
 ```
 
-### List<T>
+### 14.2 List<T>
 
 ```eskiu
 import <list>;
@@ -2696,7 +2703,7 @@ int main() {
 }
 ```
 
-### String
+### 14.3 String
 
 ```eskiu
 import <string>;
@@ -2727,7 +2734,7 @@ printf("%d\n", String_to_int(&n));     // -2026
 String_free(&n);
 ```
 
-### String scripting helpers
+### 14.4 String scripting helpers
 
 These follow the stdlib ownership rule: a `*String out` is cleared and refilled
 (the caller initialised it and frees it), a `self` String is edited in place, and
@@ -2767,7 +2774,7 @@ out.free();
 s.free();
 ```
 
-### List helpers
+### 14.5 List helpers
 
 Predicates and mappers take the element by value (`fn(T)->bool`, `fn(T)->U`,
 `fn(A, T)->A`), so a lambda fits directly. Equality takes two pointers and
@@ -2804,7 +2811,7 @@ nums.filter(bool(int x) { return x > limit; }, &big);          // 5..10
 int sum = big.reduce(0, int(int acc, int x) { return acc + x; });  // 45
 ```
 
-### Map, HashMap and Set
+### 14.6 Map, HashMap and Set
 
 `Map<V>` and `HashMap<K,V>` gain `_has`, `_get_or(key, dflt)`, `_len`,
 `_remove`, `_keys(*List)`, `_values(*List)` and `_each(fn(K, V)->void)`.
@@ -2828,7 +2835,7 @@ seen.remove("a");
 seen.free();
 ```
 
-### Networking (`<net>`)
+### 14.7 Networking (`<net>`)
 
 `<net>` wraps the POSIX BSD socket API for TCP. The `net_*` helpers cover the
 common path; the raw `extern`s (`socket`, `bind`, …) and a portable
@@ -2910,18 +2917,94 @@ accepted connection to a worker (see §6.5 for passing a function as a value).
 Complete programs are in `examples/http_server.esk` and
 `examples/tcp_echo_server.esk`.
 
-The HTTP servers (`http_serve`, `http_serve_async`, `http2_serve_async` and the TLS
-servers) bound request heads, bodies and header lists, and they disconnect slow clients
-under `<http>`'s `HttpLimits`: a request head (or the HTTP/2 preface and SETTINGS) must
-arrive within `HTTP_HEADER_TIMEOUT_MS` (10 s) and a body within `HTTP_BODY_TIMEOUT_MS`
-(60 s), an HTTP/2 connection with no open stream is closed with GOAWAY after
-`HTTP_IDLE_TIMEOUT_MS` (60 s), a client must take an answer within
-`HTTP_WRITE_TIMEOUT_MS` (30 s), and the async servers hold at most
-`HTTP_MAX_OPEN_CONNS` (1024) connections at once. The `*_with` variants take other
-limits.
+### 14.8 HTTP server (`<http>`)
 
+`http_serve(port, nworkers, handler)` runs a pool of worker threads, each taking a
+connection and calling `handler`, a `fn(*HttpRequest, *HttpResponse)->void`, once per
+request. `http_serve_with(port, nworkers, handler, lim)` takes an `HttpLimits` instead of
+the defaults. `<http_async>` (`http_serve_async`) and `<http2_server>` (`http2_serve_async`)
+serve the same handlers over the event loop.
 
-### Files and directories (`<fs>`)
+```eskiu
+import <http>;
+
+void handle(*HttpRequest req, *HttpResponse res) {
+    HttpResponse_header(res, "Content-Type", "text/plain");
+    HttpResponse_set_body(res, "Hello from Eskiu\n");
+}
+
+int main() { http_serve(8080, 4, handle); return 0; }
+```
+
+**Requests.** The server reads each request until it is complete (`HttpConnBuf_feed`,
+incremental: the head is parsed once and a chunked body decoded as it arrives) and answers
+a malformed one with 400, 413, 501 or 505 without calling the handler. Framing follows RFC
+9112: `Transfer-Encoding` together with `Content-Length`, a missing, repeated or invalid
+`Host` (not uri-host [":" port]), whitespace before a header colon, an obsolete line fold
+or a bad version is 400, and a transfer coding other than `chunked` is 501.
+`HttpRequest_parse` and `HttpRequest_parse_status` parse a request held in memory:
+`_parse_status` is 0 for a complete request, -1 when more bytes are needed, else the HTTP
+error status. `HttpRequest_header` reads a header.
+
+**Responses.** `HttpResponse_header` adds a header and returns 1, or returns 0 and adds
+nothing for a name that is not a token or a value with a CR or LF (which would inject a
+header line). `HttpResponse_set_body` sets the body, `HttpResponse_render` writes the
+response and `HttpResponse_render_head` a HEAD response (the Content-Length and no body).
+A 1xx, 204 or 304 response has neither a body nor a Content-Length. A Content-Length the
+handler sets is not sent next to the automatic one; only a 1xx, 204 or 304 keeps it.
+
+**Limits.** `HttpLimits` holds the limits of every server; `HttpLimits_init` or
+`http_limits()` gives the defaults. Times are in milliseconds, and 0 turns one off.
+
+| Field | Default | Limit |
+|---|---|---|
+| `header_ms` | `HTTP_HEADER_TIMEOUT_MS`, 10 s | The whole request head (or the HTTP/2 preface and SETTINGS) must arrive in this time; bytes that trickle in do not extend it |
+| `body_ms` | `HTTP_BODY_TIMEOUT_MS`, 60 s | The body, counted from when the head is in |
+| `idle_ms` | `HTTP_IDLE_TIMEOUT_MS`, 60 s | An HTTP/2 connection with no open stream is closed with GOAWAY |
+| `write_ms` | `HTTP_WRITE_TIMEOUT_MS`, 30 s | The client must take the answer; an HTTP/2 stream counts it from the last response data sent |
+| `write_total_ms` | `HTTP_WRITE_TOTAL_MS`, 5 min | An HTTP/2 stream's whole response, from when it is ready, however the peer paces its window updates; past it the stream is reset with CANCEL and its buffered response freed (the connection stays open) |
+| `max_open` | `HTTP_MAX_OPEN_CONNS`, 1024 | Connections an async server holds at once; one more is closed at once |
+| `max_body` | `HTTP_SERVE_MAX_BODY`, 1 MiB | The largest request body, HTTP/1.1 and HTTP/2, answered 413 past it; a server that takes uploads raises it |
+
+A request head longer than `HTTP_SERVE_MAX_HEAD` (64 KiB with its terminating blank line)
+is 400 however it is split into reads (in `http_recv` too). A request cut by `header_ms` or
+`body_ms` after some of it arrived is answered 408; a peer that sent nothing is just
+closed. `http_serve` applies the timeouts with `SO_RCVTIMEO` (set to what is left of the
+deadline before each read) and `SO_SNDTIMEO`.
+
+**Chunked bodies.** `http_chunked_step` decodes a chunked body incrementally. A
+chunk-size or trailer line longer than `HTTP_CHUNK_LINE_MAX` (8192 bytes, CRLF included)
+is malformed however it was split into reads. The servers and `http_recv` drop the
+chunked input they have decoded, so their buffer holds the head and one unfinished chunk
+or line, and they reject a trailer section longer than `HTTP_CHUNK_TRAILER_MAX` (64 KiB)
+with 400.
+
+**Binary bodies.** `HttpReq` and `http_recv` read a whole request into a `*uint8` body:
+they loop until the Content-Length body has arrived, or decode a chunked one, with the
+same RFC 9112 framing rules. `HttpReq_header`, `http_reply` and `http_reply_error` go with
+them. Use them for uploads, where a body read into a `String` would corrupt binary bytes.
+
+### 14.9 Regular expressions (`<regex>`)
+
+A Thompson-NFA regex engine (linear time, no catastrophic backtracking): a lazily built DFA finds where the leftmost match ends, a DFA over the reversed pattern where it starts, and a Pike VM runs over that span only for the capture groups (the DFA's states are cached per `Regex`; one that outgrows its budget leaves the search to the Pike VM alone).
+
+The API: `regex_compile(pattern) -> Regex` (check `.ok` / `.err`), `Regex_search(&re, text, &m)` for the leftmost match with capture groups, `Regex_search_at(&re, text, len, start, &m)` for the leftmost match at or after byte offset `start` in `len` bytes (no NUL needed; the bytes before `start` are context for `^`, `\b` and `\B`, and offsets are into the whole text), `Regex_iter(&re, text, len)` with `RegexIter_next(&it, &m)` for every match in turn (as Go's `FindAll`: after an empty match the search moves on one code point, and an empty match where the previous one ended is skipped), `Match_group`, `Match_free`, `Regex_free`, and the one-shot `regex_match(pattern, text)`. A compiled `Regex` can be searched from several threads at once.
+
+The syntax and semantics are RE2's (as Go's regexp), over UTF-8: `.`, classes and literals match whole code points, match offsets are byte offsets, and a byte that is not valid UTF-8 reads as U+FFFD.
+
+Supported: literals, `.`, classes `[a-z]`/`[^...]` with POSIX names inside (`[[:alpha:]]`, `[[:^space:]]`), the ASCII shorthands `\d \w \s` (and negations; `\s` is `[\t\n\f\r ]`), Unicode classes `\pL`, `\p{Lu}`, `\p{Greek}`, `\P{..}`, `\p{^..}` (general categories, scripts, `Any`; the Unicode 15 tables are `stdlib/regex_unicode.esk`), `* + ? {m} {m,} {m,n}` (lazy with `?`; any other `{` is a literal), `|`, groups, non-capturing `(?:...)`, named `(?P<name>...)` / `(?<name>...)`, the flags `(?i)` (simple case folding) `(?m)` `(?s)` `(?U)` for the rest of a group or scoped `(?flags:...)`, `^` / `$`, `\A` / `\z`, the ASCII word boundaries `\b` / `\B`, `\xHH` / `\x{10FFFF}` and octal escapes, literal text `\Q...\E` (any other escaped letter or digit is an error).
+
+### 14.10 HTTP/2 server (`<http2_server>`)
+
+`http2_serve_async` serves HTTP/2 in cleartext (h2c) over the async event loop. `http2_serve_async_with` / `http2_serve_conn_async_with` take an `HttpLimits`: a connection without the preface and SETTINGS by `header_ms` is closed, one with no open stream gets GOAWAY NO_ERROR after `idle_ms` (PING does not extend it), a stream must be received within `body_ms` and its response taken within `write_ms` of the last data sent and within `write_total_ms` in all (a stream past `write_total_ms` is reset with CANCEL, `H2Server_expire`); the transport reads with `H2Server_deadline` after `H2Server_tick` and on a timeout calls `H2Server_timed_out_with`.
+
+The protocol is the transport-agnostic `H2Server` engine (also used by `<tls>`): multiplexed streams, flow control in both directions, padding, CONTINUATION, and RFC 9113 connection/stream errors; a completed request is HPACK-decoded into an `HttpRequest` and the `HttpResponse` goes back as a HEADERS frame plus flow-controlled DATA frames.
+
+Request bodies are bounded: at most `s.max_body` bytes per stream (default the `max_body` of the server's `HttpLimits`, `HTTP_SERVE_MAX_BODY`, 1 MiB) and `s.max_buffered` across a connection's streams (default `H2_MAX_BUFFERED`, 4 MiB), both settable after `H2Server_init`; a request past either, or with a content-length past `max_body`, is answered 413 without the handler and its stream reset with NO_ERROR. A request's decoded header list is bounded too: more than `H2_MAX_HEADERS` (64) fields, more than `H2_MAX_HEADER_LIST` bytes (64 KiB, counted as `SETTINGS_MAX_HEADER_LIST_SIZE` counts them: name + value + 32 per field, and advertised in the server's SETTINGS), or more than `s.max_buffered` leaves (the open streams' header lists count toward it with their bodies) is answered 431 without the handler.
+
+The HTTP/1.1 Host rules apply: a host field or `:authority` that is not uri-host [":" port] is 400, and two host fields or a host that differs from `:authority` (ignoring case) is malformed (RST_STREAM PROTOCOL_ERROR); without a host field the handler sees `:authority` as its Host header. A response header line with a non-token name or an LF or NUL in its value is not sent.
+
+### 14.11 Files and directories (`<fs>`)
 
 ```eskiu
 import <fs>;
@@ -2975,7 +3058,7 @@ on Windows underneath). The older `fs_write_all` keeps its 1/0 result.
 | `fs_cwd(&s)` / `fs_chdir(path)` | The current directory |
 | `fs_temp_file(prefix, &s)` / `fs_temp_dir(prefix, &s)` | Create a unique file / directory in the temporary directory (`$TMPDIR` or `/tmp`, `GetTempPathW` on Windows; `fs_temp_base(&s)` names it); the caller removes it. `prefix` is a plain name: one with a `/` or `\` (or null) fails with EINVAL |
 
-### Processes (`<process>`)
+### 14.12 Processes (`<process>`)
 
 ```eskiu
 import <process>;
@@ -3037,7 +3120,7 @@ the command line built from `argv` with the C runtime's quoting rules, and threa
 the pipes; with a timeout the child runs in a Job object, so the timeout ends the processes
 it started too.
 
-### Environment (`<env>`)
+### 14.13 Environment (`<env>`)
 
 `env_get(name)` (null if unset), `env_has`, `env_get_or(name, fallback)` and
 `env_get_int(name, fallback)` read the environment. `env_set(name, value)` and
@@ -3047,7 +3130,7 @@ it started too.
 C runtime and the Win32 environment are both updated, and an empty value removes the
 variable.
 
-### DNS (`<dns>`)
+### 14.14 DNS (`<dns>`)
 
 ```eskiu
 import <dns>;
@@ -3068,7 +3151,7 @@ or -1 when the name does not resolve (`dns_last_error()` is the resolver's messa
 numeric host resolves to itself. The strings are heap copies: free the list with
 `dns_free_list`. `<net>` imports `<dns>`, so `net_tcp_connect` accepts host names.
 
-### HTTP client (`<fetch>`)
+### 14.15 HTTP client (`<fetch>`)
 
 ```eskiu
 import <fetch>;
@@ -3192,7 +3275,7 @@ is complete, 0 for more, or an error code) and `FetchParser_finish(&p, &r)` when
 connection closes.
 ---
 
-### JSON documents (`<json>`)
+### 14.16 JSON documents (`<json>`)
 
 ```eskiu
 import <json>;
@@ -3239,7 +3322,7 @@ indices and `["key"]` steps for keys that hold dots or brackets (`\"` and `\\` e
 inside them): `json_get(doc, "data.items[0].name")`. It returns a borrowed pointer, or
 null when a step is missing, has the wrong kind, or the path is malformed.
 
-### CSV (`<csv>`)
+### 14.17 CSV (`<csv>`)
 
 ```eskiu
 import <csv>;
@@ -3294,7 +3377,7 @@ values borrowed from the table, or null when out of range. `csv_write_row(&field
 quoting only fields that contain the delimiter, a quote, CR or LF; `CsvTable_write(t,
 delim, &out)` writes a whole table (cleared first).
 
-### `.env` files (`<dotenv>`)
+### 14.18 `.env` files (`<dotenv>`)
 
 ```eskiu
 import <dotenv>;
@@ -3326,7 +3409,7 @@ for a read failure). `dotenv_parse(text, &map)` fills an initialised `Map<string
 without touching the environment and returns the number of assignments; the map owns
 the value copies, so free it with `dotenv_free`.
 
-### Hashes (`<hash>`)
+### 14.19 Hashes (`<hash>`)
 
 ```eskiu
 import <hash>;
@@ -3363,7 +3446,7 @@ bytes. `hash_equal(a, b, n)` and `hash_equal_str(a, b)` compare in time that dep
 only on the length, for MACs and tokens. SHA-1 and MD5 are only for matching existing
 checksums.
 
-### Console input and output (`<io>`)
+### 14.20 Console input and output (`<io>`)
 
 ```eskiu
 import <io>;
@@ -3391,7 +3474,7 @@ share. `io_stdin()`, `io_stdout()` and `io_stderr()` return the C `FILE*` stream
 with the `<fs>` functions. (The names `eprint`/`eprintln` are left free: the self-hosted
 compiler defines its own `eprint`.)
 
-### Time formatting, local time and durations (`<time>`)
+### 14.21 Time formatting, local time and durations (`<time>`)
 
 ```eskiu
 import <time>;
@@ -3433,7 +3516,7 @@ zero, a leading `-` when negative). A `Stopwatch` measures on the monotonic cloc
 `start` (or restart), `elapsed_ms`, and `lap` (milliseconds since the previous lap or the
 start).
 
-### Terminal colors (`<term>`)
+### 14.22 Terminal colors (`<term>`)
 
 ```eskiu
 import <term>;
@@ -3469,7 +3552,7 @@ console's virtual terminal processing is enabled the first time colors are used 
 `term_width()` is `COLUMNS` when it is a positive number, else the width of the terminal
 behind stdout, stderr or stdin (`TIOCGWINSZ`, `GetConsoleScreenBufferInfo`), else 80.
 
-### Logging (`<log>`)
+### 14.23 Logging (`<log>`)
 
 ```eskiu
 import <log>;
@@ -3504,7 +3587,7 @@ On stderr the
 level tag is colored through `<term>` when colors are enabled for stderr;
 `log_set_color(TERM_ALWAYS / TERM_NEVER / TERM_AUTO)` changes that.
 
-### Command-line arguments (`<args>`)
+### 14.24 Command-line arguments (`<args>`)
 
 ```eskiu
 import <args>;
@@ -3598,6 +3681,8 @@ Sections are separated by `:`. Trailing sections may be omitted if empty.
 
 ## 16. CLI Flags
 
+This section lists the compiler flags. The package commands, the object cache, `--time`, exit codes, the phase dump modes and editor support are in [commands.md](commands.md).
+
 | Flag | Action |
 |------|--------|
 | `eskiuc --version` | Print the compiler and LLVM version |
@@ -3642,7 +3727,9 @@ Sections are separated by `:`. Trailing sections may be omitted if empty.
 | `eskiuc file.esk --complete-at LINE:COL` | Print completions at position, one `kind<TAB>name<TAB>detail` per line |
 | `eskiuc file.esk --symbols` | Print the file's declarations (an outline) |
 
-**Linking.** When the `-o` output is not an object file (no `.o` suffix) and `-c`
+### 16.1 Linking
+
+When the `-o` output is not an object file (no `.o` suffix) and `-c`
 is absent, `eskiuc` links the program into an executable by invoking the system
 C toolchain (`$CC`, then `cc`/`clang`/`gcc` on the `PATH`) exactly as `rustc`
 and `clang` do internally. Without `$CC`, a WebAssembly (emscripten), Android or iOS
@@ -3666,11 +3753,45 @@ Nothing is added when no executable is linked. With `--freestanding` (or a `.o` 
 no linking happens, so bare-metal targets are linked yourself (see the `ld.lld`
 invocation in `kernel/Makefile`).
 
-**Running directly.** `eskiuc run file.esk [args...]` compiles to a temporary executable, runs it (forwarding `args...`), then deletes it, propagating the program's exit code, handy for quick iteration. If the program is killed by a signal, `run` exits with `128 +` the signal number, as a shell does. Compiler flags (including ones that take a value, such as `--target TRIPLE`) go *before* the script and program arguments *after* it; a `--` right after the script is dropped, so `eskiuc run --asan file.esk -- input.txt` passes only `input.txt`. Because a leading `#!` line is ignored, a script can also start with `#!/usr/bin/env -S eskiuc run` and, once `chmod +x`'d, be executed directly.
+### 16.2 Running Directly
 
-**REPL.** `eskiuc repl` reads inputs from standard input and runs each one through the LLVM ORC JIT in the compiler's process (prompts `> ` and `... ` are shown only when standard input is a terminal). An input is a group of top-level declarations (functions, structs, enums, unions, interfaces, type aliases, `import`s) or a sequence of statements; it continues on the next line while it is unfinished: a bracket, a string literal, a block comment or an `#if`/`#ifdef` is still open; the line ends with an operator (`1 +`, `x > 3 ?`) or with a header whose body comes next (`int sq(int n)`, `for (i in 0..3)`, `struct P`, `else`, `= int(int v)`); or the input parses neither as declarations nor as statements only because it ends early (a `do { ... }` before its `while`). An `if` or a `try` waits one more line for an `else`, `catch` or `finally` (any other line runs it first). A blank line sends a pending input as it is, unless a bracket is open. A line that starts with an operator (`? 10`, `.len`, `&& b`) is reported, since the line before has already run: break a long expression after the operator instead. Statements run as the body of a fresh function. A variable declared at their top level (`int x = f();`, or `let x = expr;`, where the REPL infers the type of `expr`) becomes a session variable, a global assigned when the input runs; declaring it again with the same type assigns the same variable. When the last statement is an expression other than an assignment, an increment or a call to a variadic C function, its value is printed by type: numbers, `bool`, `char` and `string` as literals, pointers as addresses, structs field by field (`Point{x: 1, y: 2}`), enums and sum types by member (`Rect(2, 3)`), arrays, slices and `List<T>` as `[a, b]`, `String` as its text, other types as `<Type>`. Every input is type-checked together with the declarations accepted so far, and a later declaration of a name replaces the earlier one for later inputs; code compiled before keeps the function or variable it was linked against (redefining a type recompiles every function and resets the session variables of that type to zero). An input that fails to parse or type-check prints its diagnostics and leaves the session unchanged; an exception that leaves an input is reported (`error: uncaught exception: int 5`) and the session continues. A crash in an input (a bad pointer, a trap) is reported too, but the process may be left in a bad state (on Windows it may end the session). An input that contains `await` runs as the body of an `async` function, and the REPL drives its future on the session's event loop (`repl_loop()`, an `*EventLoop` created on first use, with `<future>` and `<eventloop>` imported into the session) until it completes; when nothing left on the loop could complete it (no pending timer and no watched descriptor), the input reports `error: the awaited future did not complete`. Commands: `:type EXPR` (print the type, run nothing), `:load FILE` (add the file's declarations), `:reset`, `:help`, `:quit` (or end of input). The self-hosted `eskiuc-esk` has no REPL.
+`eskiuc run file.esk [args...]` compiles to a temporary executable, runs it (forwarding `args...`), then deletes it, propagating the program's exit code, handy for quick iteration. If the program is killed by a signal, `run` exits with `128 +` the signal number, as a shell does. Compiler flags (including ones that take a value, such as `--target TRIPLE`) go *before* the script and program arguments *after* it; a `--` right after the script is dropped, so `eskiuc run --asan file.esk -- input.txt` passes only `input.txt`. Because a leading `#!` line is ignored, a script can also start with `#!/usr/bin/env -S eskiuc run` and, once `chmod +x`'d, be executed directly.
 
-**Formatting.** `eskiuc fmt file.esk …` reformats files in place. It changes only the blanks between tokens and the line breaks, so it never alters a program's tokens or behavior (only `__LINE__` and diagnostics positions move), and it is idempotent:
+### 16.3 The REPL
+
+`eskiuc repl` reads inputs from standard input and runs each one through the LLVM ORC JIT in the compiler's process, on macOS, Linux and Windows (exceptions included). The prompts `> ` and `... ` are shown only when standard input is a terminal. The self-hosted `eskiuc-esk` has no REPL.
+
+**Inputs.** An input is a group of top-level declarations (functions, structs, enums, unions, interfaces, type aliases, `import`s) or a sequence of statements. It continues on the next line while it is unfinished:
+
+- a bracket, a string literal, a block comment or an `#if`/`#ifdef` is still open;
+- the line ends with an operator (`1 +`, `x > 3 ?`) or with a header whose body comes next (`int sq(int n)`, `for (i in 0..3)`, `struct P`, `else`, `= int(int v)`);
+- the input parses neither as declarations nor as statements only because it ends early (a `do { ... }` before its `while`).
+
+An `if` or a `try` waits one more line for an `else`, `catch` or `finally` (any other line runs it first). A blank line sends a pending input as it is, unless a bracket is open. A line that starts with an operator (`? 10`, `.len`, `&& b`) is reported, since the line before has already run: break a long expression after the operator instead.
+
+**Session variables.** Statements run as the body of a fresh function. A variable declared at their top level (`int x = f();`, or `let x = expr;`, where the REPL infers the type of `expr`) becomes a session variable, a global assigned when the input runs; declaring it again with the same type assigns the same variable. Every input is type-checked together with the declarations accepted so far, and a later declaration of a name replaces the earlier one for later inputs. Code compiled before keeps the function or variable it was linked against; redefining a type recompiles every function and resets the session variables of that type to zero.
+
+**Printing.** When the last statement is an expression other than an assignment, an increment or a call to a variadic C function, its value is printed by type:
+
+| Type | Printed as |
+|---|---|
+| numbers, `bool`, `char`, `string` | literals |
+| pointers | addresses |
+| structs | field by field (`Point{x: 1, y: 2}`) |
+| enums and sum types | the member (`Rect(2, 3)`) |
+| arrays, slices, `List<T>` | `[a, b]` |
+| `String` | its text |
+| anything else | `<Type>` |
+
+**Errors.** An input that fails to parse or type-check prints its diagnostics and leaves the session unchanged. An exception that leaves an input is reported (`error: uncaught exception: int 5`) and the session continues. A crash in an input (a bad pointer, a trap) is reported too, but the process may be left in a bad state (on Windows it may end the session).
+
+**Async.** An input that contains `await` runs as the body of an `async` function, and the REPL drives its future on the session's event loop until it completes. `repl_loop()` returns that loop, an `*EventLoop` created on first use; `<future>` and `<eventloop>` are imported into the session. When nothing left on the loop could complete the future (no pending timer and no watched descriptor), the input reports `error: the awaited future did not complete`.
+
+**Commands.** `:type EXPR` prints the type and runs nothing, `:load FILE` adds the file's declarations, `:reset` starts over, `:help` lists the commands, and `:quit` (or the end of input) leaves.
+
+### 16.4 Formatting
+
+`eskiuc fmt file.esk …` reformats files in place. It changes only the blanks between tokens and the line breaks, so it never alters a program's tokens or behavior (only `__LINE__` and diagnostics positions move), and it is idempotent:
 
 - One statement per line: a line is split after each statement's `;` and around block braces, so `if (a) { return 1; }` takes three lines and `x = 1; y = 2;` two. `} else {`, `} while (c);` and `});` stay together; an empty block stays `{}`; initializer braces (`{1, 2}`, `P{x: 1}`) and enum bodies stay on their line. A trailing `//` comment stays with the statement's first line.
 - Spacing: one blank between tokens, one around assignment, comparison and logical operators (`=`, `+=`, `==`, `<=`, `&&`, ...), after `,` and `;`, after `if`/`while`/`for`/`switch`/`catch`/`match` and before a block `{`; none before `,` `;` `)` `]` or after `(` `[`. Arithmetic operators keep the spacing they were written with.
@@ -3682,11 +3803,13 @@ invocation in `kernel/Makefile`).
 
 `--check` makes it report (and exit non-zero on) files that would change, without writing. Useful in CI.
 
-**Sanitizers.** `--asan` instruments the program with AddressSanitizer (detecting heap, stack and global memory errors) and links the matching LLVM runtime; `--ubsan` inserts trapping bounds checks (an out-of-bounds access aborts via a trap; no runtime is required). Both are real LLVM instrumentation passes and compose with `eskiuc run`.
+### 16.5 Sanitizers and Editor Modes
+
+`--asan` instruments the program with AddressSanitizer (detecting heap, stack and global memory errors) and links the matching LLVM runtime; `--ubsan` inserts trapping bounds checks (an out-of-bounds access aborts via a trap; no runtime is required). Both are real LLVM instrumentation passes and compose with `eskiuc run`.
 
 `--hover-at`, `--definition-at` and `--complete-at` accept the format `LINE:COL` with 1-based line and column numbers. They are used by the VS Code extension to provide hover type information, go-to-definition navigation and completion. The self-hosted `eskiuc-esk` implements these modes and the `-Wall`/`-Wextra` warnings with the same output.
 
-### Cross-compilation
+### 16.6 Cross-compilation
 
 `--target TRIPLE` sets the LLVM target triple for the output object file. The AArch64, X86, 32-bit ARM and WebAssembly LLVM backends are included in the Eskiu build. On WebAssembly, exceptions work through emscripten's runtime (`wasm32-unknown-emscripten`); on the other wasm32 triples `try` and `throw` are errors. `--mcpu`, `--mattr` and `--reloc` select the CPU, the feature string and the relocation model. See [cross-compile.md](../dev/cross-compile.md) for worked examples.
 
@@ -3754,7 +3877,7 @@ an identifier, a number or a string literal; a warning's flag is in `option` and
 you mean" suggestion in `hints`. The members, the id rule and the list of ids are in
 [docs/dev/diagnostics.md](../dev/diagnostics.md).
 
-Reading a scalar local (a number, `bool`, `char`, pointer, `string` or fn value) declared without an initializer before any assignment to it is an error ("use of uninitialized variable"), although such a local holds zero (11.1): a read nothing assigns is usually a mistake. It applies when the read is in the function's straight-line prefix, where no path assigns it. Elsewhere a read that some path reaches without an assignment is not an error, since the program's logic may guarantee it (as in C), but `-Wall` reports it as `variable 'x' may be used uninitialized`. The check follows every path through `if`/`else`, loops (a loop body may run zero times; the loop exits when its condition fails or at a `break`), `switch` fall-through, `match` arms, `try`/`catch`/`finally` (a handler or the `finally` may run before the body assigned anything), `defer` bodies (at each exit that runs them), early `return`/`break`/`continue`, and a lambda, which reads the variables it captures when it is created. Taking the address (`&x`) counts as an assignment, and `sizeof(x)` is not a read. Only whole-variable reads of scalar locals are tracked: a struct, union, array, slice or interface local set field by field or element by element never warns. `static` locals start at zero and are never reported, and the body of an `async` function is not checked.
+Reading a scalar local (a number, `bool`, `char`, pointer, `string` or function value) declared without an initializer before any assignment to it is an error ("use of uninitialized variable"), although such a local holds zero (11.1): a read nothing assigns is usually a mistake. It applies when the read is in the function's straight-line prefix, where no path assigns it. Elsewhere a read that some path reaches without an assignment is not an error, since the program's logic may guarantee it (as in C), but `-Wall` reports it as `variable 'x' may be used uninitialized`. The check follows every path through `if`/`else`, loops (a loop body may run zero times; the loop exits when its condition fails or at a `break`), `switch` fall-through, `match` arms, `try`/`catch`/`finally` (a handler or the `finally` may run before the body assigned anything), `defer` bodies (at each exit that runs them), early `return`/`break`/`continue`, and a lambda, which reads the variables it captures when it is created. Taking the address (`&x`) counts as an assignment, and `sizeof(x)` is not a read. Only whole-variable reads of scalar locals are tracked: a struct, union, array, slice or interface local set field by field or element by element never warns. `static` locals start at zero and are never reported, and the body of an `async` function is not checked.
 
 ---
 
@@ -3867,7 +3990,7 @@ The libraries are used when `eskiuc` links: an executable or a shared library (`
 `.dylib`, `.dll`). `-c`, an object output (`.o`, `.obj`), a static library (`.a`,
 `.lib`) and `--freestanding` ignore them, and `--no-default-libs` drops them.
 
-### Predefined macros
+### 18.1 Predefined Macros
 
 The compiler predefines these:
 
@@ -3912,7 +4035,7 @@ This is how `<net>` selects the correct `sockaddr_in` layout:
 #endif
 ```
 
-### Shebang lines
+### 18.2 Shebang Lines
 
 If the first line of a file begins with `#!` (e.g. `#!/usr/bin/env -S eskiuc run`),
 the preprocessor ignores it and blanks it out, preserving line numbers. This lets a `.esk` file be marked executable
