@@ -55,15 +55,24 @@ tests/selfhost/driver_parity.sh         # building with -o
 tests/selfhost/run_parity.sh            # eskiuc-esk run
 tests/selfhost/fmt_parity.sh            # eskiuc-esk fmt
 tests/selfhost/cabi_parity.sh           # C ABI lowering per target
+tests/selfhost/safe_parity.sh           # --safe run-time checks
+tests/selfhost/nullable_parity.sh       # ?*T checks
+tests/selfhost/lsp_parity.sh            # editor modes (definition, hover, completion)
+tests/selfhost/eir_parity.sh            # --test-eir, byte for byte
+tests/selfhost/eir_c_parity.sh          # --emit-c, byte for byte
+tests/selfhost/eir_asm_parity.sh        # --emit-asm, byte for byte
+tests/selfhost/cg_selfhost.sh           # the self-host compiles its own modules
 tests/selfhost/cg_bootstrap.sh          # three-stage fixpoint
+tests/selfhost/eir_bootstrap.sh         # the self-host built through its EIR back end
+tests/selfhost/asan_selfhost.sh         # the self-host under AddressSanitizer over the corpus
 ```
 
 They take the C++ compiler from `ESKIUC` (default `build/eskiuc`) and clang from `CLANG`.
 
-## Execution backend and distribution model (Roadmap to 1.0)
+## Back ends and distribution
 
 `eskiuc-esk` serves as a full self-hosting validation engine and bootstrap compiler:
 
 - **Backend mechanism:** It emits structured textual LLVM IR (`.ll`) directly from Eskiu and invokes an external C toolchain (`clang` via `$CLANG`) to assemble machine code and link system libraries. With `--backend=eir` it builds through EIR instead: its C99 emitter (`selfhost/eir_c.esk`, a port of `eir/eir_c.cpp` whose `--emit-c` output is byte-identical over every run test, `tests/selfhost/eir_c_parity.sh`) writes C that any C compiler builds (`$CC`, then `$CLANG`, then `cc`), on every target; `tests/eir/check.sh driver` runs the run tests that way.
 - **Runtime prerequisites:** `clang` is required on `$PATH` to produce executable binaries through LLVM IR; `--backend=eir` needs only a C99 compiler. CMake automatically detects `clang` and gracefully skips the self-hosted build target when clang is unavailable (such as under MSVC).
-- **Distribution strategy for 1.0:** The shipped binary is still the C++ `eskiuc` (which bundles LLVM and links through the system C driver). To ship `eskiuc-esk` instead, it will drive LLVM through LLVM's C API (`libLLVM`, called with `extern` from Eskiu) rather than writing `.ll` text for clang: the same optimizer and output as the C++ compiler, no clang requirement, and libLLVM bundled as the C++ binary bundles it. EIR (`--backend=eir`) stays an experimental back end, not the shipping path ([`roadmap.md`](roadmap.md)).
+- **Distribution:** the released binary is the C++ `eskiuc`. The plan for shipping `eskiuc-esk` instead (driving LLVM through its C API) is in [`roadmap.md`](roadmap.md#next-10).
