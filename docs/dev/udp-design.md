@@ -1,22 +1,24 @@
 # UDP in `<net>` (design note)
 
-Status: implemented (blocking and non-blocking calls); the async calls are the next step.
+Status: the blocking and non-blocking calls are implemented (unreleased, in the changelog's
+`[Unreleased]` section); the async calls are not written yet.
 
 **Audience:** stdlib maintainers. Assumes `<net>`, `<net_async>` and `<dns>`.
 
 ## Why
 
-`<net>` is TCP only. A game's netcode (state snapshots at 20 to 60 Hz, where a late packet is
+`<net>` was TCP only. A game's netcode (state snapshots at 20 to 60 Hz, where a late packet is
 worth less than a lost one), LAN discovery by broadcast, and protocols such as DNS, QUIC
-experiments or OSC all need datagrams. Today a program declares `sendto` and `recvfrom` itself
-and fills a `sockaddr_in` by hand, with a layout that differs between macOS, Linux and
+experiments or OSC all need datagrams. A program declared `sendto` and `recvfrom` itself
+and filled a `sockaddr_in` by hand, with a layout that differs between macOS, Linux and
 Windows (`sin_len` on macOS, `sockaddr_in6` sizes, Winsock error codes).
 
-What exists and stays: `net_tcp_connect` already reaches IPv6 hosts through getaddrinfo,
-`net_set_nonblocking` and `net_would_block` already exist (the first in `<net_async>`), and
-`net_wait_ready` polls one socket with a deadline.
+What existed and stayed: `net_tcp_connect` already reached IPv6 hosts through getaddrinfo,
+`net_set_nonblocking` and `net_would_block` existed (the first in `<net_async>`; it moved to
+`<net>` with this change), and
+`net_wait_ready` polled one socket with a deadline.
 
-## What is missing
+## What was missing
 
 1. Datagram sockets: open, bind, send to an address, receive with the sender's address.
 2. An address value that holds IPv4 or IPv6 and survives a round trip (receive from a peer,
@@ -25,7 +27,7 @@ What exists and stays: `net_tcp_connect` already reaches IPv6 hosts through geta
 3. Non-blocking sockets without importing the async stack: a game loop polls its socket once
    a frame and has no event loop.
 
-## Proposal
+## Design
 
 ### The address
 
@@ -92,8 +94,8 @@ already, so its callers do not change.
 ### Async
 
 `net_recvfrom_async(EventLoop*, fd, buf, cap, *NetAddr)` and `net_sendto_async` in
-`<net_async>`, on the same readiness wait as `net_read_async`. Second step, after the
-blocking and non-blocking calls land.
+`<net_async>`, on the same readiness wait as `net_read_async`. Not written yet: it is the
+next step now that the blocking and non-blocking calls exist.
 
 ### Out of scope
 
@@ -110,4 +112,5 @@ sockets of its own: the calls compile there as TCP's do, over emscripten's emula
   Windows (the Windows job checks the `SIO_UDP_CONNRESET` path with a send to a closed port).
 - Stdlib only: no language change, so nothing in the compilers. The self-host does not use
   `<net>`.
-- `docs/lang/spec.md` (its `<net>` entry) gains the UDP calls; CHANGELOG under Added.
+- `docs/lang/spec.md` (its `<net>` entry) lists the UDP calls; the CHANGELOG has them under
+  Added.

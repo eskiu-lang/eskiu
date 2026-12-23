@@ -1,5 +1,8 @@
 # Plan: recoverable exceptions in ui
 
+**Historical.** This is the plan as written before the work, kept for its reasoning. Everything
+in it has shipped; the current behavior is documented in the ui package's `docs/state.md`.
+
 Phase 1 shipped in Eskiu 0.14.0 (`catch (_)`, `exception_text()`), phases 2 to 4 in ui 0.2.0
 (`ErrorBoundary`, `ui_on_error`, `ui_set_fallback`; the guide is `docs/state.md` in the ui
 repository). What the plan below did not foresee:

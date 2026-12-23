@@ -136,7 +136,7 @@ after observing `READY`.
 
 ### 3.1 Park (awaiter, on its home thread): `let x = await F;`
 
-```
+```text
 F.waker = <resume-me>;                       // publish continuation
 if (CAS(&F.state, PENDING -> WAITING)) {
     frame.awaiting = (FutureHdr*)F; return;  // parked; executor will resume us
@@ -148,7 +148,7 @@ let x: T = F.value;  frame.awaiting = null;  Future_free(F);
 
 ### 3.2 Complete (producer, any thread)
 
-```
+```text
 F.value = <result>;                          // write result first
 F.on_drop = <just-free F>;                   // external resources already released
 old = SWAP(&F.state, READY);                 // release
@@ -166,7 +166,7 @@ executor, so the continuation runs on the executor's own thread (ยง6).
 
 ### 3.3 Drop / cancel (any thread): `Future_drop((FutureHdr*)F)`
 
-```
+```text
 old = SWAP(&F.state, CANCELLED);
 if (old == READY) { Future_free(F); }        // completed already: just free memory
 else { F.on_drop(); }                        // PENDING/WAITING: release + cascade + free
@@ -195,7 +195,7 @@ This is the heart of the design. The contract locks the *requirements* (atomic
 ## 4. Lowering an `async` function to a state machine (AST transform)
 
 ```eskiu
-async int fetch_len(EventLoop* lp, int listen_fd, *uint8 buf) {
+async int fetch_len(*EventLoop lp, int listen_fd, *uint8 buf) {
     int fd = await net_accept_async(lp, listen_fd);        // await #1
     int n  = await net_read_async(lp, fd, buf, (int64)64); // await #2
     return n;
@@ -208,7 +208,7 @@ One struct per async function: embeds the return future (one allocation), resume
 the `awaiting` back-pointer (cascade-drop), params, and locals
 **live across an await**:
 
-```eskiu
+```text
 struct __fetch_len_frame {
     Future<int> ret;       // &frame.ret is the returned Future<int>*
     int         st;        // resume state
@@ -236,7 +236,7 @@ locking. The only cross-thread object is the `Future` header, synchronized per ย
   readability (the transform emits a state graph, `while (true) { if (st == N) {...} ... }`,
   so loops and branches that contain awaits can jump between states):
 
-```
+```text
 switch (f.st) {
 case 0:
   Future<int>* g = net_accept_async(f.lp, f.listen_fd);
@@ -285,7 +285,7 @@ Before the state split, a desugar (`hoist` / self-host `al_hoist`) moves every a
 in evaluation order, into a `let` of its own, so the lowering only ever sees
 `let x = await E;`:
 
-```eskiu
+```text
 x += g() + await f();      // let __sp = g(); let __aw = await f(); x += __sp + __aw;
 a[i()] = await f();        // let __sp = i(); let __aw = await f(); a[__sp] = __aw;
 ok = c() && await f();     // let __sc = false; if (c()) { let __aw = await f(); if (__aw) { __sc = true; } }
@@ -314,7 +314,7 @@ A `try` whose body or handlers await is split into states grouped in two regions
 body's and the handlers'). At the end of lowering, each state of a region is wrapped in
 a synthesized `try`:
 
-```
+```text
 try { <state> }
 catch (T x) { <defers pending in the region>; fr.e = x; fr.st = <handler state>; }
 finally-on-unwind { <defers pending in the region>; <the try's finally> }   // then rethrow
@@ -444,7 +444,7 @@ nobody reads the result, so the frame becomes a task that owns itself until the 
 ends. The hand-off uses three more values of `state`, reached only on this path and only
 by a coroutine future, so leaf futures and the four-state handshake are unchanged:
 
-```
+```text
 on_drop:        Future_drop(awaiting); atomic_store(&ret.state, DETACHED /*4*/);
                 st = <cleanup>; resume();            // may park on the cleanup's own awaits
 Future_drop:    ... f.on_drop(); free_closure(waker); free_closure(on_drop);
