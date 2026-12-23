@@ -60,6 +60,7 @@ http2_server          sockets
 http2_timeouts        sockets
 net_echo              sockets
 net_no_sigpipe        sockets
+net_udp               sockets
 net_write_async       sockets
 fetch_dns             sockets
 http_head_limit_split sockets
