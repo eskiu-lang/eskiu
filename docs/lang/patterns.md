@@ -4,7 +4,7 @@ The semantics that shape everyday Eskiu code, each with the form that works and 
 mistake people make, and the message the compiler gives for it. [spec.md](spec.md) has the
 full rules; the sections below link to them.
 
-Every example here is a test: the working ones are in
+The examples are checked: the working forms of the first sections are in
 [tests/guide_semantics.esk](https://github.com/eskiu-lang/eskiu/blob/main/tests/guide_semantics.esk) (its output is checked on every
 change, with both compilers), and each mistake is a file in `tests/errors/guide_*.esk` that
 must fail with the message shown.
@@ -80,7 +80,7 @@ A pointer is an address; it does not extend the life of what it points to.
 - A local lives until its function returns. Returning its address is an error:
 
   ```eskiu
-  int* make() { int x = 5; return &x; }
+  *int make() { int x = 5; return &x; }
   ```
 
   ```
@@ -123,6 +123,80 @@ Result<int, string> parse_two(string a, string b) {
 
 Without `defer`, each early return needs its own `free`, and the first one forgotten leaks.
 
+`errdefer` is for the opposite case, a function that hands what it allocated to its caller
+on success. The cleanup must run only when a later step fails:
+
+```eskiu
+struct Buf { *uint8 data; int len; }
+
+Result<int, string> check(int n) {
+    if (n > 64) { return Err<int, string>("too big"); }
+    return Ok<int, string>(n);
+}
+
+Result<*Buf, string> make_buf(int n) {
+    *Buf b = alloc<Buf>(1);
+    errdefer free(b);                    // only if a `?` below fails
+    b.len = check(n)?;
+    b.data = alloc<uint8>(b.len);
+    return Ok<*Buf, string>(b);          // the caller owns b and b.data
+}
+```
+
+A `defer free(b)` there would free the buffer the caller is about to use.
+
+### Containers that take ownership
+
+Some stdlib functions take ownership of what you pass them, and the container then frees
+it. The JSON tree is one: `JsonValue_set` and `JsonValue_push` take the value, and
+`JsonValue_free` on the root frees every member. Free the root only, and do not put one
+value in two containers:
+
+```eskiu
+*JsonValue doc = JsonValue_object();
+*JsonValue tags = JsonValue_array();
+JsonValue_push(tags, JsonValue_string("systems"));
+JsonValue_set(doc, "tags", tags);      // doc owns tags now: do not free tags
+let out: String;  out.init(64);
+JsonValue_stringify(doc, &out);        // {"tags":["systems"]}
+out.free();
+JsonValue_free(doc);                   // frees tags and its string too
+```
+
+A `List<T>` owns its storage but not what its elements point to: `List_free` releases the
+array, and elements that are pointers or `String`s are freed by you first. Each function's
+entry in [spec 14](spec.md#14-stdlib) says who frees what it returns.
+
+## Nullable pointers
+
+A plain `*T` may be null and nothing checks it. Declare a pointer that is allowed to be
+null as `?*T`, and the compiler rejects a dereference or a member access until a check
+proves it is not null at that point
+([spec 3.2.1](spec.md#321-checked-nullable-pointers-t)):
+
+```eskiu
+struct Conf { int port; }
+
+int port_of(?*Conf c) {
+    if (c == null) { return 80; }      // the early exit proves c is not null below
+    return c.port;
+}
+```
+
+The mistake is using it before the check:
+
+```eskiu
+int port_of(?*Conf c) { return c.port; }
+```
+
+```
+error: cannot access a member of a possibly-null pointer of type '?*Conf'; check it first (e.g. `if (x != null)`)
+```
+
+A check is an `if (p != null)`, an early exit, a loop condition, the left side of `&&` or
+`||`, or a ternary condition. An assignment to the pointer ends what the check proved, so
+check again after `p = next(p);`.
+
 ## Initialization
 
 - `alloc<T>(n)` returns zeroed memory: a pointer field is `null`, a number `0`, a `List`
@@ -155,7 +229,7 @@ struct Big { int[64] v; int len; }
 
 void change_copy(Big b) { b.v[0] = 99; }          // the caller's value is unchanged
 void change_through(*Big b) { b.v[0] = 99; }      // changes the caller's
-int first(const Big* b) { return b.v[0]; }      // reads without copying
+int first(const *Big b) { return b.v[0]; }      // reads without copying
 
 int[3] x = {1, 2, 3};
 int[3] y = x;                    // a copy: changing y leaves x as it was
@@ -164,7 +238,7 @@ int[3] y = x;                    // a copy: changing y leaves x as it was
 The copy costs time proportional to the record's size. A record over 16 bytes passed to an
 Eskiu function goes as a pointer to a copy the caller makes, and assigning one copies its
 bytes with `memcpy`; neither is free for a large record. To read a large record without
-copying it, take a `const T*`; to change the caller's, take a `*T`.
+copying it, take a `const *T`; to change the caller's, take a `*T`.
 
 ## Crossing into C
 
