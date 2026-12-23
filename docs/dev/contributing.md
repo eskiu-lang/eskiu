@@ -1,7 +1,7 @@
 # Contributing to Eskiu
 
 Read [architecture.md](architecture.md) first. It walks through the pipeline (lexer,
-parser, type checker, async lowering, a second type-checker pass, codegen), which every
+parser, type checker, async lowering and a second type-checker pass when the program has `async`, codegen), which every
 change touches in some way.
 
 ## Build and check

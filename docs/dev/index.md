@@ -76,7 +76,7 @@ The VS Code extension provides real-time error squiggles, hover type info, and g
 | Code generator | `codegen/codegen_{module,type,scope,decl,stmt,expr,call,closure,adt,cabi}.cpp`, `codegen.h` (no single `codegen/codegen.cpp`) | Walks the AST via visitor, emits LLVM IR using `llvm::IRBuilder<>`; handles GEP, vtable dispatch, monomorphic template instantiation, and C ABI lowering for `extern` aggregates; consumes the type checker's resolved type table |
 | Entry point    | `main.cpp` + `main_support.cpp`, `main_build.cpp`, `fmt.cpp` | `main.cpp`: CLI dispatch, routing `--test-*` flags to the right pass and driving object emission (its options in `main_options.h`, the test modes in `main_modes.h`). The surrounding machinery: stdlib-path resolution from the executable's own path (`main_support.cpp`), loading the program, linking objects into an executable and running it for `eskiuc run` (`main_build.cpp`), and `eskiuc fmt`, the source formatter (`fmt.cpp`) |
 
-**Pipeline.** lexer → parser → type checker → async transform → **type checker RE-RUN on the transformed AST (the single resolver, producing a per-expression `ty::Type` table)** → codegen (consumes that table; `getTypeFromString` dispatches on `ty::Type::parse`, the one grammar interpreter; codegen does not re-derive expression types).
+**Pipeline.** lexer → parser → type checker (the single resolver, producing a per-expression `ty::Type` table) → in a program with an `async` function, async transform and a **type checker re-run on the transformed AST** → codegen (consumes that table; `getTypeFromString` dispatches on `ty::Type::parse`, the one grammar interpreter; codegen does not re-derive expression types).
 
 **Where to look first:**
 

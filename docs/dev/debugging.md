@@ -73,9 +73,9 @@ answers in `run_tool`.
 
 Because `--hover-at` reports the resolver's own answer, it is the quickest way to see whether a bug is "the type checker resolved the wrong type" versus "codegen lowered a correctly-resolved type wrongly."
 
-## Note: the type checker runs twice (single resolver)
+## Note: the type checker is the single resolver
 
-The pipeline runs the type checker, then the async transform rewrites the AST, then the type checker is **re-run on the transformed AST** to produce the per-expression `ty::Type` table that codegen consumes. Codegen does not re-derive expression types; it reads that table, and `getTypeFromString` interprets type spellings through the single `ty::Type::parse` grammar.
+The pipeline runs the type checker, which produces the per-expression `ty::Type` table that codegen consumes. In a program with an `async` function the async transform then rewrites the AST and the type checker is **re-run on the transformed AST**, so the table describes the rewritten tree. Codegen does not re-derive expression types; it reads that table, and `getTypeFromString` interprets type spellings through the single `ty::Type::parse` grammar.
 
 This gives a defined diagnosis path for codegen bugs:
 
