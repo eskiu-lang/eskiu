@@ -629,7 +629,14 @@ void ntv_copy_dlls(List<string>* dirs, string exe) {
         for (k in 0..List_len<String>(&names)) {
             String nm = List_get<String>(&names, k);
             if (str_ends(ntv_lower(nm.cstr()), ".dll") == 1) {
-                fs_copy(str_concat(d, str_concat("/", nm.cstr())), str_concat(to, str_concat("/", nm.cstr())));
+                // A name of this build's own, then renamed: builds side by side (esk test)
+                // never leave a half-written DLL in place.
+                string dest = str_concat(to, str_concat("/", nm.cstr()));
+                string tmp = str_concat(dest, str_concat(".tmp-", int_to_str(getpid())));
+                if (fs_copy(str_concat(d, str_concat("/", nm.cstr())), tmp) == 0 && fs_rename(tmp, dest) == 0) {
+                    continue;
+                }
+                fs_remove(tmp);
             }
         }
     }

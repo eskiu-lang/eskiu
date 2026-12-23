@@ -543,8 +543,21 @@ void copyNativeDlls(const std::vector<std::string>& dirs, const std::string& exe
         for (const auto& ent : fs::directory_iterator(d, ec)) {
             std::string ext = ent.path().extension().string();
             std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
-            if (ext == ".dll")
-                fs::copy_file(ent.path(), to / ent.path().filename(),
-                              fs::copy_options::update_existing, ec);
+            if (ext != ".dll") continue;
+            // Tests build side by side into one directory and may be running from it: copy to
+            // a name of this build's own and rename, so a program never loads a half-written
+            // DLL, and keep the one in place when Windows has it open.
+            fs::path dest = to / ent.path().filename();
+            if (fs::exists(dest, ec) && fs::last_write_time(dest, ec) >= fs::last_write_time(ent.path(), ec))
+                continue;
+            llvm::SmallString<256> tmp;
+            if (llvm::sys::fs::createUniqueFile(dest.string() + ".tmp-%%%%%%", tmp)) continue;
+            fs::path tp = std::string(tmp);
+            if (!fs::copy_file(ent.path(), tp, fs::copy_options::overwrite_existing, ec)) {
+                fs::remove(tp, ec);
+                continue;
+            }
+            fs::rename(tp, dest, ec);
+            if (ec) fs::remove(tp, ec);
         }
 }

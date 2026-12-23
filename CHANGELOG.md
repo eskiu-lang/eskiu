@@ -14,6 +14,9 @@ project follows the compatibility rules in [docs/lang/stability.md](docs/lang/st
 - Builds that run at once (`eskiuc test`, two terminals) no longer fail fetching the same
   package or native library ("could not unpack", "could not create"): each unpacks into a
   directory of its own and the first to finish wins. Both compilers.
+- Windows: a test no longer crashes at start (0xC0000043) because another test's build was
+  copying a package's DLL (onnxruntime.dll) next to it in `build/tests`: each DLL is copied
+  under a name of its own and renamed into place, and one in use is kept. Both compilers.
 - A native library whose download fails is reported as a failed download (and falls back to
   the system's library) even when curl exits 0, as curl 8.14 does with `--retry` for a
   missing `file://` URL. Both compilers.
