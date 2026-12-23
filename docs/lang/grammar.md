@@ -94,7 +94,8 @@ directive =
 
 Predefined macros: `__FILE__`, `__LINE__`, a target-OS macro
 (`__APPLE__`/`__linux__`/`_WIN32` and `_WIN64`), an architecture macro (`__aarch64__`/`__x86_64__`/`__arm__`),
-and `__ESKIU_FREESTANDING__` under `--freestanding`.
+the platform macros clang defines for wasm32, Android, iOS and visionOS (`__wasm__`, `__ANDROID__`,
+`TARGET_OS_IPHONE`, ...; the full list is in the spec), and `__ESKIU_FREESTANDING__` under `--freestanding`.
 
 ---
 

@@ -3880,6 +3880,9 @@ The compiler predefines these:
 | `_WIN32` | `1` (Windows targets) | also defined for 64-bit Windows |
 | `_WIN64` | `1` (64-bit Windows targets) | |
 | `__aarch64__` / `__x86_64__` / `__arm__` | `1` | target-architecture macro, from `--target` or else the build host (at most one is defined) |
+| `__wasm__` / `__wasm32__` | `1` (wasm32 targets) | plus `__EMSCRIPTEN__` for emscripten and `__wasi__` for WASI |
+| `__ANDROID__` | `1` (Android targets) | next to `__linux__` |
+| `TARGET_OS_IPHONE` | `1` (iOS and visionOS targets) | next to `__APPLE__`; `TARGET_OS_IOS` on iOS, `TARGET_OS_VISION` on visionOS, `TARGET_IPHONE_SIMULATOR` / `TARGET_OS_SIMULATOR` on a simulator |
 | `__ESKIU_FREESTANDING__` | `1` under `--freestanding` | lets stdlib target `esk_alloc`/`esk_free` instead of libc |
 
 At most one OS family is defined. A bare-metal triple (OS `none`, e.g. `aarch64-none-elf`) defines none of them.
