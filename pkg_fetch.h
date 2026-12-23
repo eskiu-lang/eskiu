@@ -10,6 +10,23 @@
 
 namespace {
 
+// A new directory beside `dir` that no other process uses (`dir.tmp-XXXXXX`): parallel builds
+// (eskiuc test) can fetch the same package or native library at once.
+std::string freshSibling(const std::string& dir) {
+    llvm::SmallString<256> out;
+    if (llvm::sys::fs::createUniqueDirectory(dir + ".tmp", out)) return "";
+    return std::string(out);
+}
+
+// Move the finished `tmp` to `dir`; another process that got there first is as good.
+bool settle(const std::string& tmp, const std::string& dir) {
+    std::error_code ec;
+    fs::rename(tmp, dir, ec);
+    if (!ec) return true;
+    fs::remove_all(tmp, ec);
+    return fs::is_directory(dir, ec);
+}
+
 // ── git ──────────────────────────────────────────────────────────────────────
 
 std::string gitProgram() {
@@ -86,19 +103,15 @@ public:
             if (!lookup(mirror, commit, c, name))
                 throw PkgError("commit " + commit + " not found in " + url + " (package '" + name + "')");
         }
-        std::string tmp = dir + ".tmp";
-        fs::remove_all(tmp, ec);
+        std::string tmp = freshSibling(dir);
+        if (tmp.empty()) throw PkgError("could not create a directory beside " + dir);
         std::string gerr;
         if (runGit({"clone", "--quiet", "--no-checkout", mirror, tmp}, nullptr, &gerr, name) != 0 ||
             runGit({"-C", tmp, "checkout", "--quiet", "--detach", commit}, nullptr, &gerr, name) != 0) {
             fs::remove_all(tmp, ec);
             throw PkgError(withGitError("could not check out " + commit + " of package '" + name + "'", gerr));
         }
-        fs::rename(tmp, dir, ec);
-        if (ec) {
-            fs::remove_all(tmp, ec);
-            throw PkgError("could not create " + dir);
-        }
+        if (!settle(tmp, dir)) throw PkgError("could not create " + dir);
     }
 
 private:
@@ -221,23 +234,29 @@ void fetchNative(const std::string& pkg, const std::string& lib, const NativeSou
         return;
     }
     fs::create_directories(pkgHome() + "/native", ec);
-    std::string file = dir + ".download", tmp = dir + ".tmp";
-    fs::remove(file, ec);
-    fs::remove_all(tmp, ec);
+    std::string tmp = freshSibling(dir);
+    if (tmp.empty()) throw PkgError("could not create a directory beside " + dir);
+    std::string file = tmp + ".download";
     std::cerr << "fetching " << lib << " for " << pkg << " from " << src.url << std::endl;
     std::string err;
     int rc = runTool("curl", {"-fsSL", "--retry", "2", "-o", file, src.url}, &err);
-    if (rc == -1) throw PkgError("curl not found on PATH (needed to fetch the " + what + ")");
+    // curl 8.14 with --retry exits 0 when a file:// URL is missing.
+    if (rc == 0 && !fs::is_regular_file(file, ec)) rc = 1;
+    if (rc == -1) {
+        fs::remove_all(tmp, ec);
+        throw PkgError("curl not found on PATH (needed to fetch the " + what + ")");
+    }
     if (rc != 0) {
         fs::remove(file, ec);
+        fs::remove_all(tmp, ec);
         throw PkgError(withGitError("could not download the " + what + " from " + src.url, err));
     }
     std::string got = sha256Hex(readText(file));
     if (got != src.sha256) {
         fs::remove(file, ec);
+        fs::remove_all(tmp, ec);
         throw PkgError("the " + what + " from " + src.url + " has sha256 " + got + ", not " + src.sha256);
     }
-    fs::create_directories(tmp, ec);
     std::string url = src.url;
     bool zip = url.size() > 4 && url.compare(url.size() - 4, 4, ".zip") == 0;
 #if defined(__linux__)
@@ -276,11 +295,7 @@ void fetchNative(const std::string& pkg, const std::string& lib, const NativeSou
         }
     }
 #endif
-    fs::rename(tmp, dir, ec);
-    if (ec) {
-        fs::remove_all(tmp, ec);
-        throw PkgError("could not create " + dir);
-    }
+    if (!settle(tmp, dir)) throw PkgError("could not create " + dir);
 }
 
 // The stdout of `name args` (trimmed), or "" when it fails or is not on PATH.

@@ -343,8 +343,10 @@ int ntv_fetch(NtvSrc* src) {
         return 0;
     }
     fs_mkdir_p(str_concat(pkg_home(), "/native"));
-    string file = str_concat(dir, ".download");
-    string tmp = str_concat(dir, ".tmp");
+    // A directory of this process's own: parallel builds (esk test) can fetch the same
+    // library at once.
+    string tmp = str_concat(dir, str_concat(".tmp-", int_to_str(getpid())));
+    string file = str_concat(tmp, ".download");
     fs_remove(file);
     fs_remove_all(tmp);
     eprint("fetching ");
@@ -364,6 +366,10 @@ int ntv_fetch(NtvSrc* src) {
     List_push<string>(&args, file);
     List_push<string>(&args, src.url);
     int rc = ntv_run_quiet(&args);
+    // curl 8.14 with --retry exits 0 when a file:// URL is missing.
+    if (rc == 0 && fs_is_file(file) == 0) {
+        rc = 1;
+    }
     if (rc == 127) {
         return ntv_fail(str_concat("curl not found on PATH (needed to fetch the ", str_concat(what, ")")));
     }
@@ -457,6 +463,9 @@ int ntv_fetch(NtvSrc* src) {
 #endif
     if (fs_rename(tmp, dir) != 0) {
         fs_remove_all(tmp);
+        if (fs_is_dir(dir) == 1) {
+            return 0;
+        }
         return ntv_fail(str_concat("could not create ", dir));
     }
     return 0;
