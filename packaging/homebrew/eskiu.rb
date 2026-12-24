@@ -11,22 +11,22 @@ class Eskiu < Formula
   on_macos do
     on_arm do
       url "https://github.com/eskiu-lang/eskiu/releases/download/v0.17.1/eskiuc-macos-arm64.tar.gz"
-      sha256 "4ce14d8c5d22fad73edbf6bb198f7f0f1a96556188dc8e5839e3c6813a8bab47"
+      sha256 "536045c74574e29957f2b4badafd5cf8022eb283e561dc0652cecbdacd9368d1"
     end
     on_intel do
       url "https://github.com/eskiu-lang/eskiu/releases/download/v0.17.1/eskiuc-macos-x86_64.tar.gz"
-      sha256 "3f3fcbd6bfed7eb2dd53c180334c340931de569a28f8f8e3b7fe683be29dbe2e"
+      sha256 "8c0639e9dd6e9dcc07bd09851ef6095cfcb5a7d8d38384320a5aca4207826af7"
     end
   end
 
   on_linux do
     on_intel do
       url "https://github.com/eskiu-lang/eskiu/releases/download/v0.17.1/eskiuc-linux-x86_64.tar.gz"
-      sha256 "33f3d4610a347a2a42e21b560a8e1765fe82a7108c0f01f84953ed364e9aa300"
+      sha256 "31f2353556fbdfb91cb348602cc2a8522c81e07ff9de553129dd601ae81fa7e1"
     end
     on_arm do
       url "https://github.com/eskiu-lang/eskiu/releases/download/v0.17.1/eskiuc-linux-arm64.tar.gz"
-      sha256 "32bc07601addb0a9012f5ed0de8bf6aab483b85d9d4c3143891ef1762d14d0ce"
+      sha256 "6b99168444b54dde958b279329f4ab26af89c61ca2e53299d5140d04dc5aff5f"
     end
   end
 
