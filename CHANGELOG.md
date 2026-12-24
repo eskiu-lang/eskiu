@@ -7,6 +7,14 @@ project follows the compatibility rules in [docs/lang/stability.md](docs/lang/st
 
 ---
 
+## [Unreleased]
+
+### Fixed
+
+- `eskiuc fetch` no longer fails now and then with "unable to read tree" right after
+  updating a package: git's automatic gc, which a fetch can start in the background, is off
+  for the package mirrors, so it cannot repack one while a checkout reads it.
+
 ## [0.17.1] - 2026-12-23
 
 ### Added

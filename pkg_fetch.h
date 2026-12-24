@@ -50,7 +50,9 @@ int runGit(const std::vector<std::string>& args, std::string* out, std::string* 
     llvm::SmallString<128> outFile, errFile;
     llvm::sys::fs::createTemporaryFile("eskiu-git", "out", outFile);
     llvm::sys::fs::createTemporaryFile("eskiu-git", "err", errFile);
-    std::vector<std::string> argv = {git};
+    // No automatic gc or maintenance: run in the background after a fetch, it repacks the
+    // mirror while a checkout reads it ("unable to read tree").
+    std::vector<std::string> argv = {git, "-c", "gc.auto=0", "-c", "maintenance.auto=false"};
     argv.insert(argv.end(), args.begin(), args.end());
     std::vector<llvm::StringRef> refs(argv.begin(), argv.end());
     std::optional<llvm::StringRef> redirects[] = {llvm::StringRef(""), llvm::StringRef(outFile),
