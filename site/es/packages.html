@@ -536,13 +536,13 @@ void World() {
     </section>
     <section class="pkg" id="arscene">
       <h2>arscene</h2>
-      <div class="pkg-meta"><span class="tag">v0.1.5</span><a href="https://github.com/eskiu-packages/arscene/actions/workflows/ci.yml"><img src="https://github.com/eskiu-packages/arscene/actions/workflows/ci.yml/badge.svg" alt="Estado de CI: arscene" width="90" height="20" loading="lazy" /></a><a href="https://github.com/eskiu-packages/arscene">github.com/eskiu-packages/arscene</a></div>
+      <div class="pkg-meta"><span class="tag">v0.1.6</span><a href="https://github.com/eskiu-packages/arscene/actions/workflows/ci.yml"><img src="https://github.com/eskiu-packages/arscene/actions/workflows/ci.yml/badge.svg" alt="Estado de CI: arscene" width="90" height="20" loading="lazy" /></a><a href="https://github.com/eskiu-packages/arscene">github.com/eskiu-packages/arscene</a></div>
       <p><strong>Une una sesión de ar con una escena de scene, como el navegador de AR de ViroReact.</strong></p>
       <p><code>ArStage</code> lleva cada cuadro de AR a una escena: la imagen de la cámara detrás, el dispositivo como cámara con la proyección de la sesión, y la profundidad del mundo real ocultando el contenido virtual. <code>ArPlacer</code> coloca contenido donde el usuario toca (ViroARPlaneSelector), <code>ArMarkers</code> sigue imágenes y <code>ArWorldMesh</code> convierte la malla de LiDAR en oclusores y cuerpos físicos.</p>
       <p class="note">Una app hecha con eskiu-packages/ui (ui new), en un teléfono con ARKit o ARCore; trae ar y scene.</p>
       <h3>Instalación</h3>
       <pre><code>ui new myapp &amp;&amp; cd myapp
-eskiuc add arscene --git https://github.com/eskiu-packages/arscene --rev v0.1.5
+eskiuc add arscene --git https://github.com/eskiu-packages/arscene --rev v0.1.6
 ui run ios</code></pre>
       <details class="pkg-example"><summary>Ejemplo del README</summary>
       <pre><code>ArStage stage = ar_stage(&amp;scene, cam)?;

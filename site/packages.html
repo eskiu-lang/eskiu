@@ -537,13 +537,13 @@ void World() {
     </section>
     <section class="pkg" id="arscene">
       <h2>arscene</h2>
-      <div class="pkg-meta"><span class="tag">v0.1.5</span><a href="https://github.com/eskiu-packages/arscene/actions/workflows/ci.yml"><img src="https://github.com/eskiu-packages/arscene/actions/workflows/ci.yml/badge.svg" alt="CI status: arscene" width="90" height="20" loading="lazy" /></a><a href="https://github.com/eskiu-packages/arscene">github.com/eskiu-packages/arscene</a></div>
+      <div class="pkg-meta"><span class="tag">v0.1.6</span><a href="https://github.com/eskiu-packages/arscene/actions/workflows/ci.yml"><img src="https://github.com/eskiu-packages/arscene/actions/workflows/ci.yml/badge.svg" alt="CI status: arscene" width="90" height="20" loading="lazy" /></a><a href="https://github.com/eskiu-packages/arscene">github.com/eskiu-packages/arscene</a></div>
       <p><strong>Augmented reality on scene: the camera, occlusion, placement and image markers.</strong></p>
       <p><code>ArStage</code> puts each AR frame into a scene: the camera picture behind it, the device as the camera with the session's projection, and the real world's depth hiding virtual content. <code>ArPlacer</code> places content where the user taps (ViroARPlaneSelector), <code>ArMarkers</code> follows tracked images and <code>ArWorldMesh</code> turns the LiDAR mesh into occluders and physics bodies.</p>
       <p class="note">An app made with eskiu-packages/ui (ui new), on a phone with ARKit or ARCore; it brings ar and scene.</p>
       <h3>Install</h3>
       <pre><code>ui new myapp &amp;&amp; cd myapp
-eskiuc add arscene --git https://github.com/eskiu-packages/arscene --rev v0.1.5
+eskiuc add arscene --git https://github.com/eskiu-packages/arscene --rev v0.1.6
 ui run ios</code></pre>
       <details class="pkg-example"><summary>Example from the README</summary>
       <pre><code>ArStage stage = ar_stage(&amp;scene, cam)?;
