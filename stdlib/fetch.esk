@@ -226,6 +226,7 @@ void FetchOptions_init(FetchOptions* self) {
     self.verify_tls = 1;
     String_init(&self.ca_file, 8);
     self.bad_header = 0;
+    self.body_sent = null;
 }
 
 void FetchOptions_free(FetchOptions* self) {

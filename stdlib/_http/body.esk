@@ -288,8 +288,17 @@ int _http_recv_chunked(int fd, HttpReq* r, int64 max_body, *uint8 head, int have
 // chunked, 505 an HTTP major version other than 1. A chunked body is decoded
 // (trailers are discarded; a trailer section over HTTP_CHUNK_TRAILER_MAX
 // bytes is 400). A peer that closes before the whole body arrives
-// gets 400 (never a short body reported as success).
+// gets 400 (never a short body reported as success). What an earlier request left in `r` is
+// dropped first.
 int http_recv(int fd, HttpReq* r, int64 max_body) {
+    r.method.clear();
+    r.path.clear();
+    r.headers.clear();
+    if (r.body != null) {
+        free(r.body);
+        r.body = null;
+    }
+    r.body_len = 0;
     int cap = 8192;
     *uint8 buf = alloc<uint8>(cap);
     defer free(buf);

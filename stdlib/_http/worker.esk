@@ -297,11 +297,15 @@ int _http_conn_read(int c, HttpConnBuf* b, HttpRequest* req, HttpLimits* lim) {
 // parsed, handed to `handler`, and answered (the whole answer must be taken
 // within lim.write_ms). Runs forever.
 void http_worker_loop_with(int fd, fn(HttpRequest*, HttpResponse*)->void handler, HttpLimits lim) {
+    int64 backoff = 1;   // while accept fails (out of descriptors): 1 ms doubling to 128
     while (true) {
         const int c = net_accept(fd);
         if (c < 0) {
+            time_sleep_ms(backoff);
+            backoff = backoff < 128 ? backoff * 2 : 128;
             continue;
         }
+        backoff = 1;
         let b: HttpConnBuf;
         b.init();
         b.max_body = lim.max_body;

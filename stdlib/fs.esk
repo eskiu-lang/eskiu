@@ -160,15 +160,16 @@ int64 fs_size(*void fp) {
 
 // ── Write entire buffer to file ───────────────────────────────────────────
 
-// Returns 1 on success, 0 on error.
+// Returns 1 on success, 0 on error (a full disk included: closing the file is what writes
+// the last of it).
 int fs_write_all(string path, *uint8 buf, int64 n) {
     *void fp = _fs_fopen(path, "wb");
     if (fp == null) {
         return 0;
     }
     const int64 written = fwrite(buf, 1, n, fp);
-    fclose(fp);
-    return written == n ? 1 : 0;
+    const int closed = fclose(fp);
+    return written == n && closed == 0 ? 1 : 0;
 }
 
 // ── EOF / error checks ────────────────────────────────────────────────────

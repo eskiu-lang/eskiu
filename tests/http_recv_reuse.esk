@@ -1,0 +1,20 @@
+// http_recv into a request that already holds one: the second replaces the first.
+import <io>;
+import <http>;
+
+extern int socketpair(int d, int t, int p, *int sv);
+
+int main() {
+    int[2] sv;
+    socketpair(1, 1, 0, &sv[0]);
+    HttpReq q;
+    q.init();
+    string[2] texts = {"POST /a HTTP/1.1\r\nHost: x\r\nContent-Length: 3\r\n\r\nabc", "GET /b HTTP/1.1\r\nHost: y\r\n\r\n"};
+    for (t in texts) {
+        net_send_str(sv[1], t);
+        int st = http_recv(sv[0], &q, 1000);
+        printf("%d %s %s %lld %s", st, q.method.cstr(), q.path.cstr(), q.body_len, q.headers.cstr());
+    }
+    q.free();
+    return 0;
+}

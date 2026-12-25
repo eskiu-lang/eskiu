@@ -1,0 +1,3 @@
+0 POST /a 3 Host: x
+Content-Length: 3
+0 GET /b 0 Host: y

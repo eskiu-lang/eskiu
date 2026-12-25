@@ -15,15 +15,27 @@ import <ctypes>;
 import <mem>;
 import <string>;
 
-extern *void memmem(*void hay, size_t hlen, *void needle, size_t nlen);
-
 // Offset of `needle` within hay[from..hlen), or -1.
 int64 _mp_find(*uint8 hay, int64 hlen, int64 from, *uint8 needle, int64 nlen) {
     if (from < 0 || from >= hlen) {
         return -1;
     }
-    *void p = memmem((*void)(hay + from), hlen - from, (*void)needle, nlen);
-    return p == null ? -1 : (int64)((*uint8)p - hay);
+    if (nlen <= 0) {
+        return from;
+    }
+    // memchr to each first byte (memmem is not in Windows' C library)
+    while (from + nlen <= hlen) {
+        *void p = memchr((*void)(hay + from), (int)needle[0], (size_t)(hlen - nlen - from + 1));
+        if (p == null) {
+            return -1;
+        }
+        from = (int64)((*uint8)p - hay);
+        if (memcmp(p, (*void)needle, (size_t)nlen) == 0) {
+            return from;
+        }
+        from++;
+    }
+    return -1;
 }
 
 char _mp_lc(char c) {

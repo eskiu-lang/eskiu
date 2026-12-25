@@ -37,7 +37,9 @@ int64 time_monotonic_ms() {   // ms since boot, monotonic
 }
 
 void time_sleep_ms(int64 ms) {
-    Sleep((int)ms);
+    if (ms > 0) {   // as an int, a negative time (or one past its range) would be INFINITE
+        Sleep(ms > 2147483647 ? 2147483647 : (int)ms);
+    }
 }
 #else
 struct timespec {
