@@ -28,5 +28,13 @@ int main() {
     s.append("a b c d e f g h");
     url_encode(s.cstr(), &s);
     printf("%s\n", s.cstr());
+    s.clear();
+    s.append("0123456789");
+    s.substring(&s, 2, 5);
+    printf("%s", s.cstr());
+    s.substring(&s, -1, 3);
+    printf(" %s", s.cstr());
+    s.substring(&s, 9, 3);
+    printf(" [%s] %lld\n", s.cstr(), s.len);
     return 0;
 }

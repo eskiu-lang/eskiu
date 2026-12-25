@@ -177,12 +177,27 @@ void String_reverse(String* self) {
 
 // Copy up to `count` characters starting at `start` from self into out.
 // out must already be initialised; it is cleared first. A negative `start`
-// counts from 0 (it is clamped), and one past the end gives an empty result.
+// counts from 0 (it is clamped), and one past the end gives an empty result. `out` may be
+// `self`, which then keeps only that part.
 void String_substring(String* self, String* out, int64 start, int64 count) {
-    out.clear();
     if (start < 0) {
         start = 0;
     }
+    if (out == self) {
+        int64 n = start < self.len && count > 0 ? self.len - start : 0;
+        if (n > count) {
+            n = count;
+        }
+        for (int64 i = 0; i < n; i++) {
+            self.data[i] = self.data[start + i];
+        }
+        self.len = n;
+        if (self.data != null) {
+            self.data[n] = 0;
+        }
+        return;
+    }
+    out.clear();
     for (int64 i = 0; i < count && start + i < self.len; i++) {
         out.push(self.data[start + i]);
     }

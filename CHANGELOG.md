@@ -48,6 +48,12 @@ project follows the compatibility rules in [docs/lang/stability.md](docs/lang/st
   `path_dirname` accept the destination's own text as an argument.
 - `http_recv` replaces what the `HttpReq` held instead of appending to it, and
   `FetchOptions_init` clears `body_sent`.
+- A JSON integer keeps its 64 bits: `JsonValue_as_int`, `JsonValue_int` and
+  `JsonValue_stringify` went through a double, so an id past 2^53 came out as another number.
+- `<tls>`: one connection's error no longer ends the others served by the same thread
+  (OpenSSL's error queue is cleared before each call), and `tls_server_ctx` sends the
+  intermediate certificates of `cert_file`, without which clients rejected the server.
+- `String_substring` accepts `self` as its destination.
 - `<multipart>` links on Windows. There, `time_sleep_ms` of a negative time returns at once.
 - `http_worker_loop` waits between failed accepts instead of using a whole core.
 
