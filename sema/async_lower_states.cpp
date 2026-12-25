@@ -138,8 +138,16 @@ bool AsyncLowering::stmtTerminates(const StmtPtr& s) {
     return false;
 }
 
+StmtPtr AsyncLowering::leave(int done) { return ret(throws ? ExprPtr(intlit(done)) : nullptr); }
+
 void AsyncLowering::publish(std::vector<BlockItem>& st) {
     st.push_back(StmtPtr(excFree));
+    // The awaiter must not run inside the step's try: the resume function publishes.
+    if (throws) { st.push_back(leave(1)); return; }
+    publishState(st);
+}
+
+void AsyncLowering::publishState(std::vector<BlockItem>& st) {
     ExprPtr swap = std::make_shared<CallExpr>(ident("atomic_swap"),
         std::vector<ExprPtr>{ std::make_shared<UnaryExpr>("&",
             std::make_shared<MemberExpr>(fr(frn.ret), "state")), intlit(2) });

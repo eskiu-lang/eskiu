@@ -254,6 +254,7 @@ private:
     // `#pragma link("name")` libraries, in first-seen order without duplicates
     // (this file's plus its imports'); the driver links each as -l<name>.
     std::vector<std::string> linkLibs;
+    bool throws = false;   // Program::throws
     void addLinkLib(const std::string& name);
     // The named types written in this file (not an import's), each with the token
     // index after it: a backtrack drops the ones read past its position.

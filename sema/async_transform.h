@@ -34,5 +34,6 @@ private:
     const std::map<Expr*, std::string>* exprTypes;
     const InstanceArgs* instanceArgs;
     const std::map<Expr*, InstanceTypes>* instanceExprTypes;
+    bool throws = false;   // Program::throws
     std::string declType(const std::string& checked) const;
 };

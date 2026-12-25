@@ -33,6 +33,7 @@ std::string AsyncTransform::declType(const std::string& checked) const {
 }
 
 void AsyncTransform::run(Program* program) {
+    throws = program->throws;
     std::vector<DeclPtr> out;
     std::set<std::string> topNames;   // top-level declarations (the frame type / resume fn avoid them)
     for (auto& decl : program->declarations) topNames.insert(decl->name);

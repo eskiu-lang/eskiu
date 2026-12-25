@@ -69,6 +69,7 @@ StmtPtr Parser::parseStatement() {
         ExprPtr val = parseExpression();
         consume(TokenType::SEMICOLON, "Expected ';' after throw");
         auto s = std::make_shared<ThrowStmt>(val);
+        throws = true;
         s->line = thTok.line; s->col = thTok.column;
         return s;
     }

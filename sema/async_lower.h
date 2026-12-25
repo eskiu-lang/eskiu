@@ -76,6 +76,7 @@ bool hasSideEffects(Expr* e);
 
 // Whether a statement contains a `return` (a lambda is an expression: not descended).
 bool stmtHasReturn(const StmtPtr& s);
+bool stmtHasDefer(const StmtPtr& s);
 
 // `t` with every subtree spelled `from` replaced by `to`.
 ty::Type replaceSubtree(const ty::Type& t, const std::string& from, const std::string& to);
@@ -384,6 +385,12 @@ private:
     struct Region { int parent; size_t startDepth, base; std::vector<CatchInfo> catches; StmtPtr fin; };
     std::vector<Region> regions;
     int curRegion = -1;
+    int fnRegion = -1;   // the region of the function's own defers (only when `throws`)
+    // The program has a `throw`: an exception that leaves a state is kept in the future and
+    // thrown by its await. The states go in a step function (1: finished, 0: parked), which
+    // the resume function calls inside a try.
+    bool throws = false;
+    std::string stepN;
     std::vector<int> stateRegion;
     std::vector<std::vector<std::vector<StmtPtr>>> stateFrames;   // defer frames pending in each state
     std::vector<std::pair<int, Frames>> dropSites;
@@ -448,7 +455,9 @@ private:
     bool escapesIn(const StmtPtr& s, bool contOnly);
     bool loopEscapes(const StmtPtr& s);
     bool stmtTerminates(const StmtPtr& s);
+    StmtPtr leave(int done);
     void publish(std::vector<BlockItem>& st);
+    void publishState(std::vector<BlockItem>& st);
     void completeInto(std::vector<BlockItem>& st, ExprPtr v);
     int runFrames(int st, size_t downTo);
     void emitExit(int st, size_t downTo, int target, bool complete);
@@ -474,4 +483,5 @@ private:
     std::string excField(int r);
     StmtPtr freeExc(const std::string& f);
     void wrapState(size_t si);
+    StmtPtr stepAndPublish();
 };

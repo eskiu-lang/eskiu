@@ -156,6 +156,7 @@ public:
     ESKIU_NODE_KIND(Program)
     std::vector<DeclPtr> declarations;
     std::vector<std::string> linkLibs;   // `#pragma link("name")`, deduped, in order
+    bool throws = false;                 // a `throw` is written in some input (AsyncLowering)
     // Each named type written in the primary input (a type spelling's base name, a
     // struct literal's name, a constraint): the editor modes resolve it to its
     // declaration.

@@ -34,6 +34,8 @@ bool AsyncLowering::setup() {
         frameT += ">";
     }
     resumeN = astwalk::freshName("__" + name + "_resume", used);
+    throws = xf.throws;
+    if (throws) stepN = astwalk::freshName("__" + name + "_step", used);
     frn.ptr = astwalk::freshName("__fr", used);
     frn.st = astwalk::freshName("st", used);
     frn.ret = astwalk::freshName("ret", used);

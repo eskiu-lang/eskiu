@@ -159,6 +159,7 @@ std::shared_ptr<Program> loadProgram(const std::vector<std::string>& inputs, con
     cache.macros = &macros;
     std::vector<DeclPtr> merged;
     std::vector<std::string> linkLibs;       // `#pragma link` libraries of every input
+    bool throws = false;                    // whether any input has a `throw`
     std::vector<Program::TypeRef> typeRefs;  // the type names written in the first input
     if (lexFailed) *lexFailed = false;
     if (!inputs.empty()) pkgLoadRoots(inputs[0], triple);   // package imports from eskiu.lock
@@ -197,6 +198,7 @@ std::shared_ptr<Program> loadProgram(const std::vector<std::string>& inputs, con
         if (!prog) return nullptr;
         merged.insert(merged.end(), prog->declarations.begin(), prog->declarations.end());
         linkLibs.insert(linkLibs.end(), prog->linkLibs.begin(), prog->linkLibs.end());
+        throws = throws || prog->throws;
         if (fname == inputs.front()) typeRefs = prog->typeRefs;
     }
     // A program has one main: a script's statements are its main, so no other input may
@@ -223,6 +225,7 @@ std::shared_ptr<Program> loadProgram(const std::vector<std::string>& inputs, con
     if (macrosOut) *macrosOut = macros;
     auto program = std::make_shared<Program>(merged);
     program->linkLibs = linkLibs;
+    program->throws = throws;
     program->typeRefs = std::move(typeRefs);
     return program;
 }

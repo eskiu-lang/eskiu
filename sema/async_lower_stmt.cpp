@@ -6,13 +6,21 @@ void AsyncLowering::lowerBody() {
     // (filled in once every capture is known), run when the frame is finished.
     excFree = std::make_shared<BlockStmt>(std::vector<BlockItem>{});
 
+    // Defers of the body's own blocks also run when an exception leaves the function: its
+    // states form a region of their own.
+    if (throws) {
+        bool defers = false;
+        for (auto& it : items)
+            if (std::holds_alternative<StmtPtr>(it) && stmtHasDefer(std::get<StmtPtr>(it))) defers = true;
+        if (defers) { regions.push_back({-1, 0, 0, {}, nullptr}); fnRegion = curRegion = 0; }
+    }
     int entry = newState();                 // state 0
     int exit  = lowerSeq(items, entry);
     // Fall off the end of a reachable exit state: void completes with unit 0;
     // a non-void fn that falls off is a user error, but emit a bare return.
     if (exit != -1) {
         if (isVoid) completeInto(states[exit], intlit(0));
-        else        states[exit].push_back(ret(nullptr));
+        else        states[exit].push_back(leave(0));
     }
 }
 
@@ -32,7 +40,7 @@ int AsyncLowering::lowerItem(BlockItem& it, int cur) {
                 std::vector<ExprPtr>{ fr(awf), resumeWaker(resumeN, next, "*" + frameT, tps) });
             std::vector<BlockItem> pk;
             pk.push_back(assign(fr(frn.awaiting), std::make_shared<CastExpr>("*FutureHdr", fr(awf))));
-            pk.push_back(ret(nullptr));
+            pk.push_back(leave(0));
             states[cur].push_back(std::make_shared<IfStmt>(binop(poll, "==", intlit(0)),
                 std::make_shared<BlockStmt>(pk)));
             goTo(cur, next);
@@ -42,6 +50,14 @@ int AsyncLowering::lowerItem(BlockItem& it, int cur) {
             if (pending && !cancelCleanup) dropSites.push_back({cur, deferFrames});
             // extract into `next`
             states[next].push_back(assign(fr(frn.awaiting), std::make_shared<CastExpr>("*FutureHdr", intlit(0))));
+            if (throws) {
+                // It failed: its exception is thrown here (and the future freed).
+                ExprPtr st = std::make_shared<CallExpr>(ident("atomic_load"), std::vector<ExprPtr>{
+                    std::make_shared<UnaryExpr>("&", std::make_shared<MemberExpr>(fr(awf), "state")) });
+                states[next].push_back(std::make_shared<IfStmt>(binop(st, "==", intlit(7)), blockOf({
+                    exprStmt(std::make_shared<CallExpr>(ident("_future_raise"), std::vector<ExprPtr>{
+                        std::make_shared<CastExpr>("*FutureHdr", fr(awf)) })) })));
+            }
             states[next].push_back(assign(fr(vd->name), std::make_shared<MemberExpr>(fr(awf), "value")));
             states[next].push_back(exprStmt(std::make_shared<FreeClosureExpr>(
                 std::make_shared<MemberExpr>(fr(awf), "waker"))));
@@ -104,7 +120,7 @@ int AsyncLowering::lowerStmt(const StmtPtr& s, int cur) {
     // escape into the resume loop, and (in a split try, or under a cleanup that
     // awaits) no `return`, whose exit must leave the try's region or run the
     // cleanup in states; otherwise fall through to structural lowering.
-    if (!stmtHasAwait(s) && !loopEscapes(s) && !((stateRegion[cur] != -1
+    if (!stmtHasAwait(s) && !loopEscapes(s) && !(((stateRegion[cur] != -1 && stateRegion[cur] != fnRegion)
             || cleanupAwaits(deferFrames, 0, deferFrames.size())) && stmtHasReturn(s))) {
         states[cur].push_back(rewritePlain(s));
         return stmtTerminates(s) ? -1 : cur;   // -1: control left this state

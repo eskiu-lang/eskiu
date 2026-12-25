@@ -133,6 +133,7 @@ int __repl_drive(FutureHdr* f) {
         __repl_arm(lp, time_monotonic_ms());
         try { EventLoop_run(lp); } finally { __repl_unwatch(lp); }
     }
+    if (atomic_load(&f.state) == FAILED) { _future_raise(f); }
     if (atomic_load(&f.state) == READY) {
         free_closure(f.waker);
         free_closure(f.on_drop);

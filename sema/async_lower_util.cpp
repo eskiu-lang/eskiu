@@ -218,6 +218,36 @@ bool stmtHasReturn(const StmtPtr& s) {
     return false;
 }
 
+// A `defer` in a statement, in any block of it (a lambda's body is its own).
+bool stmtHasDefer(const StmtPtr& s) {
+    if (!s) return false;
+    if (auto* d = nodeCast<DeferStmt>(s.get())) return !d->isErr;
+    auto items = [](const std::vector<BlockItem>& its) {
+        for (auto& it : its)
+            if (std::holds_alternative<StmtPtr>(it) && stmtHasDefer(std::get<StmtPtr>(it))) return true;
+        return false;
+    };
+    if (auto* b = nodeCast<BlockStmt>(s.get())) return items(b->items);
+    if (auto* i = nodeCast<IfStmt>(s.get())) return stmtHasDefer(i->thenBranch) || stmtHasDefer(i->elseBranch);
+    if (auto* w = nodeCast<WhileStmt>(s.get())) return stmtHasDefer(w->body);
+    if (auto* d = nodeCast<DoWhileStmt>(s.get())) return stmtHasDefer(d->body);
+    if (auto* f = nodeCast<ForStmt>(s.get())) return stmtHasDefer(f->body);
+    if (auto* fi = nodeCast<ForInStmt>(s.get())) return stmtHasDefer(fi->body);
+    if (auto* sw = nodeCast<SwitchStmt>(s.get())) {
+        for (auto& c : sw->cases) if (items(c.stmts)) return true;
+        return false;
+    }
+    if (auto* m = nodeCast<MatchStmt>(s.get())) {
+        for (auto& a : m->arms) if (stmtHasDefer(a.body)) return true;
+        return false;
+    }
+    if (auto* t = nodeCast<TryStmt>(s.get())) {
+        if (stmtHasDefer(t->body) || stmtHasDefer(t->finally)) return true;
+        for (auto& c : t->catches) if (stmtHasDefer(c.body)) return true;
+    }
+    return false;
+}
+
 ty::Type replaceSubtree(const ty::Type& t, const std::string& from, const std::string& to) {
     if (t.str() == from) return ty::Type::parse(to);
     ty::Type r = t;

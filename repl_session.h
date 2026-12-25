@@ -467,6 +467,7 @@ bool Repl::build(const Plan& plan, Attempt& a) {
         if (nodeCast<FunctionDecl>(it.decl.get()) && live(it)) ordered.push_back(it.decl);
     a.program = std::make_shared<Program>(ordered);
     a.program->linkLibs = ctx.linkLibs;
+    a.program->throws = true;   // a later input may throw into this one
     return true;
 }
 

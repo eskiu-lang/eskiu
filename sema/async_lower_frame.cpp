@@ -39,11 +39,11 @@ void AsyncLowering::buildDrop(const std::pair<int, Frames>& site) {
             ExprPtr cas = std::make_shared<CallExpr>(ident("atomic_cas"), std::vector<ExprPtr>{
                 std::make_shared<UnaryExpr>("&", std::make_shared<MemberExpr>(fr(frn.ret), "state")),
                 intlit(4), intlit(6) });
-            states[e].push_back(std::make_shared<IfStmt>(cas, blockOf({ ret(nullptr) })));
+            states[e].push_back(std::make_shared<IfStmt>(cas, blockOf({ leave(0) })));
             states[e].push_back(exprStmt(std::make_shared<CallExpr>(ident("free"),
                 std::vector<ExprPtr>{ std::make_shared<CastExpr>("*void", ident(frn.ptr)) })));
         }
-        states[e].push_back(ret(nullptr));
+        states[e].push_back(leave(0));
     }
     deferFrames = std::move(saved);
     curRegion = savedRegion;
@@ -152,9 +152,54 @@ void AsyncLowering::wrapState(size_t si) {
     cancelCleanup = savedCancel;
 }
 
+// The resume function's body when the program throws:
+//   int r = 0; *uint8 x = null;
+//   try { r = <step>(fr); } catch (any, copied) { x = <copy>; }
+//   if (x != null) {
+//       if (atomic_load(&fr.ret.state) >= 3) throw x again;   // a dropped future's cleanup
+//       <release what the frame owns>
+//       _future_fail((*FutureHdr)&fr.ret, x, void(*uint8 e, bool again) { throw or free e });
+//       return;
+//   }
+//   if (r == 1) { <publish the completion> }
+StmtPtr AsyncLowering::stepAndPublish() {
+    std::string r = astwalk::freshName("__done", used), x = astwalk::freshName("__err", used),
+                e = astwalk::freshName("__thrown", used), t = astwalk::freshName("__again", used);
+    auto again = [&](const std::string& n) {
+        auto th = std::make_shared<ThrowStmt>(ident(n));
+        th->rethrowCaptured = true;
+        return StmtPtr(th);
+    };
+    auto retField = [&](const char* f) { return std::make_shared<UnaryExpr>("&", std::make_shared<MemberExpr>(fr(frn.ret), f)); };
+    TryStmt::CatchClause cc{"*uint8", cxName, blockOf({ assign(ident(x), ident(cxName)) })};
+    cc.captureAll = true;
+    auto guarded = std::make_shared<TryStmt>(blockOf({ assign(ident(r), resumeCall(stepN, tps)) }),
+        std::vector<TryStmt::CatchClause>{cc}, nullptr);
+    ExprPtr state = std::make_shared<CallExpr>(ident("atomic_load"), std::vector<ExprPtr>{ retField("state") });
+    auto thrower = std::make_shared<LambdaExpr>(
+        std::vector<std::pair<std::string,std::string>>{ {"*uint8", e}, {"bool", t} }, "void",
+        blockOf({ std::make_shared<IfStmt>(ident(t), blockOf({ again(e) })),
+            exprStmt(std::make_shared<CallExpr>(ident("__cxa_free_exception"),
+                std::vector<ExprPtr>{ std::make_shared<CastExpr>("*void", ident(e)) })) }));
+    StmtPtr failed = blockOf({
+        std::make_shared<IfStmt>(binop(state, ">=", intlit(3)), blockOf({ again(x) })),
+        StmtPtr(excFree),
+        exprStmt(std::make_shared<CallExpr>(ident("_future_fail"), std::vector<ExprPtr>{
+            std::make_shared<CastExpr>("*FutureHdr", std::make_shared<UnaryExpr>("&", fr(frn.ret))), ident(x), thrower })),
+        ret(nullptr) });
+    std::vector<BlockItem> done;
+    publishState(done);
+    return blockOf({
+        DeclPtr(std::make_shared<VarDecl>(r, "int", intlit(0))),
+        DeclPtr(std::make_shared<VarDecl>(x, "*uint8", nullOf("*uint8"))),
+        StmtPtr(guarded),
+        std::make_shared<IfStmt>(binop(ident(x), "!=", nullOf("*uint8")), failed),
+        std::make_shared<IfStmt>(binop(ident(r), "==", intlit(1)), blockOf(done)) });
+}
+
 void AsyncLowering::emitDecls(std::vector<DeclPtr>& out) {
     // ── Resume:  while (true) { if(st==0){..} else if(st==1){..} ... else return; }
-    StmtPtr chain = ret(nullptr);           // terminal: unknown state -> return
+    StmtPtr chain = leave(0);           // terminal: unknown state -> return
     for (int s = (int)states.size() - 1; s >= 0; --s)
         chain = std::make_shared<IfStmt>(binop(fr(frn.st), "==", intlit(s)),
             std::make_shared<BlockStmt>(states[s]), chain);
@@ -165,10 +210,17 @@ void AsyncLowering::emitDecls(std::vector<DeclPtr>& out) {
         std::make_shared<LiteralExpr>(LiteralExpr::Kind::BOOL, "true"),
         std::make_shared<BlockStmt>(loopBody)));
     auto resumeFn = std::make_shared<FunctionDecl>(
-        resumeN, "void",
+        throws ? stepN : resumeN, throws ? "int" : "void",
         std::vector<std::pair<std::string,std::string>>{ {"*" + frameT, frn.ptr} },
         std::make_shared<BlockStmt>(resumeBody));
     resumeFn->typeParams = tps;
+    std::shared_ptr<FunctionDecl> stepFn;
+    if (throws) {
+        stepFn = resumeFn;
+        resumeFn = std::make_shared<FunctionDecl>(resumeN, "void",
+            std::vector<std::pair<std::string,std::string>>{ {"*" + frameT, frn.ptr} }, stepAndPublish());
+        resumeFn->typeParams = tps;
+    }
 
     // ── Constructor:  *Future<T> name(params) { ... } ────────────────────
     std::vector<BlockItem> ctor;
@@ -244,6 +296,7 @@ void AsyncLowering::emitDecls(std::vector<DeclPtr>& out) {
     auto frameDecl = std::make_shared<StructDecl>(frameName, fields);
     frameDecl->typeParams = tps;
     out.push_back(frameDecl);
+    if (stepFn) out.push_back(stepFn);
     out.push_back(resumeFn);
     out.push_back(ctorFn);
 }

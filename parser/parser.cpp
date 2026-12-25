@@ -509,6 +509,7 @@ std::shared_ptr<Program> Parser::parse() {
     if (hadError) return nullptr;
     auto prog = std::make_shared<Program>(decls);
     prog->linkLibs = linkLibs;
+    prog->throws = throws;
     for (const auto& r : typeRefs) prog->typeRefs.push_back(r.ref);
     return prog;
 }
@@ -621,6 +622,7 @@ std::vector<DeclPtr> Parser::parseProgram() {
                         declarations.insert(declarations.end(),
                             subProg->declarations.begin(), subProg->declarations.end());
                         for (const auto& l : subProg->linkLibs) addLinkLib(l);
+                        throws = throws || subProg->throws;
                         // Type names are recorded directly into the shared set as
                         // each file is parsed, so a cast to an imported type —
                         // `(FutureHdr*)p` — parses correctly here regardless of
