@@ -53,6 +53,7 @@ project follows the compatibility rules in [docs/lang/stability.md](docs/lang/st
 - `<tls>`: one connection's error no longer ends the others served by the same thread
   (OpenSSL's error queue is cleared before each call), and `tls_server_ctx` sends the
   intermediate certificates of `cert_file`, without which clients rejected the server.
+- `process_run` stops a child at `timeout_ms` also while it writes without a pause.
 - `String_substring` accepts `self` as its destination.
 - `<multipart>` links on Windows. There, `time_sleep_ms` of a negative time returns at once.
 - `http_worker_loop` waits between failed accepts instead of using a whole core.

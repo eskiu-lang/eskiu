@@ -269,8 +269,9 @@ int _proc_run(List<string>* argv, ProcessOptions* o, ProcessResult* r) {
             }
             break;
         }
-        if (pr == 0) {
-            if (killed) {   // the grace period after the kill ran out
+        // Out of time, also when there is always more to read (a child that never stops writing).
+        if (pr == 0 || (deadline > 0 && time_monotonic_ms() >= deadline)) {
+            if (killed || p.exited) {   // the grace period ran out
                 break;
             }
             // The child exited in time and something it started still holds the
@@ -280,7 +281,11 @@ int _proc_run(List<string>* argv, ProcessOptions* o, ProcessResult* r) {
             if (waitpid(p.pid, &st, 1) == p.pid) {   // WNOHANG
                 p.exited = true;
                 p.exit_code = _proc_decode(st);
-                break;
+                if (pr == 0) {
+                    break;
+                }
+                deadline = time_monotonic_ms() + 2000;   // what it wrote is still in the pipes
+                continue;
             }
             _proc_kill(&p);
             killed = true;
