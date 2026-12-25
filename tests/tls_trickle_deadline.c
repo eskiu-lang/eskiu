@@ -16,7 +16,7 @@ typedef struct {
 void* TLS_server_method(void){ return (void*)1; }
 void* SSL_CTX_new(void* m){ return malloc(8); }
 void SSL_CTX_free(void* c){ free(c); }
-int SSL_CTX_use_certificate_file(void* c, const char* f, int t){ return 1; }
+int SSL_CTX_use_certificate_chain_file(void* c, const char* f){ return 1; }
 int SSL_CTX_use_PrivateKey_file(void* c, const char* f, int t){ return 1; }
 void SSL_CTX_set_alpn_select_cb(void* c, void* cb, void* a){}
 int SSL_CTX_check_private_key(void* c){ return 1; }
@@ -48,4 +48,5 @@ int SSL_read(void* p, void* b, int n){
 int SSL_write(void* p, void* b, int n){ S* s=p; ssize_t r = write(s->fd, b, n); if (r < 0) { s->err = (errno==EAGAIN)?3:5; return -1; } return (int)r; }
 int SSL_shutdown(void* p){ return 1; }
 void SSL_free(void* p){ free(p); }
+void ERR_clear_error(void){}
 int SSL_get_error(void* p, int ret){ return ((S*)p)->err; }

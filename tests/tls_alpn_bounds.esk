@@ -10,7 +10,7 @@ extern int printf(string fmt, ...);
 *void TLS_server_method() { return (*void)0; }
 *void SSL_CTX_new(*void m) { return (*void)0; }
 void SSL_CTX_free(*void c) { }
-int SSL_CTX_use_certificate_file(*void c, string f, int t) { return 0; }
+int SSL_CTX_use_certificate_chain_file(*void c, string f) { return 0; }
 int SSL_CTX_use_PrivateKey_file(*void c, string f, int t) { return 0; }
 void SSL_CTX_set_alpn_select_cb(*void c, *void cb, *void a) { }
 int SSL_CTX_check_private_key(*void c) { return 1; }
@@ -25,6 +25,7 @@ int SSL_write(*void s, *void b, int n) { return n; }
 int SSL_shutdown(*void s) { return 0; }
 void SSL_free(*void s) { }
 int SSL_get_error(*void s, int r) { return 0; }
+void ERR_clear_error() { }
 
 void pick(string label, string bytes, int len) {
     *uint8 p = alloc<uint8>(len);
