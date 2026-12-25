@@ -650,6 +650,7 @@ private:
     // An operand whose type is spelled by an alias (`u8`, a field or return declared
     // with it) operates as the aliased type.
     std::string dealiasOperand(const std::string& type);
+    bool hasAddress(Expr* e);
     std::string getPointeeType(const std::string& pointerType);
 
     // Type promotion

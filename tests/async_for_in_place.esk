@@ -1,0 +1,136 @@
+// for-in with an await in the body reads its iterable as the synchronous loop does: a List
+// through a pointer to it (the body may grow it), a returned value held in a local, and an
+// array by its outer dimension.
+import <io>;
+import <list>;
+import <future>;
+import <eventloop>;
+import <timer>;
+
+type Row = int[3];
+
+const int N = 2;
+
+struct Holder {
+    List<int> list;
+    int[2][3] grid;
+    Row row;
+}
+
+List<int> made(int n) {
+    List<int> l;
+    l.init(4);
+    for (i in 0..n) l.push(i * 10);
+    return l;
+}
+
+Holder held() {
+    Holder h;
+    h.list = made(2);
+    return h;
+}
+
+async void deref(EventLoop* lp, List<int>* l) {
+    int n = 0;
+    for (p in *l) {
+        if (n++ == 0) {
+            for (i in 0..40) l.push(9);
+        }
+        await timer_after(lp, 1);
+        if (n > 2) break;
+        printf("%d ", p);
+    }
+    printf("deref %d\n", n);
+}
+
+async void element(EventLoop* lp, Holder* h, int k) {
+    int sum = 0;
+    for (p in h[k].list) {
+        if (sum == 0) {
+            for (i in 0..40) h[k].list.push(1);
+        }
+        sum += p;
+        if (sum < 8) await timer_after(lp, 1);
+    }
+    printf("element %d\n", sum);
+}
+
+async void field(EventLoop* lp, Holder* h) {
+    int n = 0;
+    for (p in h.list) {
+        if (n == 0) h.list.push(7);
+        n++;
+        if (n < 3) await timer_after(lp, 1);
+    }
+    printf("field %d\n", n);
+    for (r in h.grid) {
+        for (c in r) {
+            await timer_after(lp, 1);
+            printf("%d ", c);
+        }
+    }
+    for (c in h.row) {
+        if (c == 1) h.row[2] = 30;
+        await timer_after(lp, 1);
+        printf("%d ", c);
+    }
+    printf("grid\n");
+}
+
+async void values(EventLoop* lp) {
+    for (p in made(3)) {
+        await timer_after(lp, 1);
+        printf("%d ", p);
+    }
+    for (p in held().list) {
+        await timer_after(lp, 1);
+        printf("%d ", p);
+    }
+    int[N][2] m = {{1, 2}, {3, 4}};
+    for (r in m) {
+        for (c in r) {
+            await timer_after(lp, 1);
+            printf("%d ", c);
+        }
+    }
+    Row w = {5, 6, 7};
+    for (c in w) {
+        await timer_after(lp, 1);
+        printf("%d ", c);
+    }
+    for (c in w[1..3]) {
+        await timer_after(lp, 1);
+        printf("%d ", c);
+    }
+    printf("values\n");
+}
+
+async void all(EventLoop* lp) {
+    List<int> l;
+    l.init(1);
+    l.push(1);
+    l.push(2);
+    await deref(lp, &l);
+    Holder[2] h;
+    for (i in 0..2) {
+        h[i].list.init(1);
+        h[i].list.push(3);
+        h[i].list.push(4);
+        for (r in 0..2) {
+            for (c in 0..3) h[i].grid[r][c] = r * 3 + c;
+        }
+        for (c in 0..3) h[i].row[c] = c + 1;
+    }
+    await element(lp, &h[0], 1);
+    await field(lp, &h[0]);
+    await values(lp);
+    lp.stop();
+}
+
+int main() {
+    EventLoop* lp = el_new(4);
+    Future<uint8>* f = all(lp);
+    Future_poll<uint8>(f, void() {});
+    lp.run();
+    return 0;
+}

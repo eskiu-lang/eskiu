@@ -139,50 +139,55 @@
         }
         // Desugar `for (v in it)` into a counted C-for, then let the for-lowering handle the
         // await + break/continue. Array `T[N]`: `it[i]`, length N. List-like struct (with
-        // `data`/`size`): `it.data[i]`, length `it.size`. The iterable is an ident here.
+        // `data`/`size`): `it.data[i]`, length `it.size`.
         string itname = "";
         if (iter != null && iter.kind == EK_IDENT) {
             itname = iter.sval;
         }
         string ty = al_var_type(c.curfn, itname);
-        if (ty[0] == 0) {
+        if (s.resolved_iter != null && s.resolved_iter[0] != 0) {
+            ty = s.resolved_iter;
+        }
+        else if (ty[0] == 0) {
             ty = ity;
         }
         string fi = fresh_name(str_concat("__forin_i_", int_to_str(c.forinseq)), c.used);
         c.forinseq = c.forinseq + 1;
         List<*StmtNode> initb;
         List_init<*StmtNode>(&initb, 2);
-        if (itname[0] == 0 && s.resolved_iter != null && s.resolved_iter[0] != 0) {
-            // Any other iterable (a call) is evaluated once, into a local the loop reads.
-            itname = fresh_name(str_concat(fi, "_v"), c.used);
-            ty = s.resolved_iter;
-            List_push<*StmtNode>(&initb, mk_vardecl(itname, ty, iter, 0));
+        if (ast_stable_place(iter) == 0 && s.resolved_iter != null && s.resolved_iter[0] != 0) {
+            // Any other iterable is evaluated once, held as codegen's for-in holds it: a
+            // List-like value with an address by a pointer to it (the body may grow it), a
+            // call's result by value.
+            string hold = fresh_name(str_concat(fi, "_v"), c.used);
+            if (s.iter_ref == 1) {
+                iter = mk_un("&", iter);
+                ty = str_concat("*", ty);
+            }
+            List_push<*StmtNode>(&initb, mk_vardecl(hold, ty, iter, 0));
+            iter = mk_ident(hold);
         }
         string elemTy = "int";
         *ExprNode lengthE = al_int(0);
         *ExprNode elemE = al_int(0);
-        int br = 0;   // '['
-        int tn2 = 0;
-        while (ty[tn2] != 0) {
-            if ((int)ty[tn2] == 91) {
-                br = tn2;
-            }
-            tn2 = tn2 + 1;
-        }
-        if (br > 0) {                                  // array "T[N]"
-            elemTy = al_substr(ty, 0, br);             // before '['
+        int br = sema_arr_bracket(ty);
+        if (br >= 0) {                                 // array "T[N]", its outer dimension
+            elemTy = sema_arr_elem(ty);
             int e2 = br + 1;
-            int s2 = e2;
             while (ty[e2] != 0 && (int)ty[e2] != 93) {
                 e2 = e2 + 1;
             }
-            if (e2 == s2) {   // a slice `T[]`
-                lengthE = al_member(mk_ident(itname), "len");
+            string dim = al_substr(ty, br + 1, e2);
+            if (dim[0] == 0) {   // a slice `T[]`
+                lengthE = al_member(iter, "len");
+            }
+            else if (sema_all_digits(dim) == 1) {
+                lengthE = mk_lit(LIT_INT, dim);
             }
             else {
-                lengthE = mk_lit(LIT_INT, al_substr(ty, s2, e2));
+                lengthE = mk_ident(dim);
             }
-            elemE = al_index(mk_ident(itname), mk_ident(fi));
+            elemE = al_index(iter, mk_ident(fi));
         } else {                                       // list-like struct (data/size)
             string sn = al_deref(ty);
             string gelem = al_generic_data_elem(c.prog, sn);   // generic List<T>: substitute T
@@ -201,8 +206,8 @@
                     }
                 }
             }
-            lengthE = al_member(mk_ident(itname), "size");
-            elemE = al_index(al_member(mk_ident(itname), "data"), mk_ident(fi));
+            lengthE = al_member(iter, "size");
+            elemE = al_index(al_member(iter, "data"), mk_ident(fi));
         }
         List_push<*StmtNode>(&initb, mk_vardecl(fi, "int", al_int(0), 0));
         *ExprNode cond = mk_bin("<", mk_ident(fi), lengthE);

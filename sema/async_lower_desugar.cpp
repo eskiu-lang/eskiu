@@ -276,11 +276,14 @@ StmtPtr AsyncLowering::desugarForIn(ForInStmt* fi, std::vector<BlockItem>& pre) 
     std::string idxName = astwalk::freshName("__forin_i_" + std::to_string(forinSeq++), used);
     auto idx = [&]() { return ident(idxName); };
     ExprPtr lengthExpr, elemExpr;
-    // The iterable is evaluated once (a call is held in a local).
+    // The iterable is evaluated once, held as codegen's for-in holds it: a List-like value
+    // with an address by a pointer to it (the body may grow it), a call's result by value.
     std::vector<BlockItem> initItems;
     if (!astwalk::isStablePlace(iterable.get()) && !fi->resolvedIterType.empty()) {
         std::string itName = astwalk::freshName(idxName + "_v", used);
-        initItems.push_back(DeclPtr(std::make_shared<VarDecl>(itName, fi->resolvedIterType, iterable)));
+        if (fi->iterByRef) iterable = std::make_shared<UnaryExpr>("&", iterable);
+        initItems.push_back(DeclPtr(std::make_shared<VarDecl>(
+            itName, (fi->iterByRef ? "*" : "") + fi->resolvedIterType, iterable)));
         iterable = ident(itName);
     }
     if (fi->isArrayIter) {

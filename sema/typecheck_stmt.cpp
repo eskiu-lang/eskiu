@@ -204,6 +204,16 @@ void TypeChecker::visit(IfStmt* node) {
     lastIfElseCalled = callEpoch != thenEnd;
 }
 
+// Whether `e` names a place in memory (not a value a call or an operator returns).
+bool TypeChecker::hasAddress(Expr* e) {
+    if (nodeCast<IdentExpr>(e)) return true;
+    if (auto* u = nodeCast<UnaryExpr>(e)) return u->op == "*" && u->opFunc.empty();
+    if (auto* ix = nodeCast<IndexExpr>(e)) return ix->opFunc.empty() && !ix->highIndex;
+    if (auto* m = nodeCast<MemberExpr>(e))
+        return ty::Type::parse(dealiasOperand(getExpressionType(m->base.get()))).isPointer() || hasAddress(m->base.get());
+    return false;
+}
+
 void TypeChecker::visit(ForInStmt* node) {
     node->iterable->accept(this);
     std::string itType = getExpressionType(node->iterable.get());
@@ -235,7 +245,12 @@ void TypeChecker::visit(ForInStmt* node) {
         }
     }
 
-    if (!inInstance) { node->resolvedElemType = elemType; node->resolvedIterType = itType; }
+    if (!inInstance) {
+        node->resolvedElemType = elemType;
+        node->resolvedIterType = itType;
+        node->iterByRef = itT.kind != ty::Type::Kind::Array && itT.kind != ty::Type::Kind::Slice
+                          && !itT.isPointer() && hasAddress(node->iterable.get());
+    }
     dropAssignedIn(node->body.get()); markAddrTakenIn(node->body.get());   // later iterations see assignments in the body
     pushScope();
     if (elemType.empty()) {

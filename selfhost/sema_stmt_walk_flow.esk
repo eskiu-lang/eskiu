@@ -439,6 +439,34 @@ void sema_stmt_for(Sema* s, *StmtNode st, int k) {
     return;
 }
 
+// Whether `e` names a place in memory, not a value a call or an operator returns (the
+// C++ hasAddress).
+int sema_has_address(Sema* s, *ExprNode e) {
+    if (e == null) {
+        return 0;
+    }
+    if (e.kind == EK_IDENT) {
+        return 1;
+    }
+    if (e.op_fn != null && e.op_fn[0] != 0) {
+        return 0;
+    }
+    if (e.kind == EK_UNARY) {
+        return sema_streq(e.sval, "*");
+    }
+    if (e.kind == EK_INDEX) {
+        return List_len<*ExprNode>(&e.kids) == 0;
+    }
+    if (e.kind == EK_MEMBER) {
+        string bt = sema_canon(s, sema_infer_type(s, e.a));
+        if (sema_is_ptrish(bt) == 1) {
+            return 1;
+        }
+        return sema_has_address(s, e.a);
+    }
+    return 0;
+}
+
 void sema_stmt_forin(Sema* s, *StmtNode st, int k) {
     sema_push(s);
     sema_expr(s, st.expr);             // iterable (loop var not yet in scope)
@@ -446,13 +474,21 @@ void sema_stmt_forin(Sema* s, *StmtNode st, int k) {
     // C++ resolvedElemType. Arrays `T[N]` and slices `T[]` resolve from the iterable's
     // type; a list-like container stays "" and is resolved structurally at lowering.
     string itt = sema_infer_type(s, st.expr);
+    string ita = itt;                  // an alias of an array type: the array
+    if (itt != null && sema_arr_bracket(itt) < 0 && sema_arr_bracket(sema_canon(s, itt)) >= 0) {
+        ita = sema_canon(s, itt);
+    }
     string elem = "";
-    if (sema_is_arr_ty(itt) == 1) {
-        elem = sema_arr_elem(itt);
+    if (sema_is_arr_ty(ita) == 1) {
+        elem = sema_arr_elem(ita);
     }
     if (s.in_inst == 0) {
         st.resolved_elem = elem;
-        st.resolved_iter = itt;
+        st.resolved_iter = ita;
+        st.iter_ref = 0;
+        if (sema_arr_bracket(ita) < 0 && sema_is_ptrish(ita) == 0 && sema_has_address(s, st.expr) == 1) {
+            st.iter_ref = 1;
+        }
     }
     // Anything but an array, a slice or a List-like struct (`data` + `size` fields)
     // cannot be iterated (mirrors the C++ visit(ForInStmt)).

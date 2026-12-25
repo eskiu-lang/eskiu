@@ -63,6 +63,7 @@ public:
     // name) when it is an array.
     std::string resolvedElemType;
     std::string resolvedIterType;   // the iterable's type (the async lowering holds a non-place iterable in a local)
+    bool        iterByRef = false;  // held there by a pointer to it: a List-like value that has an address
     bool        isArrayIter = false;
     std::string arrayDim;
     std::string label;   // labeled-loop name ("" = unlabeled)

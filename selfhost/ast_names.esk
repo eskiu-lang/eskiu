@@ -385,6 +385,7 @@ struct StmtNode {
     int is_range;          // SK_VARDECL: a `for (i in A..B)` desugar decl; sema retypes it to the bounds' common integer type
     string resolved_elem;  // SK_FORIN: element type stamped by sema (mirrors C++ resolvedElemType); "" = fall back to structural resolution at lowering
     string resolved_iter;  // SK_FORIN: the iterable's type stamped by sema (the async lowering holds a non-place iterable in a local)
+    int iter_ref;          // SK_FORIN: held there by a pointer to it (a List-like value that has an address), stamped by sema
     string label;          // loop's own label (SK_FOR/WHILE/DOWHILE/FORIN) or target label (SK_BREAK/CONTINUE); null/"" = unlabeled
     string arm_types;      // SK_ARM: its payload bindings' types, ';'-separated, stamped by sema (null = not stamped)
     string arm_inst;       // SK_ARM in a generic async function: arm_types per checked instance (sema_inst_rec)
