@@ -37,6 +37,8 @@ int64 _net_write(int fd, *void buf, int64 n) {
 #else
 #ifdef __APPLE__
 const int _NET_ENOTSOCK = 38;
+#elif defined(__wasm__)
+const int _NET_ENOTSOCK = 57;
 #else
 const int _NET_ENOTSOCK = 88;
 #endif
@@ -63,12 +65,6 @@ int64 _net_write(int fd, *void buf, int64 n) {
 Future<int>* net_write_async(EventLoop* lp, int fd, *uint8 buf, int64 len) {
     Future<int>* f = future_new<int>();
     *int64 sent = alloc<int64>(1);   // bytes written so far (alloc zeroes it)
-    // on_drop (cancel before completion): release the loop registration and the
-    // counter. On completion the callback frees the counter itself.
-    f.on_drop = void() {
-        EventLoop_del_free(lp, fd);
-        free((*void)sent);
-    };
     EventLoop_add_write(lp, fd, void(EventLoop* l, int wfd) {
         while (*sent < len) {
             const int64 w = _net_write(wfd, (*void)(buf + *sent), len - *sent);
@@ -89,6 +85,13 @@ Future<int>* net_write_async(EventLoop* lp, int fd, *uint8 buf, int64 len) {
         free((*void)sent);                       // completed: on_drop will not run, so free it here
         Future_complete<int>(f, (int)len);
     });
+    const int reg = _el_reg(lp, fd);
+    // on_drop (cancel before completion): release the loop registration and the
+    // counter. On completion the callback frees the counter itself.
+    f.on_drop = void() {
+        _el_drop(lp, fd, reg);
+        free((*void)sent);
+    };
     return f;
 }
 
@@ -97,25 +100,27 @@ Future<int>* net_write_async(EventLoop* lp, int fd, *uint8 buf, int64 len) {
 // to retry based on WANT_READ / WANT_WRITE.
 Future<int>* net_readable_async(EventLoop* lp, int fd) {
     Future<int>* f = future_new<int>();
-    f.on_drop = void() {
-        EventLoop_del_free(lp, fd);
-    };
     EventLoop_add_read(lp, fd, void(EventLoop* l, int rfd) {
         EventLoop_del(l, rfd);
         Future_complete<int>(f, 0);
     });
+    const int reg = _el_reg(lp, fd);
+    f.on_drop = void() {
+        _el_drop(lp, fd, reg);
+    };
     return f;
 }
 
 Future<int>* net_writable_async(EventLoop* lp, int fd) {
     Future<int>* f = future_new<int>();
-    f.on_drop = void() {
-        EventLoop_del_free(lp, fd);
-    };
     EventLoop_add_write(lp, fd, void(EventLoop* l, int wfd) {
         EventLoop_del(l, wfd);
         Future_complete<int>(f, 0);
     });
+    const int reg = _el_reg(lp, fd);
+    f.on_drop = void() {
+        _el_drop(lp, fd, reg);
+    };
     return f;
 }
 
@@ -123,16 +128,20 @@ Future<int>* net_writable_async(EventLoop* lp, int fd) {
 // is readable. One-shot: the fd is deregistered when it fires.
 Future<int>* net_read_async(EventLoop* lp, int fd, *uint8 buf, int64 cap) {
     Future<int>* f = future_new<int>();
-    // on_drop (cancel path, callback never fired): release the loop registration
-    // and its callback env. Future_drop frees the future struct itself.
-    f.on_drop = void() {
-        EventLoop_del_free(lp, fd);
-    };
     EventLoop_add_read(lp, fd, void(EventLoop* l, int rfd) {
         const int64 n = _net_read(rfd, (*void)buf, cap);
+        if (n < 0 && _net_errno() == _NET_EAGAIN) {   // nothing there after all: keep waiting
+            return;
+        }
         EventLoop_del(l, rfd);                          // one-shot; EventLoop_run frees this env on return
         Future_complete<int>(f, (int)n);         // resumes the awaiter (loop thread)
     });
+    const int reg = _el_reg(lp, fd);
+    // on_drop (cancel path, callback never fired): release the loop registration
+    // and its callback env. Future_drop frees the future struct itself.
+    f.on_drop = void() {
+        _el_drop(lp, fd, reg);
+    };
     return f;
 }
 
@@ -215,14 +224,18 @@ async int net_ready_deadline_async(EventLoop* lp, int fd, int writable, int64 de
 // Complete with an accepted client fd once `listen_fd` has a pending connection.
 Future<int>* net_accept_async(EventLoop* lp, int listen_fd) {
     Future<int>* f = future_new<int>();
-    f.on_drop = void() {
-        EventLoop_del_free(lp, listen_fd);
-    };
     EventLoop_add_read(lp, listen_fd, void(EventLoop* l, int sfd) {
         const int c = net_accept(sfd);
+        if (c < 0 && _net_errno() == _NET_EAGAIN) {   // another acceptor took it: keep waiting
+            return;
+        }
         EventLoop_del(l, sfd);
         Future_complete<int>(f, c);
     });
+    const int reg = _el_reg(lp, listen_fd);
+    f.on_drop = void() {
+        _el_drop(lp, listen_fd, reg);
+    };
     return f;
 }
 

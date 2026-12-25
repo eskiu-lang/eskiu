@@ -1,0 +1,75 @@
+// Nothing old reaches a newer registration: a fired timer's id, an event of a closed fd whose
+// number is in use again, and a dropped read future that another one had replaced.
+import <io>;
+import <eventloop>;
+import <future>;
+import <net_async>;
+import <timer>;
+import <c/unistd>;
+
+int calls = 0;
+int[2] fresh;
+
+void swap(EventLoop* l, int self_fd, int other) {
+    calls++;
+    l.del(self_fd);
+    if (calls > 1) return;
+    l.del(other);
+    close(other);
+    pipe(&fresh[0]);
+    net_set_nonblocking(fresh[0]);
+    static uint8[8] buf;
+    Future<int>* f = net_read_async(l, fresh[0], &buf[0], 8);
+    int wfd = fresh[1];
+    l.add_timer(time_monotonic_ms() + 10, void() { write(wfd, "hello", 5); });
+    l.add_timer(time_monotonic_ms() + 60, void() {
+        printf("reused %d, read %d\n", fresh[0] == other ? 1 : 0, f.value);
+        l.stop();
+    });
+}
+
+async void replaced(EventLoop* lp, int fd) {
+    uint8[16] a;
+    uint8[16] b;
+    Future<int>* old = net_read_async(lp, fd, &a[0], 16);
+    Future<int>* newer = net_read_async(lp, fd, &b[0], 16);
+    Future_drop((FutureHdr*)old);
+    Future<int>* t = timer_after(lp, 300);
+    int which = await select2<int, int>(newer, t);
+    printf("newer read %s\n", which == 0 ? "done" : "lost");
+    lp.stop();
+}
+
+int main() {
+    EventLoop* lp = el_new(4);
+    int64 t0 = time_monotonic_ms();
+    static int second = 0;
+    int id = lp.add_timer(t0, void() {});
+    lp.add_timer(t0 + 5, void() {
+        lp.add_timer(time_monotonic_ms() + 5, void() { second = 1; });
+        lp.del_timer(id);
+    });
+    lp.add_timer(t0 + 60, void() { lp.stop(); });
+    lp.run();
+    printf("second timer %d\n", second);
+
+    int[2] a;
+    int[2] b;
+    pipe(&a[0]);
+    pipe(&b[0]);
+    write(a[1], "x", 1);
+    write(b[1], "x", 1);
+    int ra = a[0];
+    int rb = b[0];
+    lp.add_read(ra, void(EventLoop* l, int fd) { swap(l, fd, rb); });
+    lp.add_read(rb, void(EventLoop* l, int fd) { swap(l, fd, ra); });
+    lp.run();
+
+    int[2] p;
+    pipe(&p[0]);
+    write(p[1], "hello", 5);
+    Future<uint8>* f = replaced(lp, p[0]);
+    Future_poll<uint8>(f, void() {});
+    lp.run();
+    return 0;
+}

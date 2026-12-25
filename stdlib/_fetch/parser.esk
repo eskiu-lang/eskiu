@@ -325,7 +325,11 @@ const int _FETCH_EINPROGRESS = 36;
 const int _FETCH_SOL_SOCKET = 65535;
 const int _FETCH_SO_ERROR = 4103;
 #else
+#ifdef __wasm__
+const int _FETCH_EINPROGRESS = 26;
+#else
 const int _FETCH_EINPROGRESS = 115;
+#endif
 const int _FETCH_SOL_SOCKET = 1;
 const int _FETCH_SO_ERROR = 4;
 #endif

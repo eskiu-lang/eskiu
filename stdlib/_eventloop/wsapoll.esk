@@ -2,7 +2,7 @@
 
 // Unlike epoll/kqueue (kernel-side interest state), WSAPoll is stateless: it takes the whole
 // pollfd array each call. So the interest set lives in a user-space table, rebuilt in place by
-// _el_ctl (growing as needed) and handed to WSAPoll by _el_wait. One event loop is assumed (a single global set).
+// _el_ctl (growing as needed) and handed to WSAPoll by _el_wait.
 #pragma link("ws2_32")
 
 // WSAPOLLFD: { SOCKET fd; SHORT events; SHORT revents; }. On x64 SOCKET is 8 bytes and forces
@@ -25,37 +25,38 @@ struct _ElPollSet {
     int cap;
 }
 
-_ElPollSet _el_wsa;
-
-int _el_backend_new() {   // state is the global set; the id is unused
-    _el_wsa.n = 0;
-    return 0;
+int64 _el_backend_new() {   // the loop's own set
+    return (int64)alloc<_ElPollSet>(1);
 }
 
-void _el_backend_free(int backend) {
-    _el_wsa.n = 0;
+void _el_backend_free(int64 backend) {
+    *_ElPollSet set = (*_ElPollSet)backend;
+    if (set.pfds != null) {
+        free((*void)set.pfds);
+    }
+    free((*void)set);
 }
 
 // Make room for one more entry.
-void _el_pfds_reserve() {
-    if (_el_wsa.n < _el_wsa.cap) {
+void _el_pfds_reserve(*_ElPollSet set) {
+    if (set.n < set.cap) {
         return;
     }
-    const int newcap = _el_wsa.cap < 64 ? 64 : _el_wsa.cap * 2;
+    const int newcap = set.cap < 64 ? 64 : set.cap * 2;
     *EvNative np = alloc<EvNative>(newcap);
-    for (i in 0.._el_wsa.n) {
-        np[i] = _el_wsa.pfds[i];
+    for (i in 0..set.n) {
+        np[i] = set.pfds[i];
     }
-    if (_el_wsa.pfds != null) {
-        free((*void)_el_wsa.pfds);
+    if (set.pfds != null) {
+        free((*void)set.pfds);
     }
-    _el_wsa.pfds = np;
-    _el_wsa.cap = newcap;
+    set.pfds = np;
+    set.cap = newcap;
 }
 
-int _el_wsa_find(int fd) {
-    for (i in 0.._el_wsa.n) {
-        if (_el_wsa.pfds[i].fd == (int64)fd) {
+int _el_set_find(*_ElPollSet set, int fd) {
+    for (i in 0..set.n) {
+        if (set.pfds[i].fd == (int64)fd) {
             return i;
         }
     }
@@ -63,38 +64,40 @@ int _el_wsa_find(int fd) {
 }
 
 // Set fd's interest: mode 0 = none (drop), 1 = readable, 2 = writable.
-void _el_ctl(int backend, int fd, int mode, int wasActive) {
-    int idx = _el_wsa_find(fd);
+void _el_ctl(int64 backend, int fd, int mode, int wasActive) {
+    *_ElPollSet set = (*_ElPollSet)backend;
+    int idx = _el_set_find(set, fd);
     if (mode == 0) {                                   // remove: swap with the last entry
         if (idx >= 0) {
-            _el_wsa.pfds[idx] = _el_wsa.pfds[_el_wsa.n - 1];
-            _el_wsa.n--;
+            set.pfds[idx] = set.pfds[set.n - 1];
+            set.n--;
         }
         return;
     }
     const int16 ev = (int16)(mode == 2 ? _EL_POLLWR : _EL_POLLRD);
     if (idx < 0) {                                     // first registration
-        _el_pfds_reserve();
-        idx = _el_wsa.n;
-        _el_wsa.n++;
-        _el_wsa.pfds[idx].fd = (int64)fd;
+        _el_pfds_reserve(set);
+        idx = set.n;
+        set.n++;
+        set.pfds[idx].fd = (int64)fd;
     }
-    _el_wsa.pfds[idx].events = ev;
-    _el_wsa.pfds[idx].revents = 0;
+    set.pfds[idx].events = ev;
+    set.pfds[idx].revents = 0;
 }
 
-int _el_wait(int backend, *EvNative evs, *int fds, int max, int64 timeout_ms) {
-    if (_el_wsa.n == 0) {                  // WSAPoll rejects a 0-length set
+int _el_wait(int64 backend, *EvNative evs, *int fds, int max, int64 timeout_ms) {
+    *_ElPollSet set = (*_ElPollSet)backend;
+    if (set.n == 0) {                  // WSAPoll rejects a 0-length set
         return 0;
     }
-    int r = _c_poll((*void)_el_wsa.pfds, _el_wsa.n, (int)timeout_ms);
+    int r = _c_poll((*void)set.pfds, set.n, (int)timeout_ms);
     if (r <= 0) {                          // 0 = timeout, <0 = error
         return 0;
     }
     int cnt = 0;
-    for (int i = 0; i < _el_wsa.n && cnt < max; i++) {
-        if (_el_wsa.pfds[i].revents != 0) {
-            fds[cnt] = (int)_el_wsa.pfds[i].fd;
+    for (int i = 0; i < set.n && cnt < max; i++) {
+        if (set.pfds[i].revents != 0) {
+            fds[cnt] = (int)set.pfds[i].fd;
             cnt++;
         }
     }

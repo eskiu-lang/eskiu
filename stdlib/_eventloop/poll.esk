@@ -20,37 +20,38 @@ struct _ElPollSet {
     int cap;
 }
 
-_ElPollSet _el_pset;
-
-int _el_backend_new() {   // state is the global set; the id is unused
-    _el_pset.n = 0;
-    return 0;
+int64 _el_backend_new() {   // the loop's own set
+    return (int64)alloc<_ElPollSet>(1);
 }
 
-void _el_backend_free(int backend) {
-    _el_pset.n = 0;
+void _el_backend_free(int64 backend) {
+    *_ElPollSet set = (*_ElPollSet)backend;
+    if (set.pfds != null) {
+        free((*void)set.pfds);
+    }
+    free((*void)set);
 }
 
 // Make room for one more entry.
-void _el_pfds_reserve() {
-    if (_el_pset.n < _el_pset.cap) {
+void _el_pfds_reserve(*_ElPollSet set) {
+    if (set.n < set.cap) {
         return;
     }
-    const int newcap = _el_pset.cap < 64 ? 64 : _el_pset.cap * 2;
+    const int newcap = set.cap < 64 ? 64 : set.cap * 2;
     *EvNative np = alloc<EvNative>(newcap);
-    for (i in 0.._el_pset.n) {
-        np[i] = _el_pset.pfds[i];
+    for (i in 0..set.n) {
+        np[i] = set.pfds[i];
     }
-    if (_el_pset.pfds != null) {
-        free((*void)_el_pset.pfds);
+    if (set.pfds != null) {
+        free((*void)set.pfds);
     }
-    _el_pset.pfds = np;
-    _el_pset.cap = newcap;
+    set.pfds = np;
+    set.cap = newcap;
 }
 
-int _el_pset_find(int fd) {
-    for (i in 0.._el_pset.n) {
-        if (_el_pset.pfds[i].fd == fd) {
+int _el_set_find(*_ElPollSet set, int fd) {
+    for (i in 0..set.n) {
+        if (set.pfds[i].fd == fd) {
             return i;
         }
     }
@@ -58,29 +59,31 @@ int _el_pset_find(int fd) {
 }
 
 // Set fd's interest: mode 0 = none (drop), 1 = readable, 2 = writable.
-void _el_ctl(int backend, int fd, int mode, int wasActive) {
-    int idx = _el_pset_find(fd);
+void _el_ctl(int64 backend, int fd, int mode, int wasActive) {
+    *_ElPollSet set = (*_ElPollSet)backend;
+    int idx = _el_set_find(set, fd);
     if (mode == 0) {                                   // remove: swap with the last entry
         if (idx >= 0) {
-            _el_pset.pfds[idx] = _el_pset.pfds[_el_pset.n - 1];
-            _el_pset.n--;
+            set.pfds[idx] = set.pfds[set.n - 1];
+            set.n--;
         }
         return;
     }
     if (idx < 0) {                                     // first registration
-        _el_pfds_reserve();
-        idx = _el_pset.n;
-        _el_pset.n++;
-        _el_pset.pfds[idx].fd = fd;
+        _el_pfds_reserve(set);
+        idx = set.n;
+        set.n++;
+        set.pfds[idx].fd = fd;
     }
-    _el_pset.pfds[idx].events = (int16)(mode == 2 ? _EL_POLLWR : _EL_POLLRD);
-    _el_pset.pfds[idx].revents = 0;
+    set.pfds[idx].events = (int16)(mode == 2 ? _EL_POLLWR : _EL_POLLRD);
+    set.pfds[idx].revents = 0;
 }
 
-int _el_wait(int backend, *EvNative evs, *int fds, int max, int64 timeout_ms) {
+int _el_wait(int64 backend, *EvNative evs, *int fds, int max, int64 timeout_ms) {
+    *_ElPollSet set = (*_ElPollSet)backend;
     // emscripten's poll takes no timeout: check the descriptors without waiting, then
     // sleep until the nearest timer when none is ready (a wait with no timer returns).
-    int r = _c_poll(_el_pset.n == 0 ? null : (*void)_el_pset.pfds, _el_pset.n, 0);
+    int r = _c_poll(set.n == 0 ? null : (*void)set.pfds, set.n, 0);
     if (r <= 0) {
         if (timeout_ms > 0) {
             usleep((uint32)(timeout_ms * 1000));
@@ -88,9 +91,9 @@ int _el_wait(int backend, *EvNative evs, *int fds, int max, int64 timeout_ms) {
         return 0;
     }
     int cnt = 0;
-    for (int i = 0; i < _el_pset.n && cnt < max; i++) {
-        if (_el_pset.pfds[i].revents != 0) {
-            fds[cnt] = _el_pset.pfds[i].fd;
+    for (int i = 0; i < set.n && cnt < max; i++) {
+        if (set.pfds[i].revents != 0) {
+            fds[cnt] = set.pfds[i].fd;
             cnt++;
         }
     }
