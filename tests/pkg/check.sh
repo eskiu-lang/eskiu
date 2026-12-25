@@ -269,6 +269,25 @@ head_solo="$(git -C "$work/src/solo" rev-parse HEAD)"
 got_solo="$(awk -F'\t' '$1 == "solo" { print $5 }' "$work/second/eskiu.lock")"
 if [[ "$got_solo" == "$head_solo" ]]; then ok "resolve/head-fetches"; else bad "resolve/head-fetches" "got $got_solo, want $head_solo"; fi
 
+# ---- fetch follows what the remote has now -------------------------------------
+# The default branch renamed, a branch replaced by one under its name, a deleted tag.
+git -C "$work/src/solo" branch -q d
+git -C "$work/src/solo" tag gone
+(cd "$work/second" && "$ESKIUC" fetch > /dev/null 2>&1)
+git -C "$work/src/solo" checkout -q -b trunk
+git -C "$work/src/solo" branch -q -D main
+git -C "$work/src/solo" branch -q -D d
+git -C "$work/src/solo" branch -q d/x
+git -C "$work/src/solo" tag -d gone > /dev/null
+printf 'int solo_value() { return 3; }\n' > "$work/src/solo/solo.esk"
+commit_repo "$work/src/solo" ""
+err="$(cd "$work/second" && "$ESKIUC" fetch 2>&1)"
+head_solo="$(git -C "$work/src/solo" rev-parse HEAD)"
+got_solo="$(awk -F'\t' '$1 == "solo" { print $5 }' "$work/second/eskiu.lock")"
+if [[ "$got_solo" == "$head_solo" ]]; then ok "fetch/default-branch"; else bad "fetch/default-branch" "got $got_solo, want $head_solo: $err"; fi
+err="$(cd "$work/second" && "$ESKIUC" add solo --git "file://$work/src/solo" --rev gone 2>&1)"
+if [[ "$err" == *"rev 'gone' not found"* ]]; then ok "fetch/deleted-tag"; else bad "fetch/deleted-tag" "$err"; fi
+
 # ---- errors ------------------------------------------------------------------
 cp eskiu.toml "$work/toml.bak"
 err="$("$ESKIUC" add bogus --git "file://$work/src/leaf" --rev nosuch 2>&1)"; code=$?

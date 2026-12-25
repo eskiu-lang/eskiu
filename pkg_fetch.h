@@ -157,9 +157,19 @@ private:
         if (!fresh.insert(mirror).second) return;
         std::cerr << "updating " << name << " from " << url << std::endl;
         std::string gerr;
-        if (runGit({"-C", mirror, "fetch", "--quiet", "--force", "--tags", "origin",
-                    "+refs/heads/*:refs/heads/*"}, nullptr, &gerr, name) != 0)
+        // --prune: a branch or tag deleted there no longer resolves here, nor stands in the
+        // way of a new one (`d`, then `d/x`). A locked commit stays: the mirror has no gc.
+        if (runGit({"-C", mirror, "fetch", "--quiet", "--force", "--prune", "--no-tags", "origin",
+                    "+refs/heads/*:refs/heads/*", "+refs/tags/*:refs/tags/*"}, nullptr, &gerr, name) != 0)
             throw PkgError(withGitError("could not fetch " + url + " (package '" + name + "')", gerr));
+        // A dependency with no rev follows HEAD: the default branch may be another now.
+        std::string head;
+        if (runGit({"-C", mirror, "ls-remote", "--symref", "origin", "HEAD"}, &head, nullptr, name) != 0) return;
+        const std::string mark = "ref: ";
+        if (head.compare(0, mark.size(), mark) != 0) return;
+        std::string branch = head.substr(mark.size(), head.find('\t') - mark.size());
+        if (branch.compare(0, 11, "refs/heads/") == 0)
+            runGit({"-C", mirror, "symbolic-ref", "HEAD", branch}, nullptr, nullptr, name);
     }
 };
 

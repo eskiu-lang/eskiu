@@ -14,6 +14,30 @@ project follows the compatibility rules in [docs/lang/stability.md](docs/lang/st
 - `eskiuc fetch` no longer fails now and then with "unable to read tree" right after
   updating a package: git's automatic gc, which a fetch can start in the background, is off
   for the package mirrors, so it cannot repack one while a checkout reads it.
+- `eskiuc fetch` follows the remote: its default branch when that changed, branches and tags
+  deleted there no longer resolve, and a branch `d` replaced by `d/x` no longer stops every
+  fetch.
+- `--dev` and `--safe` accept constants computed with `+ - *` (`const int DAY = 24 * 3600;`,
+  `case K + 1:`), so `import <regex>` builds with them.
+- `for (x in ...)` with an `await` in its body reads a List through a pointer to it, as the
+  loop without one does: over `*list` it no longer corrupts the function's frame, and a body
+  that grows the list no longer reads freed memory.
+- The self-hosted compiler builds an async `for` over a call's result and over a
+  multidimensional array.
+- `<eventloop>`: an event of a closed descriptor no longer reaches a new registration of the
+  same number, and `EventLoop_del_timer` with a fired timer's id no longer cancels another
+  timer (ids are not reused). On Windows and WebAssembly each loop has its own descriptors.
+- `<net_async>`: dropping a read future that a newer one replaced leaves the newer one alone,
+  and a read or accept that finds nothing keeps waiting instead of completing with -1.
+- `<net>`, `<fetch>`: the error numbers and `SOL_SOCKET` of WebAssembly, where
+  `net_would_block` was always 0.
+- `fs_write_all` returns 0 when closing the file fails (a full disk).
+- `String_appendf`, `String_format`, `url_encode`, `url_query_add`, `path_join` and
+  `path_dirname` accept the destination's own text as an argument.
+- `http_recv` replaces what the `HttpReq` held instead of appending to it, and
+  `FetchOptions_init` clears `body_sent`.
+- `<multipart>` links on Windows. There, `time_sleep_ms` of a negative time returns at once.
+- `http_worker_loop` waits between failed accepts instead of using a whole core.
 
 ## [0.17.1] - 2026-12-23
 
