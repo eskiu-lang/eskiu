@@ -1,0 +1,22 @@
+// Constants computed with `+ - *` fold in every mode, --safe's overflow checks included.
+import <io>;
+
+const int DAY = 24 * 3600;
+const int64 BIG = 1000000 * 1000 - 1;
+int next = DAY + 1;
+int[3] table = {DAY - 1, 2 * 3, -4 + 1};
+
+int kind(int v) {
+    switch (v) {
+        case DAY + 1: return 1;
+        case DAY * 2 - 1: return 2;
+        default: return 0;
+    }
+}
+
+int main() {
+    static int local = DAY * 2;
+    printf("%d %lld %d %d %d %d\n", DAY, BIG, next, table[0], table[1], table[2]);
+    printf("%d %d %d %d\n", local, kind(86401), kind(172799), kind(5));
+    return 0;
+}

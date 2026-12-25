@@ -92,7 +92,8 @@ llvm::Value* CodeGen::safeNonNull(llvm::Value* p, const ASTNode* at) {
 // ReleaseSafe and -fsanitize=signed-integer-overflow -fsanitize-trap). `id` is the
 // matching llvm.s*.with.overflow intrinsic, `at` the operator's expression.
 llvm::Value* CodeGen::safeArith(llvm::Intrinsic::ID id, llvm::Value* l, llvm::Value* r, bool uns, const ASTNode* at) {
-    if (!(safeChecks & SafeOverflow) || uns || !l->getType()->isIntegerTy() || l->getType()->getIntegerBitWidth() < 32) {
+    // A constant is folded, not run: a check's branch would leave no constant to fold to.
+    if (!(safeChecks & SafeOverflow) || constEvalDepth > 0 || uns || !l->getType()->isIntegerTy() || l->getType()->getIntegerBitWidth() < 32) {
         if (id == llvm::Intrinsic::sadd_with_overflow) return builder->CreateAdd(l, r);
         if (id == llvm::Intrinsic::ssub_with_overflow) return builder->CreateSub(l, r);
         return builder->CreateMul(l, r);

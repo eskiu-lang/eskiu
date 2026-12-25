@@ -229,6 +229,21 @@ for esk in "$here"/diag/*.esk; do
     fi
 done
 
+# ---- valid programs under --safe -------------------------------------------------
+# The checks change neither what compiles (a constant still folds) nor what a program prints.
+if [[ -z "$SANITIZE" ]]; then
+    echo "Programs under --safe:"
+    for name in const_arith async_for_in_place regex; do
+        if ! "$ESKIUC" --safe "$here/$name.esk" -o "$work/safe_bin" >"$work/cerr" 2>&1; then
+            bad "--safe $name" "compile/link failed: $(head -1 "$work/cerr")"
+        elif ! "$work/safe_bin" >"$work/out" 2>&1 || ! cmp -s "$here/$name.expected" "$work/out"; then
+            bad "--safe $name" "output mismatch"
+        else
+            ok "--safe $name"
+        fi
+    done
+fi
+
 # ---- --safe reports -----------------------------------------------------------
 # tests/safe/NAME.esk is built from the repository root with --safe and must fail: exit
 # non-zero (it aborts) with stderr equal to NAME.expected, the one-line report of the
