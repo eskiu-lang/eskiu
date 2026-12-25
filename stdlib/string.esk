@@ -657,58 +657,72 @@ int String_parse_double(String* self, *double out) {
 extern int __mingw_vsnprintf(*char buf, size_t n, string fmt, va_list ap);
 #endif
 
-// vsnprintf into the spare room after the current contents; returns the length
-// the formatted text needs (it may not all fit).
-int _string_vwrite(String* self, string fmt, va_list ap) {
+// vsnprintf into buf; returns the length the formatted text needs (it may not all fit).
+int _string_vprint(*char buf, int64 cap, string fmt, va_list ap) {
 #ifdef _WIN32
-    return __mingw_vsnprintf(self.data + self.len, self.cap - self.len, fmt, ap);
+    return __mingw_vsnprintf(buf, (size_t)cap, fmt, ap);
 #else
-    return vsnprintf(self.data + self.len, self.cap - self.len, fmt, ap);
+    return vsnprintf(buf, (size_t)cap, fmt, ap);
 #endif
+}
+
+// vsnprintf into self's spare room, after its text (<log> formats a new String with it).
+int _string_vwrite(String* self, string fmt, va_list ap) {
+    return _string_vprint(self.data + self.len, self.cap - self.len, fmt, ap);
 }
 
 // printf-style append: `s.appendf("%s=%d\n", k, v)`. Uses the C library's
 // vsnprintf, so the format follows C (pass `int64` with %lld, a String as
-// `s.cstr()` with %s, floats arrive as double).
+// `s.cstr()` with %s, floats arrive as double). An argument may be self's own text: it is
+// formatted apart before self changes.
 void String_appendf(String* self, string fmt, ...) {
-    String_reserve(self, self.len + 128);
+    char[256] small;
     va_list ap;
     va_start(ap);
-    const int n = _string_vwrite(self, fmt, ap);
+    const int n = _string_vprint(&small[0], 256, fmt, ap);
     va_end(ap);
     if (n < 0) {
-        self.data[self.len] = 0;
         return;
     }
-    if (self.len + (int64)n >= self.cap) {
-        String_reserve(self, self.len + (int64)n + 1);
-        va_start(ap);
-        _string_vwrite(self, fmt, ap);
-        va_end(ap);
+    if (n < 256) {
+        _string_append_bytes(self, &small[0], n);
+        return;
     }
-    self.len = self.len + (int64)n;
+    *char big = alloc<char>(n + 1);
+    va_start(ap);
+    _string_vprint(big, (int64)n + 1, fmt, ap);
+    va_end(ap);
+    _string_append_bytes(self, big, n);
+    free((*void)big);
 }
 
-// printf-style formatting into self (cleared first): `s.format("%d", n)`. See
+// printf-style formatting into self (replacing its text): `s.format("%d", n)`. See
 // String_appendf.
 void String_format(String* self, string fmt, ...) {
-    self.clear();
-    String_reserve(self, 128);
+    char[256] small;
     va_list ap;
     va_start(ap);
-    const int n = _string_vwrite(self, fmt, ap);
+    const int n = _string_vprint(&small[0], 256, fmt, ap);
     va_end(ap);
-    if (n < 0) {
-        self.data[0] = 0;
+    if (n < 256) {
+        self.clear();
+        if (n > 0) {
+            _string_append_bytes(self, &small[0], n);
+        }
         return;
     }
-    if ((int64)n >= self.cap) {
-        String_reserve(self, (int64)n + 1);
-        va_start(ap);
-        _string_vwrite(self, fmt, ap);
-        va_end(ap);
-    }
-    self.len = (int64)n;
+    *char big = alloc<char>(n + 1);
+    va_start(ap);
+    _string_vprint(big, (int64)n + 1, fmt, ap);
+    va_end(ap);
+    self.clear();
+    _string_append_bytes(self, big, n);
+    free((*void)big);
+}
+
+// Whether p points into self's buffer, so changing self would change (or free) p's text.
+bool _string_holds(String* self, string p) {
+    return self.data != null && (*char)p >= self.data && (*char)p < self.data + self.cap;
 }
 
 // Render a double into self: the shortest of %.15g / %.17g that reads back as

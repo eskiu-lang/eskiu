@@ -22,8 +22,18 @@ void _path_push_range(String* out, string p, int from, int to) {
 }
 
 // Join `a` and `b` with a single '/', collapsing a trailing slash on `a` and a
-// leading slash on `b`. An empty component is dropped.
+// leading slash on `b`. An empty component is dropped. Either may be `out`'s own text.
 void path_join(String* out, string a, string b) {
+    if (_string_holds(out, a) || _string_holds(out, b)) {
+        String ca;
+        String cb;
+        defer ca.free();
+        defer cb.free();
+        ca.append(a);
+        cb.append(b);
+        path_join(out, ca.cstr(), cb.cstr());
+        return;
+    }
     out.clear();
     const int alen = strlen(a);
     const int blen = strlen(b);
@@ -74,8 +84,15 @@ void path_basename(String* out, string p) {
 
 // Everything before the final component: "/usr/bin" -> "/usr", "foo" -> ".".
 // POSIX edge cases: "/" -> "/", "" -> ".", and the slashes separating the two
-// parts are all dropped ("a//b" -> "a", "//a" -> "/").
+// parts are all dropped ("a//b" -> "a", "//a" -> "/"). `p` may be `out`'s own text.
 void path_dirname(String* out, string p) {
+    if (_string_holds(out, p)) {
+        String copy;
+        defer copy.free();
+        copy.append(p);
+        path_dirname(out, copy.cstr());
+        return;
+    }
     out.clear();
     const int n = strlen(p);
     int end = n;

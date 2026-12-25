@@ -46,8 +46,15 @@ int _url_is_unreserved(int c) {
 }
 
 // Percent-encode `s` into `out`. Every non-unreserved byte becomes %XX (so a
-// space becomes %20, not +).
+// space becomes %20, not +). `s` may be `out`'s own text.
 void url_encode(string s, String* out) {
+    if (_string_holds(out, s)) {
+        String copy;
+        defer copy.free();
+        copy.append(s);
+        url_encode(copy.cstr(), out);
+        return;
+    }
     const int64 n = strlen(s);
     for (i in 0..n) {
         const int c = (int)((uint8)s[i]);
@@ -507,8 +514,18 @@ int Url_resolve(Url* base, string ref, Url* out) {
 
 // Append the query parameter key=value, both percent-encoded, to the URL text
 // in `url`: after '?' when the URL has no query yet, else after '&'. A fragment
-// ("#...") stays at the end.
+// ("#...") stays at the end. The value may be `url`'s own text.
 void url_query_add(String* url, string key, string value) {
+    if (_string_holds(url, key) || _string_holds(url, value)) {
+        String k;
+        String v;
+        defer k.free();
+        defer v.free();
+        k.append(key);
+        v.append(value);
+        url_query_add(url, k.cstr(), v.cstr());
+        return;
+    }
     int64 hash = url.len;
     for (int64 i = url.len - 1; i >= 0; i--) {
         if (url.data[i] == '#') {

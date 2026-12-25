@@ -1,0 +1,32 @@
+// A String's own text as the argument of the call that changes it.
+import <io>;
+import <string>;
+import <path>;
+import <url>;
+
+int main() {
+    String s;
+    s.append("abc");
+    for (i in 0..200) s.push('x');
+    s.appendf("[%s]", s.cstr());
+    printf("%lld %c%c%c%c\n", s.len, s.data[203], s.data[204], s.data[206], s.data[407]);
+    s.from("name");
+    s.format("<%s>", s.cstr());
+    printf("%s\n", s.cstr());
+    s.format("%0300d", 7);
+    printf("%lld %c\n", s.len, s.data[299]);
+    s.clear();
+    s.append("/usr/local/bin");
+    path_dirname(&s, s.cstr());
+    path_join(&s, s.cstr(), "lib");
+    printf("%s\n", s.cstr());
+    s.clear();
+    s.append("http://h/cb#top");
+    url_query_add(&s, "next", s.cstr());
+    printf("%s\n", s.cstr());
+    s.clear();
+    s.append("a b c d e f g h");
+    url_encode(s.cstr(), &s);
+    printf("%s\n", s.cstr());
+    return 0;
+}
