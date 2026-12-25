@@ -4,28 +4,31 @@
 // state machine that talks to a Future<T> through the protocols below. Leaf
 // futures (e.g. the <net_async> primitives) implement those protocols directly.
 //
-// Future<T> layout is FIXED: `value` is LAST so the first three fields sit at the
+// Future<T> layout is FIXED: `value` is LAST so the header fields sit at the
 // same offsets for every T, which lets cancellation and the executor view any
 // future through the type-erased FutureHdr.
 //
-//   state: 0 PENDING, 1 WAITING, 2 READY, 3 CANCELLED   (atomic; §3 handshake)
+//   state: 0 PENDING, 1 WAITING, 2 READY, 3 CANCELLED, 7 FAILED   (atomic; §3 handshake)
 //   waker:   completion path — resume the awaiter (set by the awaiter)
 //   on_drop: cancel path — release own resources + cascade (set by the producer)
+//   error:   the exception a FAILED future carries until someone takes it, else null
 
 import <mem>;
 import <atomic>;
 
-// Type-erased view of the first three fields — same offsets for any Future<T>.
+// Type-erased view of the header fields — same offsets for any Future<T>.
 struct FutureHdr {
     int state;
     fn()->void waker;
     fn()->void on_drop;
+    *uint8 error;
 }
 
 struct Future<T> {
     int state;
     fn()->void waker;
     fn()->void on_drop;
+    *uint8 error;
     T value;
 }
 
@@ -47,11 +50,79 @@ const int CANCELLED = 3;
 const int DETACHED = 4;
 const int ORPHANED = 5;
 const int CLEANED = 6;
+// Terminal, as READY: the producer threw. `error` holds the exception, which an `await`
+// throws again.
+const int FAILED = 7;
 
 // Releases an exception object that was allocated but never thrown: the async lowering
 // keeps a copy of an exception while an awaiting finally runs, and frees the copy when
 // the frame ends without throwing it again.
 extern void __cxa_free_exception(*void p);
+
+// Throws a kept exception again (true) or releases it (false). The compiler makes it, in a
+// program that has a `throw`, and each failing async function sets it (always to the same
+// code): a program that does not throw needs no exception runtime.
+let _future_thrower: fn(*uint8, bool)->void;
+
+// Takes the exception a failed future carries (null when it did not fail).
+*uint8 _future_take(FutureHdr* f) {
+    *uint8 e = f.error;
+    f.error = null;
+    return e;
+}
+
+// Frees a future that finished, waker included, and any exception nobody took.
+void _future_release(FutureHdr* f) {
+    *uint8 e = _future_take(f);
+    if (e != null) { _future_thrower(e, false); }
+    free_closure(f.waker);
+    free_closure(f.on_drop);
+    free((*void)f);
+}
+
+// Producer side of a failure: keep the exception `e` and complete as FAILED, waking the
+// awaiter if it had parked. A future already terminal frees `e` (internal, called by the
+// code the compiler makes for an async function).
+void _future_fail(FutureHdr* f, *uint8 e, escaping fn(*uint8, bool)->void thrower) {
+    _future_thrower = thrower;
+    f.error = e;
+    if (atomic_cas(&f.state, PENDING, FAILED)) { return; }
+    if (atomic_cas(&f.state, WAITING, FAILED)) { f.waker(); return; }
+    _future_take(f);
+    _future_thrower(e, false);
+}
+
+// Throws the exception of the failed future `f`, freeing the future first (internal: an
+// `await` of a future that failed).
+void _future_raise(FutureHdr* f) {
+    *uint8 e = _future_take(f);
+    _future_release(f);
+    if (e != null) { _future_thrower(e, true); }
+}
+
+// For code that drives a future by hand, once it finished: throws the exception it failed
+// with, freeing the future (and the closure given to Future_poll); returns when it did not
+// fail.
+//
+//   if (Future_poll<int>(f, void() { EventLoop_stop(lp); }) == 0) { EventLoop_run(lp); }
+//   Future_check<int>(f);
+//   int n = f.value;
+void Future_check<T>(Future<T>* f) {
+    if (atomic_load(&f.state) == FAILED) { _future_raise((FutureHdr*)f); }
+}
+
+// A combinator's input finished: when it failed, `out` fails with its exception, the other
+// input is dropped, this one is freed (its waker aside, which the caller frees) and the
+// result is true.
+bool _future_input_failed(FutureHdr* done, FutureHdr* other, FutureHdr* out) {
+    if (atomic_load(&done.state) != FAILED) { return false; }
+    *uint8 e = _future_take(done);
+    done.waker = void() {};
+    Future_drop(other);
+    _future_release(done);
+    _future_fail(out, e, _future_thrower);
+    return true;
+}
 
 // A freshly allocated, pending future. waker/on_drop are set later by the
 // awaiter / producer. state starts PENDING (a plain store — not yet shared).
@@ -109,18 +180,19 @@ void Future_complete<T>(Future<T>* f, T v) {
 void _spawn_hdr(FutureHdr* f) {
     let reap: fn()->void = void() {
         let self: fn()->void = f.waker;       // this closure (f.waker == this)
+        *uint8 e = _future_take(f);
         free_closure(f.on_drop);   // == Future_free, type-agnostic
         free((*void)f);
-        free_closure(self);                   // free this closure's env (last act)
+        free_closure(self);                   // free this closure's env
+        if (e != null) { _future_thrower(e, true); }   // nobody awaits it: to whoever resumed it
     };
     f.waker = reap;
     if (atomic_cas(&f.state, PENDING, WAITING)) {      // PENDING -> WAITING: parked
         return;
     }
-    // Already terminal (READY): the waker never fires — free it and the future now.
-    free_closure(reap);
-    free_closure(f.on_drop);
-    free((*void)f);
+    // Already terminal: the waker never fires — free it and the future now (an exception
+    // is thrown to the caller).
+    _future_raise(f);
 }
 
 // _select2_hdr: complete with the index (0 or 1) of whichever of `a`/`b` finishes
@@ -134,12 +206,14 @@ Future<int>* _select2_hdr(FutureHdr* a, FutureHdr* b) {
     Future<int>* sel = future_new<int>();
     let onA: fn()->void = void() {
         let self: fn()->void = a.waker;
+        if (_future_input_failed(a, b, (FutureHdr*)sel)) { free_closure(self); return; }
         Future_drop(b);                  // loser: deregister + free (frees onB env too)
         Future_complete<int>(sel, 0);    // resumes the awaiter (reads a.value, frees a)
         free_closure(self);              // free onA env (last act)
     };
     let onB: fn()->void = void() {
         let self: fn()->void = b.waker;
+        if (_future_input_failed(b, a, (FutureHdr*)sel)) { free_closure(self); return; }
         Future_drop(a);
         Future_complete<int>(sel, 1);
         free_closure(self);
@@ -148,6 +222,8 @@ Future<int>* _select2_hdr(FutureHdr* a, FutureHdr* b) {
     if (!atomic_cas(&a.state, PENDING, WAITING)) {   // a already READY -> a wins
         free_closure(onA);                       // onA never fires (a won't be Future_drop'd)
         free_closure(onB);                       // onB was created but never armed
+        a.waker = void() {};
+        if (_future_input_failed(a, b, (FutureHdr*)sel)) { return sel; }
         Future_drop(b);                          // drop the loser (frees b's waker/on_drop/struct)
         Future_complete<int>(sel, 0);
         return sel;
@@ -155,6 +231,8 @@ Future<int>* _select2_hdr(FutureHdr* a, FutureHdr* b) {
     b.waker = onB;
     if (!atomic_cas(&b.state, PENDING, WAITING)) {   // b already READY -> b wins
         free_closure(onB);                       // onB never fires
+        b.waker = void() {};
+        if (_future_input_failed(b, a, (FutureHdr*)sel)) { return sel; }
         Future_drop(a);                          // a was armed (WAITING) -> Future_drop frees onA
         Future_complete<int>(sel, 1);
         return sel;
@@ -183,6 +261,11 @@ Future<int>* _join2_hdr(FutureHdr* a, FutureHdr* b) {
     let onA: fn()->void = void() {
         let self: fn()->void = a.waker;
         a.waker = void() {};
+        if (_future_input_failed(a, b, (FutureHdr*)j)) {
+            free((*void)cnt);
+            free_closure(self);
+            return;
+        }
         (*cnt)++;
         if (*cnt == 2) {
             free((*void)cnt);
@@ -193,6 +276,11 @@ Future<int>* _join2_hdr(FutureHdr* a, FutureHdr* b) {
     let onB: fn()->void = void() {
         let self: fn()->void = b.waker;
         b.waker = void() {};
+        if (_future_input_failed(b, a, (FutureHdr*)j)) {
+            free((*void)cnt);
+            free_closure(self);
+            return;
+        }
         (*cnt)++;
         if (*cnt == 2) {
             free((*void)cnt);
@@ -205,12 +293,21 @@ Future<int>* _join2_hdr(FutureHdr* a, FutureHdr* b) {
         (*cnt)++;
         free_closure(onA);
         a.waker = void() {};
+        if (_future_input_failed(a, b, (FutureHdr*)j)) {
+            free((*void)cnt);
+            free_closure(onB);
+            return j;
+        }
     }
     b.waker = onB;
     if (!atomic_cas(&b.state, PENDING, WAITING)) {  // b already done
         (*cnt)++;
         free_closure(onB);
         b.waker = void() {};
+        if (_future_input_failed(b, a, (FutureHdr*)j)) {
+            free((*void)cnt);
+            return j;
+        }
     }
     if (*cnt == 2) {   // both already done
         free((*void)cnt);
@@ -230,10 +327,13 @@ Future<int>* _join2_hdr(FutureHdr* a, FutureHdr* b) {
 }
 
 // Free a future's memory. The single owner (the awaiter, after reading value, or
-// Future_drop on cancel) calls this exactly once.
+// Future_drop on cancel) calls this exactly once. A future that failed and whose exception
+// nobody took (Future_check) throws it here, so an error is not lost.
 void Future_free<T>(Future<T>* f) {
+    *uint8 e = _future_take((FutureHdr*)f);
     free_closure(f.on_drop);   // release the producer's on_drop env
     free((*void)f);            // (== free the embedded frame for a coroutine future)
+    if (e != null) { _future_thrower(e, true); }
 }
 
 // Free a future that was driven by hand with Future_poll: release the resume
@@ -252,11 +352,15 @@ void Future_free_polled<T>(Future<T>* f) {
 // A coroutine whose cleanup suspended (it set DETACHED) keeps its frame: the cleanup
 // frees it when it ends. Dropping it again while that cleanup runs is a no-op.
 void Future_drop(FutureHdr* f) {
-    if (atomic_load(&f.state) >= DETACHED) {   // already dropped, cleanup still running
+    int now = atomic_load(&f.state);
+    if (now >= DETACHED && now != FAILED) {   // already dropped, cleanup still running
         return;
     }
     int old = atomic_swap(&f.state, CANCELLED);  // -> CANCELLED
-    if (old != READY) {                      // not already READY: release resources + cascade
+    if (old == FAILED) {                     // nobody will see its exception
+        *uint8 e = _future_take(f);
+        if (e != null) { _future_thrower(e, false); }
+    } else if (old != READY) {               // not finished: release resources + cascade
         f.on_drop();                     // (must NOT free f — Future_drop owns the free)
     }
     free_closure(f.waker);               // a parked awaiter's resume will never fire now

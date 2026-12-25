@@ -40,6 +40,11 @@ Future<Pair<A, B>>* join2v<A, B>(Future<A>* a, Future<B>* b) {
     let onA: fn()->void = void() {
         let self: fn()->void = a.waker;
         a.waker = void() {};
+        if (_future_input_failed((FutureHdr*)a, (FutureHdr*)b, (FutureHdr*)j)) {
+            free((*void)cnt);
+            free_closure(self);
+            return;
+        }
         (*cnt)++;
         if (*cnt == 2) {
             free((*void)cnt);
@@ -50,6 +55,11 @@ Future<Pair<A, B>>* join2v<A, B>(Future<A>* a, Future<B>* b) {
     let onB: fn()->void = void() {
         let self: fn()->void = b.waker;
         b.waker = void() {};
+        if (_future_input_failed((FutureHdr*)b, (FutureHdr*)a, (FutureHdr*)j)) {
+            free((*void)cnt);
+            free_closure(self);
+            return;
+        }
         (*cnt)++;
         if (*cnt == 2) {
             free((*void)cnt);
@@ -62,12 +72,21 @@ Future<Pair<A, B>>* join2v<A, B>(Future<A>* a, Future<B>* b) {
         (*cnt)++;
         free_closure(onA);
         a.waker = void() {};
+        if (_future_input_failed((FutureHdr*)a, (FutureHdr*)b, (FutureHdr*)j)) {
+            free((*void)cnt);
+            free_closure(onB);
+            return j;
+        }
     }
     b.waker = onB;
     if (!atomic_cas(&b.state, PENDING, WAITING)) {   // b already done
         (*cnt)++;
         free_closure(onB);
         b.waker = void() {};
+        if (_future_input_failed((FutureHdr*)b, (FutureHdr*)a, (FutureHdr*)j)) {
+            free((*void)cnt);
+            return j;
+        }
     }
     if (*cnt == 2) {
         free((*void)cnt);
@@ -90,6 +109,7 @@ Future<Either<A, B>>* select2v<A, B>(Future<A>* a, Future<B>* b) {
     // a finishes first: take its value as Left, drop b, free a, complete sel.
     let onA: fn()->void = void() {
         let self: fn()->void = a.waker;
+        if (_future_input_failed((FutureHdr*)a, (FutureHdr*)b, (FutureHdr*)sel)) { free_closure(self); return; }
         A av = a.value;
         Future_drop((FutureHdr*)b);                       // loser (frees onB env if armed)
         Future_free<A>(a);                                // winner consumed
@@ -98,6 +118,7 @@ Future<Either<A, B>>* select2v<A, B>(Future<A>* a, Future<B>* b) {
     };
     let onB: fn()->void = void() {
         let self: fn()->void = b.waker;
+        if (_future_input_failed((FutureHdr*)b, (FutureHdr*)a, (FutureHdr*)sel)) { free_closure(self); return; }
         B bv = b.value;
         Future_drop((FutureHdr*)a);
         Future_free<B>(b);
@@ -109,6 +130,8 @@ Future<Either<A, B>>* select2v<A, B>(Future<A>* a, Future<B>* b) {
     if (!atomic_cas(&a.state, PENDING, WAITING)) {            // a already READY -> a wins
         free_closure(onA);                                // onA never fires
         free_closure(onB);                                // onB never armed
+        a.waker = void() {};
+        if (_future_input_failed((FutureHdr*)a, (FutureHdr*)b, (FutureHdr*)sel)) { return sel; }
         A av = a.value;
         Future_free<A>(a);
         Future_drop((FutureHdr*)b);
@@ -118,6 +141,8 @@ Future<Either<A, B>>* select2v<A, B>(Future<A>* a, Future<B>* b) {
     b.waker = onB;
     if (!atomic_cas(&b.state, PENDING, WAITING)) {            // b already READY -> b wins
         free_closure(onB);                                // onB never fires
+        b.waker = void() {};
+        if (_future_input_failed((FutureHdr*)b, (FutureHdr*)a, (FutureHdr*)sel)) { return sel; }
         Future_drop((FutureHdr*)a);                       // a armed -> drop frees onA
         B bv = b.value;
         Future_free<B>(b);
