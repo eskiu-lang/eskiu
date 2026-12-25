@@ -334,7 +334,11 @@ void _json_leaf(String* out, JsonValue* v) {
         out.append(v.boolean != 0 ? "true" : "false");
     }
     else if (v.kind == JNumber) {
-        _json_number(out, v.num);
+        if (v._int != 0 && (double)v._int == v.num) {
+            String_appendf(out, "%lld", v._int);
+        } else {
+            _json_number(out, v.num);
+        }
     }
     else if (v.kind == JString) {
         if (v.str.data == null) {

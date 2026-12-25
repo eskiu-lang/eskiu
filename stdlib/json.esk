@@ -219,6 +219,9 @@ struct JsonValue {
     *JsonValue _at;
     int _at_i;
     int _arena;       // 1: part of a JsonDoc, which owns it and its strings
+    // The integer a JNumber was made from, when num is its double: past 2^53 num alone is not
+    // exact. Setting num by hand leaves it unused.
+    int64 _int;
 }
 
 // alloc zero-fills, so num is 0, boolean is 0, and str/key/child/next are null.
@@ -330,8 +333,10 @@ int JsonValue_len(JsonValue* v) {
     return null;
 }
 
+// The number as an integer: exact for one written without a fraction or exponent that fits
+// an int64 (and for JsonValue_int), else num truncated.
 int64 JsonValue_as_int(JsonValue* v) {
-    return (int64)v.num;
+    return (double)v._int == v.num ? v._int : (int64)v.num;
 }
 
 double JsonValue_as_double(JsonValue* v) {

@@ -1,0 +1,33 @@
+// A JSON integer keeps its 64 bits: past 2^53 a double alone does not hold it (a snowflake id
+// came back as another number).
+import <json>;
+import <string>;
+extern int printf(string fmt, ...);
+
+void show(string src) {
+    *JsonValue v = json_parse(src);
+    let out: String;  out.init(32);
+    JsonValue_stringify(v, &out);
+    printf("%s -> %lld %s\n", src, JsonValue_as_int(v), out.cstr());
+    out.free();
+    JsonValue_free(v);
+}
+
+int main() {
+    const string[14] srcs = {"9007199254740993", "-9007199254740993", "9223372036854775807", "-9223372036854775808",
+        "9223372036854775808", "-9223372036854775809", "18446744073709551616", "0", "-0", "42", "42.0", "1.5e1", "1.75", "-3.99"};
+    for (s in srcs) { show(s); }
+    JsonDoc doc = json_parse_doc("{\"id\": [1234567890123456789, 7]}");
+    printf("doc %lld %lld\n", JsonValue_as_int(json_get(doc.root, "id[0]")), JsonValue_as_int(json_get(doc.root, "id[1]")));
+    JsonDoc_free(&doc);
+    *JsonValue v = JsonValue_int(-1234567890123456789);
+    let out: String;  out.init(32);
+    JsonValue_stringify(v, &out);
+    printf("%s %lld\n", out.cstr(), JsonValue_as_int(v));
+    v.num = 2.5;
+    JsonValue_stringify(v, &out);
+    printf("%s %lld\n", out.cstr(), JsonValue_as_int(v));
+    out.free();
+    JsonValue_free(v);
+    return 0;
+}

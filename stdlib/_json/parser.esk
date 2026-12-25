@@ -12,6 +12,7 @@ struct _JParser {
     int err;     // 0 = ok, 1 = malformed
     int depth;   // arrays/objects currently open
     *_JArena arena;   // json_parse_doc: nodes and strings come from it
+    int64 ival;       // the last number read, when it was an integer that fits (else 0)
     String scratch;   // with an arena: each string is read here, then copied in
 }
 
@@ -247,6 +248,7 @@ const double[23] _json_pow10 = {1e0, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9
 // which reads the number in place.
 double _JParser_read_number(_JParser* self) {
     const int start = self.pos;
+    self.ival = 0;
     bool neg = false;
     if (self.src[self.pos] == '-') {
         neg = true;
@@ -313,6 +315,9 @@ double _JParser_read_number(_JParser* self) {
             self.pos++;
         }
         scale = eneg ? scale - ev : scale + ev;
+    }
+    if (!slow && scale == 0 && mant <= (uint64)9223372036854775807 + (neg ? 1 : 0)) {
+        self.ival = neg ? (int64)((uint64)0 - mant) : (int64)mant;
     }
     if (!slow && sig <= 15 && scale >= -22 && scale <= 22) {
         double d = (double)mant;
@@ -503,6 +508,7 @@ void _JParser_word(_JParser* self, string word) {
     if (c == '-' || _JParser_is_digit(c) == 1) {
         *JsonValue v = _JParser_node(self, JNumber);
         v.num = _JParser_read_number(self);
+        v._int = self.ival;
         return v;
     }
     self.err = 1;

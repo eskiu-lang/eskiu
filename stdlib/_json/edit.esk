@@ -48,6 +48,7 @@
 *JsonValue JsonValue_int(int64 i) {
     *JsonValue v = JsonValue_new(JNumber);
     v.num = (double)i;
+    v._int = i;
     return v;
 }
 
