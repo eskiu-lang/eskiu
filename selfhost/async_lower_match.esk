@@ -538,14 +538,14 @@ void al_build_drop(*AlCtx c, int i) {
             List_push<*ExprNode>(&ca, al_int(6));
             List<*StmtNode> rb;
             List_init<*StmtNode>(&rb, 1);
-            List_push<*StmtNode>(&rb, al_return(null));
+            List_push<*StmtNode>(&rb, al_leave(0));
             al_push(c, e, al_if(al_call("atomic_cas", &ca), al_block(&rb), null));
             List<*ExprNode> fa;
             List_init<*ExprNode>(&fa, 1);
             List_push<*ExprNode>(&fa, mk_cast("*void", mk_ident(al_frp)));
             al_push(c, e, al_exprstmt(al_call("free", &fa)));
         }
-        al_push(c, e, al_return(null));
+        al_push(c, e, al_leave(0));
     }
     c.dfr = saved;
     c.cur_region = sreg;

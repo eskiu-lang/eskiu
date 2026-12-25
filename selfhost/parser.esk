@@ -53,6 +53,7 @@ List<string> g_genericnames;   // generic fns + generic enum variants (`Name<...
 List<string> g_localvars;      // locals + params in scope (a local named like a type shadows it)
 int g_cur_pack;                // active `#pragma pack(N)` alignment (0 = natural)
 List<int> g_pack_stack;        // saved pack values for `pack(push, N)` / `pack(pop)`
+int g_throws = 0;             // a `throw` is written in some input (async_lower)
 List<string> g_link_libs;      // `#pragma link("name")` libraries, first-seen order, no dups
 List<string> g_tparams;        // type params of the generic fn/struct being parsed (`(*T)x`)
 // g_stdlib_root, g_pkg_names and g_pkg_roots are in module_label.esk (part of ast.esk).

@@ -416,6 +416,7 @@ void parse_asm_operands(Parser* p, List<*StmtNode>* items, int kind) {
         p_adv(p);
         *StmtNode s = ast_new_stmt();
         s.kind = SK_THROW;
+        g_throws = 1;
         s.expr = parse_expr(p);
         p_expect(p, SEMICOLON, "Expected ';'");
         return s;

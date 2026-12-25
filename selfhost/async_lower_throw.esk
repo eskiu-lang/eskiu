@@ -1,0 +1,161 @@
+// async_lower_throw.esk: exceptions that leave an async function (part of async_lower.esk, imported in order)
+//
+// Only in a program that has a `throw` (al_throws): the states are a step function, and the
+// resume function calls it inside a try, keeps what it throws in the future (FAILED) and
+// publishes a completion outside that try.
+
+// The `return` of a state: whether the function finished, when the states are a step function.
+*StmtNode al_leave(int done) {
+    if (al_throws == 1) {
+        return al_return(al_int(done));
+    }
+    return al_return(null);
+}
+
+// A `defer` in a statement, in any block of it (mirrors the C++ stmtHasDefer).
+int al_has_defer(*StmtNode s) {
+    if (s == null) {
+        return 0;
+    }
+    if (s.kind == SK_DEFER) {
+        return s.is_err == 0 ? 1 : 0;
+    }
+    if (al_has_defer(s.s1) == 1 || al_has_defer(s.s2) == 1) {
+        return 1;
+    }
+    for (i in 0..List_len<*StmtNode>(&s.items)) {
+        if (al_has_defer(List_get<*StmtNode>(&s.items, i)) == 1) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+// The function's own defers run too when an exception leaves it: its states form a region.
+void al_fn_defers(*AlCtx c, List<*StmtNode>* body) {
+    c.fn_region = 0 - 1;
+    if (al_throws == 0) {
+        return;
+    }
+    int defers = 0;
+    for (i in 0..List_len<*StmtNode>(body)) {
+        if (al_has_defer(List_get<*StmtNode>(body, i)) == 1) {
+            defers = 1;
+        }
+    }
+    if (defers == 1) {
+        List_push<int>(&c.rg_parent, 0 - 1);
+        List_push<int>(&c.rg_start, 0);
+        List_push<int>(&c.rg_base, 0);
+        List_push<*StmtNode>(&c.rg_fin, null);
+        c.fn_region = 0;
+        c.cur_region = 0;
+    }
+}
+
+*ExprNode al_atomic_load(*ExprNode state) {
+    List<*ExprNode> a;
+    List_init<*ExprNode>(&a, 1);
+    List_push<*ExprNode>(&a, mk_un("&", state));
+    return al_call("atomic_load", &a);
+}
+
+// `if (atomic_load(&fr.awf.state) == 7) _future_raise((*FutureHdr)fr.awf);`
+*StmtNode al_raise_failed(string awf) {
+    List<*ExprNode> a;
+    List_init<*ExprNode>(&a, 1);
+    List_push<*ExprNode>(&a, mk_cast("*FutureHdr", al_fr(awf)));
+    List<*StmtNode> b;
+    List_init<*StmtNode>(&b, 1);
+    List_push<*StmtNode>(&b, al_exprstmt(al_call("_future_raise", &a)));
+    return al_if(mk_bin("==", al_atomic_load(al_member(al_fr(awf), "state")), al_int(7)), al_block(&b), null);
+}
+
+// Throws the kept exception `n` again.
+*StmtNode al_throw_again(string n) {
+    *StmtNode th = ast_new_stmt();
+    th.kind = SK_THROW;
+    th.expr = mk_ident(n);
+    th.is_err = 1;
+    List<*StmtNode> b;
+    List_init<*StmtNode>(&b, 1);
+    List_push<*StmtNode>(&b, th);
+    return al_block(&b);
+}
+
+// The resume function's body (mirrors the C++ stepAndPublish):
+//   int r = 0; *uint8 x = null;
+//   try { r = <step>(fr); } catch (any, copied) { x = <copy>; }
+//   if (x != null) {
+//       if (atomic_load(&fr.ret.state) >= 3) throw x again;   // a dropped future's cleanup
+//       <release what the frame owns>
+//       _future_fail((*FutureHdr)&fr.ret, x, void(*uint8 e, bool again) { throw or free e });
+//       return;
+//   }
+//   if (r == 1) { <publish the completion> }
+*StmtNode al_step_and_publish(*AlCtx c, string stepN, string cx) {
+    string r = fresh_name("__done", c.used);
+    string x = fresh_name("__err", c.used);
+    string e = fresh_name("__thrown", c.used);
+    List<*StmtNode> body;
+    List_init<*StmtNode>(&body, 5);
+    List_push<*StmtNode>(&body, mk_vardecl(r, "int", al_int(0), 0));
+    List_push<*StmtNode>(&body, mk_vardecl(x, "*uint8", mk_cast("*uint8", al_int(0)), 0));
+
+    List<*StmtNode> run;
+    List_init<*StmtNode>(&run, 1);
+    List_push<*StmtNode>(&run, al_assign(mk_ident(r), al_resume_call(stepN)));
+    List<*StmtNode> keep;
+    List_init<*StmtNode>(&keep, 1);
+    List_push<*StmtNode>(&keep, al_assign(mk_ident(x), mk_ident(cx)));
+    *StmtNode cn = ast_new_stmt();
+    cn.kind = SK_CATCH;
+    cn.name = str_concat("*uint8 ", cx);
+    cn.is_err = 1;
+    cn.s1 = al_block(&keep);
+    *StmtNode tr = ast_new_stmt();
+    tr.kind = SK_TRY;
+    tr.s1 = al_block(&run);
+    List_init<*StmtNode>(&tr.items, 1);
+    List_push<*StmtNode>(&tr.items, cn);
+    List_push<*StmtNode>(&body, tr);
+
+    *DeclNode sig = ast_new_decl();
+    let ep: Param;
+    ep.name = e;
+    ep.ty = "*uint8";
+    List_push<Param>(&sig.params, ep);
+    let tp: Param;
+    tp.name = fresh_name("__again", c.used);
+    tp.ty = "bool";
+    List_push<Param>(&sig.params, tp);
+    List<*ExprNode> xa;
+    List_init<*ExprNode>(&xa, 1);
+    List_push<*ExprNode>(&xa, mk_cast("*void", mk_ident(e)));
+    List<*StmtNode> tb;
+    List_init<*StmtNode>(&tb, 2);
+    List_push<*StmtNode>(&tb, al_if(mk_ident(tp.name), al_throw_again(e), null));
+    List_push<*StmtNode>(&tb, al_exprstmt(al_call("__cxa_free_exception", &xa)));
+    *ExprNode thrower = ast_new_expr();
+    thrower.kind = EK_LAMBDA;
+    thrower.sval = lambda_sig("void", sig);
+    thrower.stmt = al_block(&tb);
+    List<*ExprNode> fa;
+    List_init<*ExprNode>(&fa, 3);
+    List_push<*ExprNode>(&fa, mk_cast("*FutureHdr", mk_un("&", al_fr(al_fret))));
+    List_push<*ExprNode>(&fa, mk_ident(x));
+    List_push<*ExprNode>(&fa, thrower);
+    List<*StmtNode> failed;
+    List_init<*StmtNode>(&failed, 4);
+    List_push<*StmtNode>(&failed, al_if(mk_bin(">=", al_atomic_load(al_member(al_fr(al_fret), "state")), al_int(3)), al_throw_again(x), null));
+    List_push<*StmtNode>(&failed, al_exc_free);
+    List_push<*StmtNode>(&failed, al_exprstmt(al_call("_future_fail", &fa)));
+    List_push<*StmtNode>(&failed, al_return(null));
+    List_push<*StmtNode>(&body, al_if(mk_bin("!=", mk_ident(x), mk_cast("*uint8", al_int(0))), al_block(&failed), null));
+
+    List<*StmtNode> done;
+    List_init<*StmtNode>(&done, 2);
+    al_publish_state(&done);
+    List_push<*StmtNode>(&body, al_if(mk_bin("==", mk_ident(r), al_int(1)), al_block(&done), null));
+    return al_block(&body);
+}

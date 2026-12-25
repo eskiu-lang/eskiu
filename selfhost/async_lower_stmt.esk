@@ -68,7 +68,7 @@ int al_lower_item(*AlCtx c, *StmtNode s, int cur) {
             List<*StmtNode> pk;
             List_init<*StmtNode>(&pk, 2);
             List_push<*StmtNode>(&pk, al_assign(al_fr(al_fawt), mk_cast("*FutureHdr", al_fr(awf))));
-            List_push<*StmtNode>(&pk, al_return(null));
+            List_push<*StmtNode>(&pk, al_leave(0));
             al_push(c, cur, al_if(mk_bin("==", poll, al_int(0)), al_block(&pk), null));
             al_goto(c, cur, next);
             // Dropped while parked here: the pending defers and finally blocks run.
@@ -88,6 +88,9 @@ int al_lower_item(*AlCtx c, *StmtNode s, int cur) {
                 List_push<AlSnap>(&c.ds_snap, dsn);
             }
             al_push(c, next, al_assign(al_fr(al_fawt), mk_cast("*FutureHdr", al_int(0))));
+            if (al_throws == 1) {
+                al_push(c, next, al_raise_failed(awf));
+            }
             al_push(c, next, al_assign(al_fr(s.name), al_member(al_fr(awf), "value")));
             *ExprNode fw = ast_new_expr();                // the waker's env (C++: free_closure too)
             fw.kind = EK_FREECLOSURE;
@@ -184,7 +187,8 @@ int al_lower_stmt(*AlCtx c, *StmtNode s, int cur) {
     // awaits) no `return`, whose exit must leave the try's region or run the cleanup in
     // states → emit verbatim in this state.
     int in_region = 0;
-    if (List_get<int>(&c.st_region, cur) != 0 - 1) {
+    int creg = List_get<int>(&c.st_region, cur);
+    if (creg != 0 - 1 && creg != c.fn_region) {
         in_region = 1;
     }
     if (al_frames_await(&c.dfr, 0, List_len<List<*StmtNode>>(&c.dfr)) == 1) {

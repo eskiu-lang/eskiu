@@ -39,6 +39,9 @@ string al_frp = "__fr";
 string al_fst = "st";
 string al_fret = "ret";
 string al_fawt = "awaiting";
+// The program has a `throw`: the states go in a step function (1: finished, 0: parked), which
+// the resume function calls inside a try, keeping what it throws in the future.
+int al_throws = 0;
 // The frame fields of the function being lowered (name + declared type), so a
 // `sizeof(local)` can be rewritten to the local's type once the local is a frame field.
 List<Param>* al_cur_fields = null;
@@ -309,6 +312,7 @@ void al_rewrite(*ExprNode e, List<string>* vars) {
 // The rest of async_lower.esk, in these parts (imported in order):
 import "async_lower_types.esk";
 import "async_lower_transform.esk";
+import "async_lower_throw.esk";
 import "async_lower_stmt.esk";
 import "async_lower_generalize.esk";
 import "async_lower_match.esk";

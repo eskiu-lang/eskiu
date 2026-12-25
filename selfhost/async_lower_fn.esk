@@ -35,6 +35,8 @@ void al_transform(*Program prog, *DeclNode d, List<*DeclNode>* out) {
     }
     string frameT = str_concat(frameName, al_tps);   // the frame type's spelling
     string resumeN = fresh_name(str_concat("__", str_concat(name, "_resume")), &used);
+    al_throws = g_throws;
+    string stepN = al_throws == 1 ? fresh_name(str_concat("__", str_concat(name, "_step")), &used) : resumeN;
     al_frp = fresh_name("__fr", &used);
     al_fst = fresh_name("st", &used);
     al_fret = fresh_name("ret", &used);
@@ -146,6 +148,7 @@ void al_transform(*Program prog, *DeclNode d, List<*DeclNode>* out) {
         al_free_rebind_items(&dbody, &owned);
     }
 
+    al_fn_defers(&c, &dbody);
     int entry = al_newst(&c);                  // state 0
     int exit = al_lower_seq(&c, &dbody, entry);
     // Falling off the end: `async void` completes with unit 0; a non-void fn that falls
@@ -154,7 +157,7 @@ void al_transform(*Program prog, *DeclNode d, List<*DeclNode>* out) {
         if (str_eq(d.ret_type, "void") == 1) {
             al_complete(&c, exit, al_int(0));
         } else {
-            al_push(&c, exit, al_return(null));
+            al_push(&c, exit, al_leave(0));
         }
     }
     // Wrapping and the cancellation states can each produce states the other needs.
@@ -209,7 +212,7 @@ void al_transform(*Program prog, *DeclNode d, List<*DeclNode>* out) {
     }
 
     // resume fn: while (1) { if (fr.st==0){…} else if (fr.st==1){…} … else return; }
-    *StmtNode chain = al_return(null);
+    *StmtNode chain = al_leave(0);
     int si = List_len<List<*StmtNode>>(&c.states) - 1;
     while (si >= 0) {
         List<*StmtNode> body = List_get<List<*StmtNode>>(&c.states, si);
@@ -239,8 +242,8 @@ void al_transform(*Program prog, *DeclNode d, List<*DeclNode>* out) {
     }
     List_push<*StmtNode>(&rb, wh);
     *DeclNode resumeFn = new_decl(DK_FUNCTION);
-    resumeFn.name = resumeN;
-    resumeFn.ret_type = "void";
+    resumeFn.name = stepN;
+    resumeFn.ret_type = al_throws == 1 ? "int" : "void";
     resumeFn.body = al_block(&rb);
     List_init<Param>(&resumeFn.params, 1);
     let fp: Param;
@@ -248,6 +251,17 @@ void al_transform(*Program prog, *DeclNode d, List<*DeclNode>* out) {
     fp.ty = str_concat("*", frameT);
     List_push<Param>(&resumeFn.params, fp);
     resumeFn.type_params = d.type_params;
+    *DeclNode stepFn = null;
+    if (al_throws == 1) {
+        stepFn = resumeFn;
+        resumeFn = new_decl(DK_FUNCTION);
+        resumeFn.name = resumeN;
+        resumeFn.ret_type = "void";
+        resumeFn.body = al_step_and_publish(&c, stepN, cx);
+        List_init<Param>(&resumeFn.params, 1);
+        List_push<Param>(&resumeFn.params, fp);
+        resumeFn.type_params = d.type_params;
+    }
 
     // ctor: *Future<Tret> name(params) { fr = alloc<frameT>(1); init; resume(fr); return &fr.ret; }
     List<*StmtNode> ctor;
@@ -308,6 +322,9 @@ void al_transform(*Program prog, *DeclNode d, List<*DeclNode>* out) {
     }
 
     List_push<*DeclNode>(out, frameD);
+    if (stepFn != null) {
+        List_push<*DeclNode>(out, stepFn);
+    }
     List_push<*DeclNode>(out, resumeFn);
     List_push<*DeclNode>(out, ctorFn);
 }

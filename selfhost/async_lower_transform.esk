@@ -10,6 +10,7 @@ struct AlSnap {
 
 // Shared state-graph context, threaded by pointer through the recursive lowering.
 struct AlCtx {
+    int fn_region;   // the region of the function's own defers (only when al_throws), or -1
     *Program prog;
     string resumeN;
     List<string> vars;             // frame variable names (locals → fr.<name>)
@@ -239,11 +240,20 @@ void al_emit_defers(*AlCtx c, List<*StmtNode>* out, int downTo) {
 // Releases the exceptions captured for an awaiting cleanup that never rethrew them (filled
 // in once every capture is known), run when the frame is finished.
 *StmtNode al_exc_free = null;
-// Publish the completion (the value is already in fr.ret.value), then return.
+// Publish the completion (the value is already in fr.ret.value), then return. The awaiter
+// must not run inside the step's try: there the resume function publishes.
 void al_publish(List<*StmtNode>* out) {
     if (al_exc_free != null) {
         List_push<*StmtNode>(out, al_exc_free);
     }
+    if (al_throws == 1) {
+        List_push<*StmtNode>(out, al_leave(1));
+        return;
+    }
+    al_publish_state(out);
+}
+
+void al_publish_state(List<*StmtNode>* out) {
     List<*ExprNode> sa;
     List_init<*ExprNode>(&sa, 2);
     List_push<*ExprNode>(&sa, mk_un("&", al_member(al_fr(al_fret), "state")));
