@@ -9,8 +9,20 @@ project follows the compatibility rules in [docs/lang/stability.md](docs/lang/st
 
 ## [Unreleased]
 
+### Added
+
+- `Future_check(f)` (`<future>`): for code that drives a future by hand, throws the exception
+  the future failed with.
+
 ### Fixed
 
+- An exception thrown by an async function after a suspension reaches the `try` that awaits
+  it. It used to end the program with "uncaught exception", because it left through the event
+  loop. The future keeps the exception and the `await` throws it, also when it was thrown
+  before the first suspension, which leaked the function's frame. Pending `defer`s run on the
+  way out, and `select2` and `join2` fail with the input that failed. `Future<T>` has a new
+  header field, `error`: code that copies its layout must follow it, and a `try` around a
+  call that is not awaited there now has to be around the `await`.
 - `eskiuc fetch` no longer fails now and then with "unable to read tree" right after
   updating a package: git's automatic gc, which a fetch can start in the background, is off
   for the package mirrors, so it cannot repack one while a checkout reads it.

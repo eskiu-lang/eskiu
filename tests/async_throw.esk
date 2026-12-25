@@ -1,0 +1,115 @@
+// An exception that leaves an async function is thrown by whoever awaits it, whether it
+// was thrown before or after a suspension; defers and finally blocks run on the way, and
+// spawn, select2, join2 and a drop account for it.
+import <io>;
+import <mem>;
+import <future>;
+import <futureval>;
+import <eventloop>;
+import <timer>;
+
+EventLoop* g;
+int cleanups = 0;
+
+struct Bad { int code; double at; }
+
+async int late(int ms, string what) {
+    defer cleanups++;
+    if (ms > 0) { await timer_after(g, ms); }
+    if (ms >= 0) { throw what; }
+    await timer_after(g, 1);
+    return 1;
+}
+
+async int plain(int ms) {
+    await timer_after(g, ms);
+    throw Bad{code: 42, at: 1.5};
+    return 0;
+}
+
+async int fine(int ms, int v) { await timer_after(g, ms); return v; }
+
+async int middle(int ms) {
+    int n = await late(ms, "deep");
+    printf("not reached\n");
+    return n + 1;
+}
+
+async int slow_cleanup() {
+    defer { await timer_after(g, 1); printf("slow cleanup\n"); }
+    await timer_after(g, 1);
+    throw "slow";
+    return 0;
+}
+
+async int in_finally() {
+    try { await late(1, "inner"); }
+    finally { await timer_after(g, 1); printf("finally\n"); }
+    return 0;
+}
+
+async int from_loop(int[4] xs) {
+    defer cleanups++;
+    for (x in xs) { if (x == 3) { return x * 10; } }
+    await timer_after(g, 1);
+    return 0;
+}
+
+async T generic<T>(T v, bool bad) {
+    defer cleanups++;
+    await timer_after(g, 1);
+    if (bad) { throw v; }
+    return v;
+}
+
+async void cases() {
+    for (ms in 0..2) {
+        try { await late(ms, "thrown"); printf("no\n"); }
+        catch (string s) { printf("caught %s\n", s); }
+    }
+    try { await plain(1); } catch (Bad b) { printf("struct %d %.1f\n", b.code, b.at); }
+    try { await middle(1); } catch (string s) { printf("two levels %s\n", s); }
+    try { await slow_cleanup(); } catch (string s) { printf("after it %s\n", s); }
+    try { await in_finally(); } catch (string s) { printf("then %s\n", s); }
+    int[4] xs = {1, 2, 3, 4};
+    printf("loop %d\n", await from_loop(xs));
+    printf("generic %d\n", await generic<int>(5, false));
+    try { await generic<int>(6, true); } catch (int n) { printf("generic threw %d\n", n); }
+    printf("cleanups %d\n", cleanups);
+
+    try { await select2(late(1, "first"), fine(50, 1)); } catch (string s) { printf("select %s\n", s); }
+    try { await select2(fine(50, 1), late(0, "second")); } catch (string s) { printf("select %s\n", s); }
+    try { await join2(fine(1, 1), late(3, "join")); } catch (string s) { printf("join %s\n", s); }
+    try { await join2(late(0, "join now"), fine(50, 1)); } catch (string s) { printf("join %s\n", s); }
+    try { await select2v<int, int>(late(1, "value"), fine(50, 1)); } catch (string s) { printf("select2v %s\n", s); }
+    try { await join2v<int, int>(late(2, "pair"), fine(1, 1)); } catch (string s) { printf("join2v %s\n", s); }
+
+    Future<int>* dropped = late(0, "never seen");
+    Future_drop((FutureHdr*)dropped);
+    dropped = late(1, "never seen");
+    await timer_after(g, 4);
+    Future_drop((FutureHdr*)dropped);
+    printf("dropped\n");
+    EventLoop_stop(g);
+}
+
+int main() {
+    g = el_new(16);
+    spawn(cases());
+    EventLoop_run(g);
+
+    // Driven by hand: Future_check throws it, and so does freeing a failure nobody took.
+    Future<int>* f = late(1, "by hand");
+    try {
+        if (Future_poll<int>(f, void() { EventLoop_stop(g); }) == 0) { EventLoop_run(g); }
+        Future_check<int>(f);
+        printf("no\n");
+    } catch (string s) { printf("check %s\n", s); }
+    f = late(0, "unseen");
+    try { Future_free<int>(f); printf("no\n"); } catch (string s) { printf("free %s\n", s); }
+
+    // A spawned task has nobody to throw to: the event loop's caller gets it.
+    try { spawn(late(1, "task")); EventLoop_run(g); } catch (string s) { printf("spawned %s\n", s); }
+    EventLoop_free(g);
+    return 0;
+}

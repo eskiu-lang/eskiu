@@ -96,7 +96,7 @@ struct Future<T> {
 }
 ```
 
-A **type-erased header** aliasing the first three fields for any `T`:
+A **type-erased header** aliasing its header fields for any `T`:
 
 ```eskiu
 struct FutureHdr { int state; fn()->void waker; fn()->void on_drop; }
@@ -346,7 +346,7 @@ cleanup runs) is released with `__cxa_free_exception` when the frame finishes.
 
 ---
 
-## 5. Field walk: why `{state, waker, on_drop, value}` survives everything
+## 5. Field walk: why `{state, waker, on_drop, error, value}` survives everything
 
 | Await source | Completes via | Drops via | New field? |
 |---|---|---|---|
@@ -358,8 +358,10 @@ cleanup runs) is released with `__cxa_free_exception` when the frame finishes.
 | **UI: bg work → UI-thread continuation** | worker §3.2; waker enqueues on UI executor | parent `on_drop` | no |
 | `select2`/`join2` | first (or last) child §3.2 | parent drops losers | no |
 
-- **No `error` field**: fallible async returns `Future<Result<T,E>>`; error rides
-  in `value`, composes with `?`.
+- **`error`**: a fallible async function returns `Future<Result<T,E>>` and the error rides in
+  `value`, composing with `?`. An exception that leaves the function rides in the header's
+  `error` with the state `FAILED` (7), and the `await` throws it again: see
+  [async-exceptions.md](async-exceptions.md).
 - **No `waker_ctx`/`dropctx`/`executor` field in `Future`**: closures capture by
   value, so the resume thunk (and any executor it targets) live in the waker's env.
 - **No lock field**: the atomic `state` handshake (§3) replaces a per-future lock.
@@ -535,7 +537,7 @@ async function in existence):**
 
 - `Future<T>` field set **and order**: `{ int state; fn()->void waker; fn()->void
   on_drop; T value; }`, `value` **last** so the header is type-erasable (§2.1).
-- `FutureHdr` aliases the first three fields.
+- `FutureHdr` aliases its header fields.
 - `state` is **atomic**, four values `PENDING/WAITING/READY/CANCELLED`, with
   acquire/release ordering and the single-winner terminal swap (§3). A coroutine future
   dropped with an awaiting cleanup also passes through `DETACHED/ORPHANED/CLEANED`

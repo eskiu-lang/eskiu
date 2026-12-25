@@ -1289,6 +1289,14 @@ any other: a `return` value is kept while the cleanup awaits, several defers sti
 last-registered first, and an exception unwinding through the try is thrown again once
 the `finally` finishes.
 
+An exception that leaves an async function, before or after a suspension, is kept in its
+future and thrown by the `await` of that future, in the function that awaits. Its pending
+`defer`s and `finally` blocks run first. A `select2` or `join2` fails with the first input that
+fails and drops the other. A task given to `spawn` has nobody awaiting it, so its exception
+goes to whatever resumed it, normally the caller of `EventLoop_run`. Code that drives a future
+by hand calls `Future_check(f)` when it finishes; freeing a failed future without it throws
+too, and dropping one discards the exception.
+
 A future dropped while suspended runs the `finally` blocks and `defer`s pending at its
 await once, innermost first, after the future it was awaiting has been dropped. When that
 cleanup awaits, it runs detached, like a task given to `spawn`: `Future_drop` returns while
