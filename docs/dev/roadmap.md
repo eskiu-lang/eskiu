@@ -55,14 +55,7 @@ first-class in the language without giving up general systems use.
   oracle checked against clang, a negative-program corpus, and the stdlib parsers under
   AddressSanitizer).
 
-## Next: 0.17.1
-
-A patch release of fixes and additions that break nothing: UDP sockets and `NetAddr` in
-`<net>` ([`udp-design.md`](udp-design.md)), `net_set_nonblocking`, the REPL on Windows,
-`strtok`, function values on 32-bit cross targets, and the emscripten heap and stack
-defaults. The list is the `[Unreleased]` section of the changelog.
-
-## Next: 0.18
+## Next: 0.19
 
 - **Build times.** Measured on `examples/scripts/organize.esk` (11 stdlib imports, the
   file `tests/editor_timing.sh` budgets): lexing all the imported text is about 5% of an

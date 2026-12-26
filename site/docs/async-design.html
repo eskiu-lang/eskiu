@@ -220,10 +220,10 @@ figure img { border-radius: 14px; }
 <body><a class="skip-link" href="#main-content">Skip to content</a>
   <header class="top">
     <div class="bar top-in">
-      <a class="brand" href="../index.html"><img src="../../assets/logo.svg" alt="" />eskiu<span class="v">v0.17.1</span></a>
+      <a class="brand" href="../index.html"><img src="../../assets/logo.svg" alt="" />eskiu<span class="v">v0.18.0</span></a>
       <nav class="nav" aria-label="Main"><div class="nav-g"><button type="button" class="nav-t" aria-expanded="false" aria-controls="nav-language">Language<svg viewBox="0 0 10 10" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button><div class="nav-m" id="nav-language"><a href="../language.html#language"><b>The language</b><span>Memory, types, errors and C interop</span></a><a href="../language.html#compare"><b>How it compares</b><span>The choices behind Eskiu</span></a><a href="../language.html#status"><b>Stability and maturity</b><span>What to expect before 1.0</span></a></div></div><div class="nav-g"><button type="button" class="nav-t" aria-expanded="false" aria-controls="nav-learn">Learn<svg viewBox="0 0 10 10" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button><div class="nav-m" id="nav-learn"><a href="../quickstart.html"><b>Get started</b><span>Install it and run a first program</span></a><a href="../the-book-of-eskiu.html"><b>The Book of Eskiu</b><span>The language, chapter by chapter</span></a><a href="../agents.html"><b>For agents</b><span>Install, drive and test Eskiu from an agent</span></a></div></div><div class="nav-g cur"><button type="button" class="nav-t" aria-expanded="false" aria-controls="nav-docs">Documentation<svg viewBox="0 0 10 10" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button><div class="nav-m" id="nav-docs"><a href="../docs/index.html"><b>Reference</b><span>The language, standard library and compiler</span></a><a href="../platforms.html"><b>Platforms</b><span>Targets, toolchains and requirements</span></a><a href="../docs/patterns.html"><b>Patterns and pitfalls</b><span>Captures, lifetimes, copies, cleanup, the C boundary</span></a><a href="../docs/stability.html"><b>Stability policy</b><span>Compatibility between releases</span></a><a href="../changelog.html"><b>Release notes</b><span>What changed in each version</span></a></div></div><div class="nav-g"><button type="button" class="nav-t" aria-expanded="false" aria-controls="nav-ecosystem">Ecosystem<svg viewBox="0 0 10 10" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button><div class="nav-m" id="nav-ecosystem"><a href="../ui.html"><b>Eskiu UI</b><span>Native apps for phones, desktops and the web</span></a><a href="../gpu.html"><b>GPU</b><span>Compute, 3D models and machine learning on WebGPU</span></a><a href="../packages.html"><b>Packages</b><span>Libraries that extend the language</span></a><a href="../showcase.html"><b>Built with Eskiu</b><span>Projects and case studies</span></a></div></div><a class="nav-t" href="https://github.com/eskiu-lang/eskiu">GitHub</a></nav>
       <div class="top-right">
-        <a class="btn-install" href="../index.html#install">Install 0.17.1</a>
+        <a class="btn-install" href="../index.html#install">Install 0.18.0</a>
         <button class="menu-btn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="drawer">
           <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="17" y2="6"/><line x1="3" y1="10" x2="17" y2="10"/><line x1="3" y1="14" x2="17" y2="14"/></svg>
         </button>
@@ -320,7 +320,7 @@ don't apply), and completion is simpler to <em>generate</em>: suspend points are
     T          value;     // valid only when state == ready; LAST (§2.1)
 }
 </code></pre>
-<p>A <strong>type-erased header</strong> aliasing the first three fields for any <code>T</code>:</p>
+<p>A <strong>type-erased header</strong> aliasing its header fields for any <code>T</code>:</p>
 <pre><code class="language-eskiu">struct FutureHdr { int state; fn()-&gt;void waker; fn()-&gt;void on_drop; }
 </code></pre>
 <p><code>(FutureHdr*)f</code> lets cascade-drop, the executor, and any thread touch
@@ -519,7 +519,7 @@ handler whose pending defers await jumps to states that run them before the hand
 copy that is never thrown again (a cleanup that throws, or a frame dropped while the
 cleanup runs) is released with <code>__cxa_free_exception</code> when the frame finishes.</p>
 <hr>
-<h2 id="5-field-walk-why-state-waker-on_drop-value-survives-everything">5. Field walk: why <code>{state, waker, on_drop, value}</code> survives everything</h2>
+<h2 id="5-field-walk-why-state-waker-on_drop-error-value-survives-everything">5. Field walk: why <code>{state, waker, on_drop, error, value}</code> survives everything</h2>
 <div class="tablewrap"><table>
 <thead>
 <tr>
@@ -575,8 +575,10 @@ cleanup runs) is released with <code>__cxa_free_exception</code> when the frame 
 </tbody>
 </table></div>
 <ul>
-<li><strong>No <code>error</code> field</strong>: fallible async returns <code>Future&lt;Result&lt;T,E&gt;&gt;</code>; error rides
-  in <code>value</code>, composes with <code>?</code>.</li>
+<li><strong><code>error</code></strong>: a fallible async function returns <code>Future&lt;Result&lt;T,E&gt;&gt;</code> and the error rides in
+  <code>value</code>, composing with <code>?</code>. An exception that leaves the function rides in the header's
+  <code>error</code> with the state <code>FAILED</code> (7), and the <code>await</code> throws it again: see
+  <a href="https://github.com/eskiu-lang/eskiu/blob/main/docs/dev/async-exceptions.md">async-exceptions.md</a>.</li>
 <li><strong>No <code>waker_ctx</code>/<code>dropctx</code>/<code>executor</code> field in <code>Future</code></strong>: closures capture by
   value, so the resume thunk (and any executor it targets) live in the waker's env.</li>
 <li><strong>No lock field</strong>: the atomic <code>state</code> handshake (§3) replaces a per-future lock.</li>
@@ -731,7 +733,7 @@ async function in existence):</strong></p>
 <ul>
 <li><code>Future&lt;T&gt;</code> field set <strong>and order</strong>: <code>{ int state; fn()-&gt;void waker; fn()-&gt;void
   on_drop; T value; }</code>, <code>value</code> <strong>last</strong> so the header is type-erasable (§2.1).</li>
-<li><code>FutureHdr</code> aliases the first three fields.</li>
+<li><code>FutureHdr</code> aliases its header fields.</li>
 <li><code>state</code> is <strong>atomic</strong>, four values <code>PENDING/WAITING/READY/CANCELLED</code>, with
   acquire/release ordering and the single-winner terminal swap (§3). A coroutine future
   dropped with an awaiting cleanup also passes through <code>DETACHED/ORPHANED/CLEANED</code>
@@ -755,7 +757,7 @@ internals: no recompile of user async code):</strong></p>
 form the locked set: the ABI every async function and every leaf
 future is generated against.</p>
     </main>
-    <nav class="toc" aria-label="On this page"><span class="grp">On this page</span><a href="#1-goals-and-non-goals">1. Goals and non-goals</a><a href="#2-the-runtime-model-completion-waker-atomic-with-drop">2. The runtime model: completion + waker, atomic, with drop</a><a href="#3-protocols-the-compilergenerated-code-abi">3. Protocols (the compiler↔generated-code ABI)</a><a href="#4-lowering-an-async-function-to-a-state-machine-ast-transform">4. Lowering an async function to a state machine (AST transform)</a><a href="#5-field-walk-why-state-waker-on_drop-value-survives-everything">5. Field walk: why {state, waker, on_drop, value} survives everything</a><a href="#6-executors-the-event-loop-and-thread-affinity">6. Executors, the event loop, and thread-affinity</a><a href="#7-memory-and-cancellation-one-invariant">7. Memory and cancellation: one invariant</a><a href="#8-surface-syntax-and-type-rules">8. Surface syntax and type rules</a><a href="#9-components">9. Components</a><a href="#10-what-is-locked-what-is-free">10. What is locked, what is free</a></nav>
+    <nav class="toc" aria-label="On this page"><span class="grp">On this page</span><a href="#1-goals-and-non-goals">1. Goals and non-goals</a><a href="#2-the-runtime-model-completion-waker-atomic-with-drop">2. The runtime model: completion + waker, atomic, with drop</a><a href="#3-protocols-the-compilergenerated-code-abi">3. Protocols (the compiler↔generated-code ABI)</a><a href="#4-lowering-an-async-function-to-a-state-machine-ast-transform">4. Lowering an async function to a state machine (AST transform)</a><a href="#5-field-walk-why-state-waker-on_drop-error-value-survives-everything">5. Field walk: why {state, waker, on_drop, error, value} survives everything</a><a href="#6-executors-the-event-loop-and-thread-affinity">6. Executors, the event loop, and thread-affinity</a><a href="#7-memory-and-cancellation-one-invariant">7. Memory and cancellation: one invariant</a><a href="#8-surface-syntax-and-type-rules">8. Surface syntax and type rules</a><a href="#9-components">9. Components</a><a href="#10-what-is-locked-what-is-free">10. What is locked, what is free</a></nav>
   </div>
   <footer class="foot">
     <div class="bar foot-in">

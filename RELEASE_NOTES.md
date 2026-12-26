@@ -1,38 +1,37 @@
-# Eskiu 0.17.1
+# Eskiu 0.18.0
 
-Eskiu 0.17.1 adds UDP networking, brings the REPL to Windows and rewrites the Book of Eskiu
-as a tutorial for beginners. Nothing in it breaks a program that compiles with 0.17.0.
+Eskiu 0.18.0 makes exceptions work across `await` and fixes about thirty errors found in an
+audit of the compilers and the standard library.
 
-## New
+## What changes
 
-- **UDP in `<net>`.** `net_udp_bind`, `net_udp_open`, `net_sendto`, `net_recvfrom`,
-  `net_udp_connect` and `net_set_broadcast`, over `NetAddr`, an IPv4 or IPv6 address and
-  port (`net_addr_parse`, `net_addr_resolve`, `NetAddr_format`). A socket bound to `""`
-  takes IPv6 and IPv4 peers, and a datagram longer than the buffer is cut the same way on
-  every OS.
-- **`eskiuc repl` on Windows**, exceptions included.
-- **`strtok` and `strtok_r`** in `<libc>`, and `net_set_nonblocking` in `<net>`.
+- **Exceptions in async functions.** An exception thrown after a suspension reaches the `try`
+  around the `await`; it used to end the program with "uncaught exception". `defer`s run on the
+  way out, and `select2` and `join2` fail with the input that failed. Code that drives a future
+  by hand can throw its exception with `Future_check(f)`.
+
+Two things to check when you update:
+
+- `Future<T>` has a new header field, `error`: code that copies its layout must follow it.
+- A `try` around an async call that is not awaited there has to be around the `await`.
 
 ## Fixes
 
-- A function whose pointer parameters are spelled `*T` now passes where a function type
-  spells them `T*` (the tutorial's HTTP handler was rejected).
-- `-Wformat` no longer checks the scanf family as printf-style functions.
-- On 32-bit targets (wasm32, 32-bit ARM, i686), `size_t`, `ssize_t` and `c_long` keep their
-  widths across function values.
-- On emscripten, `<dns>` and the socket timeout options use the right layout and numbers,
-  and a program gets a growing heap and a 1 MiB stack.
-- Builds that run at once (`eskiuc test`) no longer collide when fetching the same package
-  or native library, or when copying a package's DLLs next to their programs on Windows.
-- A failed download of a native library is reported as one even when curl exits 0.
-
-## Documentation
-
-- The Book of Eskiu teaches the language in order, with a summary and exercises at the end
-  of every chapter; the detailed rules moved to its reference part.
-- The tutorial follows a learning path, a new commands page covers the command line,
-  packages and editors, and the grammar and the spec were brought up to date.
-- A new logo.
+- **Data.** JSON integers keep their 64 bits, and `fs_write_all` reports a file that fails to
+  close (a full disk).
+- **TLS.** One connection's error no longer ends the others of its thread, and the server sends
+  the intermediate certificates of `cert_file`.
+- **Async networking.** Events of a closed descriptor no longer reach a new one with the same
+  number, and timer ids are not reused.
+- **Async loops.** `for (x in ...)` with an `await` in its body is safe over a List that a
+  pointer names, and while the body grows it.
+- **Packages.** `eskiuc fetch` follows the remote's default branch and its deleted branches, and
+  no longer fails now and then with "unable to read tree".
+- **Processes.** `process_run` stops a child at `timeout_ms` also while it writes.
+- **Strings.** `String_appendf`, `String_substring`, `path_join` and others accept the
+  destination's own text as an argument.
+- `--dev` and `--safe` accept constants computed with `+ - *`, so `import <regex>` builds with
+  them, and `<multipart>` links on Windows.
 
 The full list is in the [changelog](https://github.com/eskiu-lang/eskiu/blob/main/CHANGELOG.md).
 

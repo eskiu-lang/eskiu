@@ -220,10 +220,10 @@ figure img { border-radius: 14px; }
 <body><a class="skip-link" href="#main-content">Skip to content</a>
   <header class="top">
     <div class="bar top-in">
-      <a class="brand" href="index.html"><img src="../assets/logo.svg" alt="" />eskiu<span class="v">v0.17.1</span></a>
+      <a class="brand" href="index.html"><img src="../assets/logo.svg" alt="" />eskiu<span class="v">v0.18.0</span></a>
       <nav class="nav" aria-label="Main"><div class="nav-g"><button type="button" class="nav-t" aria-expanded="false" aria-controls="nav-language">Language<svg viewBox="0 0 10 10" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button><div class="nav-m" id="nav-language"><a href="language.html#language"><b>The language</b><span>Memory, types, errors and C interop</span></a><a href="language.html#compare"><b>How it compares</b><span>The choices behind Eskiu</span></a><a href="language.html#status"><b>Stability and maturity</b><span>What to expect before 1.0</span></a></div></div><div class="nav-g"><button type="button" class="nav-t" aria-expanded="false" aria-controls="nav-learn">Learn<svg viewBox="0 0 10 10" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button><div class="nav-m" id="nav-learn"><a href="quickstart.html"><b>Get started</b><span>Install it and run a first program</span></a><a href="the-book-of-eskiu.html"><b>The Book of Eskiu</b><span>The language, chapter by chapter</span></a><a href="agents.html"><b>For agents</b><span>Install, drive and test Eskiu from an agent</span></a></div></div><div class="nav-g cur"><button type="button" class="nav-t" aria-expanded="false" aria-controls="nav-docs">Documentation<svg viewBox="0 0 10 10" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button><div class="nav-m" id="nav-docs"><a href="docs/index.html"><b>Reference</b><span>The language, standard library and compiler</span></a><a href="platforms.html"><b>Platforms</b><span>Targets, toolchains and requirements</span></a><a href="docs/patterns.html"><b>Patterns and pitfalls</b><span>Captures, lifetimes, copies, cleanup, the C boundary</span></a><a href="docs/stability.html"><b>Stability policy</b><span>Compatibility between releases</span></a><a href="changelog.html" aria-current="page"><b>Release notes</b><span>What changed in each version</span></a></div></div><div class="nav-g"><button type="button" class="nav-t" aria-expanded="false" aria-controls="nav-ecosystem">Ecosystem<svg viewBox="0 0 10 10" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button><div class="nav-m" id="nav-ecosystem"><a href="ui.html"><b>Eskiu UI</b><span>Native apps for phones, desktops and the web</span></a><a href="gpu.html"><b>GPU</b><span>Compute, 3D models and machine learning on WebGPU</span></a><a href="packages.html"><b>Packages</b><span>Libraries that extend the language</span></a><a href="showcase.html"><b>Built with Eskiu</b><span>Projects and case studies</span></a></div></div><a class="nav-t" href="https://github.com/eskiu-lang/eskiu">GitHub</a></nav>
       <div class="top-right">
-        <a class="btn-install" href="index.html#install">Install 0.17.1</a>
+        <a class="btn-install" href="index.html#install">Install 0.18.0</a>
         <button class="menu-btn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="drawer">
           <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="17" y2="6"/><line x1="3" y1="10" x2="17" y2="10"/><line x1="3" y1="14" x2="17" y2="14"/></svg>
         </button>
@@ -240,10 +240,64 @@ figure img { border-radius: 14px; }
 <p>The format is based on <a href="https://keepachangelog.com/en/1.1.0/">Keep a Changelog</a>, and the
 project follows the compatibility rules in <a href="docs/stability.html">docs/lang/stability.md</a>.</p>
 <hr>
-<h2 id="0171-2026-12-23">[0.17.1] - 2026-12-23</h2>
+<h2 id="unreleased">[Unreleased]</h2>
+<h2 id="0180-2026-12-25">[0.18.0] - 2026-12-25</h2>
 <details class="cl-full">
 <summary>Details</summary>
 <h3 id="added">Added</h3>
+<ul>
+<li><code>Future_check(f)</code> (<code>&lt;future&gt;</code>): for code that drives a future by hand, throws the exception
+  the future failed with.</li>
+</ul>
+<h3 id="fixed">Fixed</h3>
+<ul>
+<li>An exception thrown by an async function after a suspension reaches the <code>try</code> that awaits
+  it. It used to end the program with "uncaught exception", because it left through the event
+  loop. The future keeps the exception and the <code>await</code> throws it, also when it was thrown
+  before the first suspension, which leaked the function's frame. Pending <code>defer</code>s run on the
+  way out, and <code>select2</code> and <code>join2</code> fail with the input that failed. <code>Future&lt;T&gt;</code> has a new
+  header field, <code>error</code>: code that copies its layout must follow it, and a <code>try</code> around a
+  call that is not awaited there now has to be around the <code>await</code>.</li>
+<li><code>eskiuc fetch</code> no longer fails now and then with "unable to read tree" right after
+  updating a package: git's automatic gc, which a fetch can start in the background, is off
+  for the package mirrors, so it cannot repack one while a checkout reads it.</li>
+<li><code>eskiuc fetch</code> follows the remote: its default branch when that changed, branches and tags
+  deleted there no longer resolve, and a branch <code>d</code> replaced by <code>d/x</code> no longer stops every
+  fetch.</li>
+<li><code>--dev</code> and <code>--safe</code> accept constants computed with <code>+ - *</code> (<code>const int DAY = 24 * 3600;</code>,
+  <code>case K + 1:</code>), so <code>import &lt;regex&gt;</code> builds with them.</li>
+<li><code>for (x in ...)</code> with an <code>await</code> in its body reads a List through a pointer to it, as the
+  loop without one does: over <code>*list</code> it no longer corrupts the function's frame, and a body
+  that grows the list no longer reads freed memory.</li>
+<li>The self-hosted compiler builds an async <code>for</code> over a call's result and over a
+  multidimensional array.</li>
+<li><code>&lt;eventloop&gt;</code>: an event of a closed descriptor no longer reaches a new registration of the
+  same number, and <code>EventLoop_del_timer</code> with a fired timer's id no longer cancels another
+  timer (ids are not reused). On Windows and WebAssembly each loop has its own descriptors.</li>
+<li><code>&lt;net_async&gt;</code>: dropping a read future that a newer one replaced leaves the newer one alone,
+  and a read or accept that finds nothing keeps waiting instead of completing with -1.</li>
+<li><code>&lt;net&gt;</code>, <code>&lt;fetch&gt;</code>: the error numbers and <code>SOL_SOCKET</code> of WebAssembly, where
+  <code>net_would_block</code> was always 0.</li>
+<li><code>fs_write_all</code> returns 0 when closing the file fails (a full disk).</li>
+<li><code>String_appendf</code>, <code>String_format</code>, <code>url_encode</code>, <code>url_query_add</code>, <code>path_join</code> and
+  <code>path_dirname</code> accept the destination's own text as an argument.</li>
+<li><code>http_recv</code> replaces what the <code>HttpReq</code> held instead of appending to it, and
+  <code>FetchOptions_init</code> clears <code>body_sent</code>.</li>
+<li>A JSON integer keeps its 64 bits: <code>JsonValue_as_int</code>, <code>JsonValue_int</code> and
+  <code>JsonValue_stringify</code> went through a double, so an id past 2^53 came out as another number.</li>
+<li><code>&lt;tls&gt;</code>: one connection's error no longer ends the others served by the same thread
+  (OpenSSL's error queue is cleared before each call), and <code>tls_server_ctx</code> sends the
+  intermediate certificates of <code>cert_file</code>, without which clients rejected the server.</li>
+<li><code>process_run</code> stops a child at <code>timeout_ms</code> also while it writes without a pause.</li>
+<li><code>String_substring</code> accepts <code>self</code> as its destination.</li>
+<li><code>&lt;multipart&gt;</code> links on Windows. There, <code>time_sleep_ms</code> of a negative time returns at once.</li>
+<li><code>http_worker_loop</code> waits between failed accepts instead of using a whole core.</li>
+</ul>
+</details>
+<h2 id="0171">[0.17.1]</h2>
+<details class="cl-full">
+<summary>Details</summary>
+<h3 id="added_1">Added</h3>
 <ul>
 <li>UDP in <code>&lt;net&gt;</code>: <code>net_udp_bind</code>, <code>net_udp_open</code>, <code>net_sendto</code>, <code>net_recvfrom</code>,
   <code>net_udp_connect</code> and <code>net_set_broadcast</code>, over <code>NetAddr</code>, an IPv4 or IPv6 address and port
@@ -259,7 +313,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
 <li><code>&lt;libc&gt;</code> declares <code>strtok</code> and <code>strtok_r</code> (on Windows, <code>strtok_r</code> calls the CRT's
   <code>strtok_s</code>), so ported C code that splits strings builds without its own <code>extern</code>.</li>
 </ul>
-<h3 id="fixed">Fixed</h3>
+<h3 id="fixed_1">Fixed</h3>
 <ul>
 <li>Builds that run at once (<code>eskiuc test</code>, two terminals) no longer fail fetching the same
   package or native library ("could not unpack", "could not create"): each unpacks into a
@@ -328,7 +382,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
 <h2 id="0170">[0.17.0]</h2>
 <details class="cl-full">
 <summary>Details</summary>
-<h3 id="added_1">Added</h3>
+<h3 id="added_2">Added</h3>
 <ul>
 <li>
 <p><code>--dev</code>, the profile to develop with: every <code>--safe</code> check and the <code>-Wall</code> lints, at the
@@ -419,7 +473,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
   "Exit codes"). The self-hosted driver does the same.</li>
 </ul>
 <hr>
-<h3 id="fixed_1">Fixed</h3>
+<h3 id="fixed_2">Fixed</h3>
 <ul>
 <li>
 <p>A keyword used as a name (<code>in</code>, <code>fn</code>, <code>match</code>, a type name) is reported as <code>expected a
@@ -566,7 +620,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
   imports), now get <code>-Wformat</code>, <code>-Wdeprecated</code> and the <code>-Wall</code> checks. Both compilers.</p>
 </li>
 </ul>
-<h3 id="fixed_2">Fixed</h3>
+<h3 id="fixed_3">Fixed</h3>
 <ul>
 <li>The self-hosted compiler names the location in "cannot assign to read-only location 'b'",
   as eskiuc does.</li>
@@ -578,7 +632,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
 <h2 id="0161">[0.16.1]</h2>
 <details class="cl-full">
 <summary>Details</summary>
-<h3 id="added_2">Added</h3>
+<h3 id="added_3">Added</h3>
 <ul>
 <li><code>*T const</code> and <code>const *T const</code>, the star-first spellings of a const pointer (<code>T* const</code>,
   <code>const T* const</code>): the same type, in both compilers. The docs and the Book write pointers
@@ -588,7 +642,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
   function or extern whose last fixed parameter is <code>string fmt</code> (such as ui's <code>textf</code>), as
   it checks printf's. Both compilers.</li>
 </ul>
-<h3 id="fixed_3">Fixed</h3>
+<h3 id="fixed_4">Fixed</h3>
 <ul>
 <li>WebAssembly: a program that throws or catches links with newer emsdks, which no longer link
   in C++ mode by default when the driver is emcc (<code>__cxa_begin_catch</code> and <code>__cxa_end_catch</code>
@@ -607,7 +661,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
 <h2 id="0160">[0.16.0]</h2>
 <details class="cl-full">
 <summary>Details</summary>
-<h3 id="added_3">Added</h3>
+<h3 id="added_4">Added</h3>
 <ul>
 <li>
 <p>visionOS targets: <code>--target arm64-apple-xros1.0</code> (and <code>-simulator</code>) links through
@@ -633,7 +687,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
   600 lines by topic, and the stdlib's larger modules keep their parts in private
   directories (<code>stdlib/_fetch/</code>, <code>stdlib/_json/</code>, ...) that tools skip. No behavior change.</li>
 </ul>
-<h3 id="fixed_4">Fixed</h3>
+<h3 id="fixed_5">Fixed</h3>
 <ul>
 <li>Editors (VS Code, IntelliJ, any LSP client): a file that is a part of a module
   (<code>import "part.esk";</code>) is checked in its module, so it sees the types and names the module
@@ -646,7 +700,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
 <h2 id="0151">[0.15.1]</h2>
 <details class="cl-full">
 <summary>Details</summary>
-<h3 id="added_4">Added</h3>
+<h3 id="added_5">Added</h3>
 <ul>
 <li><code>install.sh --with-ui</code> (<code>ESKIU_WITH_UI=1</code> for <code>install.ps1</code>) also installs the <code>ui</code> tool
   from eskiu-packages/ui's release, checked against its SHA256SUMS; <code>install.ps1</code> keeps
@@ -677,7 +731,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
   <code>noundef</code>, and a function <code>nounwind</code> when nothing it does can throw. Code at <code>-O2</code> is
   unchanged on the test corpus; <code>-O0</code> objects are about 4% smaller.</li>
 </ul>
-<h3 id="fixed_5">Fixed</h3>
+<h3 id="fixed_6">Fixed</h3>
 <ul>
 <li>Compiling a file of a package directly (<code>eskiuc src/main.esk</code>, what <code>ui</code> runs) used
   <code>eskiu.lock</code> as it was after a dependency was edited in <code>eskiu.toml</code> (switched from git to
@@ -705,7 +759,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
 <h2 id="0150">[0.15.0]</h2>
 <details class="cl-full">
 <summary>Details</summary>
-<h3 id="added_5">Added</h3>
+<h3 id="added_6">Added</h3>
 <ul>
 <li><code>--diagnostics=json</code> prints errors and warnings on stderr as JSON lines, one object per
   diagnostic: severity, a stable <code>id</code> per kind (<code>undefined-variable</code>), message, file,
@@ -807,7 +861,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
   and fails when the editor modes exceed their time budget; a release fails when its
   Windows build does.</li>
 </ul>
-<h3 id="fixed_6">Fixed</h3>
+<h3 id="fixed_7">Fixed</h3>
 <ul>
 <li>The playground's rate limit trusts <code>X-Forwarded-For</code> only from the proxies in
   <code>TRUSTED_PROXIES</code> and takes the first untrusted hop from the right, so a client cannot
@@ -837,7 +891,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
 <h2 id="0141">[0.14.1]</h2>
 <details class="cl-full">
 <summary>Details</summary>
-<h3 id="added_6">Added</h3>
+<h3 id="added_7">Added</h3>
 <ul>
 <li>Native EIR backends that skip LLVM's code generator: <code>--emit-asm</code> (ARM64), <code>--emit-c</code>
   (C99), <code>--emit-obj</code>, and <code>--backend=eir</code>, which builds through the normal driver
@@ -862,7 +916,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
   <code>start</code>, and <code>Regex_iter</code> / <code>RegexIter_next</code> go through every match as Go's <code>FindAll</code>
   does (after an empty match the search moves on one code point).</li>
 </ul>
-<h3 id="fixed_7">Fixed</h3>
+<h3 id="fixed_8">Fixed</h3>
 <ul>
 <li>A field of a packed struct (<code>packed</code>, <code>#pragma pack(N)</code>, or a struct inside one) was read
   and written with its type's alignment although its address may not have it, which LLVM
@@ -930,7 +984,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
 <h2 id="0140">[0.14.0]</h2>
 <details class="cl-full">
 <summary>Details</summary>
-<h3 id="added_7">Added</h3>
+<h3 id="added_8">Added</h3>
 <ul>
 <li><code>catch (_)</code> catches any exception without binding a variable; it is the last catch of a
   <code>try</code>. <code>exception_text()</code>, inside any catch, describes what was caught as the
@@ -942,7 +996,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
   <code>--target</code> build: the archive for the target's platform is fetched and linked as for the
   host.</li>
 </ul>
-<h3 id="fixed_8">Fixed</h3>
+<h3 id="fixed_9">Fixed</h3>
 <ul>
 <li><code>--target x86_64-w64-mingw32</code> passed structs to C functions with the System V convention
   instead of the Windows x64 one, so a call into a DLL could crash. Every <code>--target</code> is now
@@ -1078,7 +1132,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
 </ul>
 </details>
     </main>
-    <nav class="toc" aria-label="On this page"><span class="grp">On this page</span><a href="#0171-2026-12-23">[0.17.1] - 2026-12-23</a><a href="#0170">[0.17.0]</a><a href="#0163">[0.16.3]</a><a href="#0162">[0.16.2]</a><a href="#0161">[0.16.1]</a><a href="#0160">[0.16.0]</a><a href="#0151">[0.15.1]</a><a href="#0150">[0.15.0]</a><a href="#0141">[0.14.1]</a><a href="#0140">[0.14.0]</a><a href="#0130">[0.13.0]</a></nav>
+    <nav class="toc" aria-label="On this page"><span class="grp">On this page</span><a href="#unreleased">[Unreleased]</a><a href="#0180-2026-12-25">[0.18.0] - 2026-12-25</a><a href="#0171">[0.17.1]</a><a href="#0170">[0.17.0]</a><a href="#0163">[0.16.3]</a><a href="#0162">[0.16.2]</a><a href="#0161">[0.16.1]</a><a href="#0160">[0.16.0]</a><a href="#0151">[0.15.1]</a><a href="#0150">[0.15.0]</a><a href="#0141">[0.14.1]</a><a href="#0140">[0.14.0]</a><a href="#0130">[0.13.0]</a></nav>
   </div>
   <footer class="foot">
     <div class="bar foot-in">

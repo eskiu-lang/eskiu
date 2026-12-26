@@ -7,7 +7,7 @@ Eskiu is a statically typed systems programming language: native code through LL
 [language reference](spec.md) open for exact rules, and [commands.md](commands.md) for
 the command line, packages and editors.
 
-**Current version: v0.17.1**. Code that compiles with a 0.N.0 release keeps compiling in every
+**Current version: v0.18.0**. Code that compiles with a 0.N.0 release keeps compiling in every
 0.N.x release, and later changes are announced by warnings first
 ([stability.md](stability.md)). What each release contains is in the
 [changelog](../../CHANGELOG.md).

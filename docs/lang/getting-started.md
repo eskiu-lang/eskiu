@@ -5,7 +5,7 @@ async code. Each section builds on the ones before it, so read it in order the f
 The [language reference](spec.md) has the complete rules, and [patterns.md](patterns.md)
 covers the mistakes people make most often.
 
-Every complete program (one with `main`) in this document compiles and runs with **Eskiu v0.17.1**; shorter snippets show part of one.
+Every complete program (one with `main`) in this document compiles and runs with **Eskiu v0.18.0**; shorter snippets show part of one.
 
 ---
 

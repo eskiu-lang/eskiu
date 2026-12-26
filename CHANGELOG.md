@@ -9,6 +9,8 @@ project follows the compatibility rules in [docs/lang/stability.md](docs/lang/st
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-25
+
 ### Added
 
 - `Future_check(f)` (`<future>`): for code that drives a future by hand, throws the exception
@@ -58,7 +60,7 @@ project follows the compatibility rules in [docs/lang/stability.md](docs/lang/st
 - `<multipart>` links on Windows. There, `time_sleep_ms` of a negative time returns at once.
 - `http_worker_loop` waits between failed accepts instead of using a whole core.
 
-## [0.17.1] - 2026-12-23
+## [0.17.1]
 
 ### Added
 
