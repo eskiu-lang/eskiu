@@ -98,12 +98,12 @@ if (!r.ok) printf("error: %s\n", r.error);</code></pre>
     </section>
     <section class="pkg" id="scene">
       <h2>scene</h2>
-      <div class="pkg-meta"><span class="tag">v0.4.0</span><a href="https://github.com/eskiu-packages/scene/actions/workflows/ci.yml"><img src="https://github.com/eskiu-packages/scene/actions/workflows/ci.yml/badge.svg" alt="CI status: scene" width="90" height="20" loading="lazy" /></a><a href="https://github.com/eskiu-packages/scene">github.com/eskiu-packages/scene</a></div>
+      <div class="pkg-meta"><span class="tag">v0.5.0</span><a href="https://github.com/eskiu-packages/scene/actions/workflows/ci.yml"><img src="https://github.com/eskiu-packages/scene/actions/workflows/ci.yml/badge.svg" alt="CI status: scene" width="90" height="20" loading="lazy" /></a><a href="https://github.com/eskiu-packages/scene">github.com/eskiu-packages/scene</a></div>
       <p><strong>A scene graph and material renderer for Eskiu, on gpu.</strong></p>
       <p>Nodes, cameras, shapes and glTF scenes, drawn with Constant, Lambert, Phong, Blinn or PBR materials under ambient, directional, point and spot lights, transparency sorted back to front, HDR with tone mapping and bloom, skyboxes, image-based lighting and shadow maps, plus input, physics, animation, particles and headset rendering for Meta Quest and Apple Vision Pro. Checked against analytic values on Metal, Vulkan and DirectX 12.</p>
       <p class="note">The first build downloads wgpu-native through gpu.</p>
       <h3>Install</h3>
-      <pre><code>eskiuc add scene --git https://github.com/eskiu-packages/scene --rev v0.4.0
+      <pre><code>eskiuc add scene --git https://github.com/eskiu-packages/scene --rev v0.5.0
 eskiuc build</code></pre>
       <details class="pkg-example"><summary>Example from the README</summary>
       <pre><code>import &lt;gpu&gt;;
@@ -506,13 +506,13 @@ void Clip() {
     </section>
     <section class="pkg" id="ar">
       <h2>ar</h2>
-      <div class="pkg-meta"><span class="tag">v0.2.6</span><a href="https://github.com/eskiu-packages/ar/actions/workflows/ci.yml"><img src="https://github.com/eskiu-packages/ar/actions/workflows/ci.yml/badge.svg" alt="CI status: ar" width="90" height="20" loading="lazy" /></a><a href="https://github.com/eskiu-packages/ar">github.com/eskiu-packages/ar</a></div>
+      <div class="pkg-meta"><span class="tag">v0.2.7</span><a href="https://github.com/eskiu-packages/ar/actions/workflows/ci.yml"><img src="https://github.com/eskiu-packages/ar/actions/workflows/ci.yml/badge.svg" alt="CI status: ar" width="90" height="20" loading="lazy" /></a><a href="https://github.com/eskiu-packages/ar">github.com/eskiu-packages/ar</a></div>
       <p><strong>Augmented reality for apps on eskiu-packages/ui: ARKit on iOS, ARCore on Android, WebXR on the web.</strong></p>
       <p><code>use_ar_session</code> (<code>&lt;ar/ui&gt;</code>) gives each frame's camera pose, planes, anchors, hit tests, image targets, light and depth, and the camera image in the same layout as the camera's frames, so <code>&lt;gpu/yuv&gt;</code> draws the background and <a href="#scene">scene</a> the content. ARCore runs with no OpenGL context, the projection is computed in Eskiu the same way on every platform, and in Chrome on Android a WebXR session gives the same data.</p>
       <p class="note">An app made with eskiu-packages/ui (ui new), on a phone with ARKit or ARCore.</p>
       <h3>Install</h3>
       <pre><code>ui new myapp &amp;&amp; cd myapp
-eskiuc add ar --git https://github.com/eskiu-packages/ar --rev v0.2.6
+eskiuc add ar --git https://github.com/eskiu-packages/ar --rev v0.2.7
 ui run ios</code></pre>
       <details class="pkg-example"><summary>Example from the README</summary>
       <pre><code>import &lt;ar&gt;;
@@ -537,13 +537,13 @@ void World() {
     </section>
     <section class="pkg" id="arscene">
       <h2>arscene</h2>
-      <div class="pkg-meta"><span class="tag">v0.1.7</span><a href="https://github.com/eskiu-packages/arscene/actions/workflows/ci.yml"><img src="https://github.com/eskiu-packages/arscene/actions/workflows/ci.yml/badge.svg" alt="CI status: arscene" width="90" height="20" loading="lazy" /></a><a href="https://github.com/eskiu-packages/arscene">github.com/eskiu-packages/arscene</a></div>
+      <div class="pkg-meta"><span class="tag">v0.1.8</span><a href="https://github.com/eskiu-packages/arscene/actions/workflows/ci.yml"><img src="https://github.com/eskiu-packages/arscene/actions/workflows/ci.yml/badge.svg" alt="CI status: arscene" width="90" height="20" loading="lazy" /></a><a href="https://github.com/eskiu-packages/arscene">github.com/eskiu-packages/arscene</a></div>
       <p><strong>Augmented reality on scene: the camera, occlusion, placement and image markers.</strong></p>
       <p><code>ArStage</code> puts each AR frame into a scene: the camera picture behind it, the device as the camera with the session's projection, and the real world's depth hiding virtual content. <code>ArPlacer</code> places content where the user taps (ViroARPlaneSelector), <code>ArMarkers</code> follows tracked images and <code>ArWorldMesh</code> turns the LiDAR mesh into occluders and physics bodies.</p>
       <p class="note">An app made with eskiu-packages/ui (ui new), on a phone with ARKit or ARCore; it brings ar and scene.</p>
       <h3>Install</h3>
       <pre><code>ui new myapp &amp;&amp; cd myapp
-eskiuc add arscene --git https://github.com/eskiu-packages/arscene --rev v0.1.7
+eskiuc add arscene --git https://github.com/eskiu-packages/arscene --rev v0.1.8
 ui run ios</code></pre>
       <details class="pkg-example"><summary>Example from the README</summary>
       <pre><code>ArStage stage = ar_stage(&amp;scene, cam)?;
