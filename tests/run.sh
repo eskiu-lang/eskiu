@@ -773,6 +773,11 @@ na_d=$("$ESKIUC" "$here/c_abi_narrow.esk" --target arm64-apple-macosx --test-cod
 if [[ "$na_l" == 0 && "$na_w" == 0 && "$na_d" -gt 0 ]]; then ok "codegen/narrow-int-ext-per-target"
 else bad "codegen/narrow-int-ext-per-target" "aarch64-linux=$na_l win64=$na_w darwin=$na_d"; fi
 
+# 64-bit Windows passes each variadic argument in an 8-byte slot: va_arg<int> steps by 8.
+va_w=$("$ESKIUC" "$here/variadic.esk" --target x86_64-w64-windows-gnu --test-codegen 2>/dev/null | grep -A1 'va.at = load ptr' | grep -c 'i64 8')
+if [[ "$va_w" == 1 ]]; then ok "codegen/win64-va-arg-slots"
+else bad "codegen/win64-va-arg-slots" "slots=$va_w (want 1)"; fi
+
 # C math externs that touch no memory are memory(none): floor everywhere, sqrt and powf
 # only on Darwin (clang's -fno-math-errno default there); an int-typed cbrt never.
 libm_pure() { "$ESKIUC" "$here/run_cmd/libm_pure.esk" --target "$1" --test-codegen 2>/dev/null | awk '/^attributes #[0-9]+ = .*memory\(none\)/ { p[$2] = 1 } { l[NR] = $0 } END { c = 0; for (i = 1; i <= NR; i++) if (l[i] ~ /^declare .*@(sqrt|floor|powf|cbrt)\(/) { if (l[i] ~ /memory\(none\)/) c++; else if (match(l[i], /#[0-9]+/) && p[substr(l[i], RSTART, RLENGTH)]) c++ } print c }'; }

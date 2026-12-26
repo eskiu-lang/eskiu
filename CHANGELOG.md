@@ -18,6 +18,8 @@ project follows the compatibility rules in [docs/lang/stability.md](docs/lang/st
 
 ### Fixed
 
+- On 64-bit Windows, `va_arg` of an `int` (or another type under 8 bytes) read the wrong
+  arguments after the first one: each has an 8-byte slot there.
 - An exception thrown by an async function after a suspension reaches the `try` that awaits
   it. It used to end the program with "uncaught exception", because it left through the event
   loop. The future keeps the exception and the `await` throws it, also when it was thrown

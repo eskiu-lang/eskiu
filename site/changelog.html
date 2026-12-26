@@ -251,6 +251,8 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
 </ul>
 <h3 id="fixed">Fixed</h3>
 <ul>
+<li>On 64-bit Windows, <code>va_arg</code> of an <code>int</code> (or another type under 8 bytes) read the wrong
+  arguments after the first one: each has an 8-byte slot there.</li>
 <li>An exception thrown by an async function after a suspension reaches the <code>try</code> that awaits
   it. It used to end the program with "uncaught exception", because it left through the event
   loop. The future keeps the exception and the <code>await</code> throws it, also when it was thrown

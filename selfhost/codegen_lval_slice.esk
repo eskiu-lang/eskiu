@@ -198,8 +198,8 @@ CgVal cg_c_va_list(Codegen* g, *ExprNode ax) {
 // CodeGen::emitVaArg): on AArch64 outside Darwin and Windows the AAPCS64 va_list
 // {__stack, __gr_top, __vr_top, __gr_offs, __vr_offs} is read as clang does (an integer
 // or pointer from the general-register save area, a float or double from the FP/SIMD one
-// while the offset is negative, then the stack in 8-byte slots); elsewhere the `va_arg`
-// instruction.
+// while the offset is negative, then the stack in 8-byte slots); 64-bit Windows has a char*
+// list of 8-byte slots; elsewhere the `va_arg` instruction.
 string cg_va_arg(Codegen* g, string ap, string llty) {
     int isfp = 0;
     if (cg_streq(llty, "double") == 1 || cg_streq(llty, "float") == 1) {
@@ -209,6 +209,19 @@ string cg_va_arg(Codegen* g, string ap, string llty) {
     if (cg_streq(llty, "ptr") == 1 || cg_streq(llty, "i64") == 1 || cg_streq(llty, "i32") == 1
         || cg_streq(llty, "i16") == 1 || cg_streq(llty, "i8") == 1) {
         isint = 1;
+    }
+    if (g.wintgt == 1 && g.ptrsz == 8 && isfp + isint > 0 && cg_streq(llty, "double") == 0
+        && cg_streq(llty, "ptr") == 0 && cg_streq(llty, "i64") == 0) {
+        // Win64: every argument has an 8-byte slot; the instruction would step by the type's size.
+        string at = cg_tmp(g);
+        string next = cg_tmp(g);
+        string got = cg_tmp(g);
+        String o;
+        defer String_free(&o);
+        String_appendf(&o, "  %s = load ptr, ptr %s\n  %s = getelementptr i8, ptr %s, i64 8\n", at, ap, next, at);
+        String_appendf(&o, "  store ptr %s, ptr %s\n  %s = load %s, ptr %s\n", next, ap, got, llty, at);
+        cg_emit(g, o.data);
+        return got;
     }
     if (g.abi != 2 || g.wintgt == 1 || (isfp == 0 && isint == 0)) {
         string r = cg_tmp(g);

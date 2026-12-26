@@ -361,11 +361,20 @@ llvm::Value* CodeGen::cVaListToEskiu(llvm::Value* c, llvm::Type* vaTy) {
 // expand, so the read is spelled out as clang does (AArch64ABIInfo::EmitAAPCSVAArg): an
 // integer or pointer comes from the general-register save area and a float or double from
 // the FP/SIMD one while the offset is negative, then from the stack in 8-byte slots.
-// Other targets keep the `va_arg` instruction (a `char*` list, or x86-64 System V, which
-// LLVM expands for the scalars `va_arg` accepts).
+// 64-bit Windows has a `char*` list of 8-byte slots, read the same way. Other targets keep the
+// `va_arg` instruction (a `char*` list, or x86-64 System V, which LLVM expands for the scalars
+// `va_arg` accepts).
 llvm::Value* CodeGen::emitVaArg(llvm::Value* ap, llvm::Type* ty) {
     llvm::Triple t(module->getTargetTriple());
     bool isFp = ty->isFloatingPointTy();
+    // Win64: every argument has an 8-byte slot; the instruction would step by the type's size.
+    if (t.isOSWindows() && t.isArch64Bit() && (isFp || ty->isIntOrPtrTy()) &&
+        module->getDataLayout().getTypeAllocSize(ty) < 8) {
+        llvm::Type* ptr = llvm::PointerType::get(*context, 0);
+        llvm::Value* at = builder->CreateLoad(ptr, ap, "va.at");
+        builder->CreateStore(builder->CreateConstGEP1_64(llvm::Type::getInt8Ty(*context), at, 8), ap);
+        return builder->CreateLoad(ty, at, "va.arg");
+    }
     if (!t.isAArch64() || t.isOSDarwin() || t.isOSWindows() || (!isFp && !ty->isIntOrPtrTy()))
         return builder->CreateVAArg(ap, ty, "va.arg");
     const llvm::DataLayout& dl = module->getDataLayout();
