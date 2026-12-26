@@ -9,6 +9,12 @@ project follows the compatibility rules in [docs/lang/stability.md](docs/lang/st
 
 ## [Unreleased]
 
+### Fixed
+
+- A correct program could fail to compile once in a while with "Undefined variable or
+  function: List_free" (or another generic function): a node the type checker replaced left its
+  type behind, and one that codegen made later at the same address took it.
+
 ## [0.18.0] - 2026-12-25
 
 ### Added

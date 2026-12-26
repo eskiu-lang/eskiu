@@ -129,7 +129,7 @@ using BlockItem = std::variant<DeclPtr, StmtPtr>;
 // Base Classes
 // ============================================================================
 
-class ASTNode {
+class ASTNode : public std::enable_shared_from_this<ASTNode> {
 public:
     int line = 0;
     int col  = 0;

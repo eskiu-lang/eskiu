@@ -30,6 +30,19 @@ TargetLayoutInfo targetLayoutInfo(const std::string& triple);
 // Does the floating value v, truncated toward zero, fit the integer type t?
 bool floatConstFitsInt(double v, const std::string& t);
 
+// Each expression's type, by its address. The nodes are kept alive with it: one that a
+// rewrite replaced and freed would leave its entry behind, and a node codegen makes later at
+// the same address would take that type.
+struct ExprTypes : std::map<Expr*, std::string> {
+    std::vector<std::shared_ptr<ASTNode>> nodes;
+    std::string& operator[](Expr* e) {
+        auto [it, added] = try_emplace(e);
+        if (added)
+            if (auto own = e->weak_from_this().lock()) nodes.push_back(std::move(own));
+        return it->second;
+    }
+};
+
 class TypeChecker : public ASTVisitor {
 public:
     TypeChecker();
@@ -336,6 +349,7 @@ private:
     int instDepth = 0;
     bool inInstance = false;
     InstanceExprTypes instanceExprTypes;
+    std::vector<std::shared_ptr<ASTNode>> instanceNodes;   // its nodes, kept alive
     bool substituting = false;                    // normalizeType re-entry guard
     // Queue an instance of `fn` (keyed and displayed as `name<args>suffix`), unless already queued.
     void queueInstance(FunctionDecl* fn, const std::vector<std::string>& typeParams,
@@ -695,7 +709,7 @@ private:
     static std::string moduleOfFile(const std::string& file);
 
     // Cache for expression types
-    std::map<Expr*, std::string> expressionTypes;
+    ExprTypes expressionTypes;
 
     // Capture detection: when non-empty, we are inside a lambda body.
     // Each entry is the set of (name, type) pairs captured so far.

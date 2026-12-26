@@ -242,7 +242,7 @@ void TypeChecker::checkPendingInstances() {
                 inst.paramPositions.insert(inst.paramPositions.begin(), {p.fn->line, p.fn->col});
         }
 
-        std::map<Expr*, std::string> instTypes;
+        ExprTypes instTypes;
         std::swap(expressionTypes, instTypes);
         auto savedNarrowed = narrowedNonNull;
         narrowedNonNull.clear();
@@ -256,8 +256,10 @@ void TypeChecker::checkPendingInstances() {
         inst.accept(this);
         curTemplate = nullptr;
         inInstance = false;
-        if (p.fn->isAsync || recordInstanceTypes)
+        if (p.fn->isAsync || recordInstanceTypes) {
             for (const auto& [e, t] : expressionTypes) instanceExprTypes[e].push_back({p.subs, t});
+            instanceNodes.insert(instanceNodes.end(), expressionTypes.nodes.begin(), expressionTypes.nodes.end());
+        }
         instRawReturnType.clear();
         instDepth = 0;
         instContext.clear();
