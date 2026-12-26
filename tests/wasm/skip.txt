@@ -45,6 +45,7 @@ http_conn_feed_incremental  sockets
 http_header_edges     sockets
 http_host_value       sockets
 http_no_content_length  sockets
+http_recv_reuse       sockets
 http_recv_trailers    sockets
 http_reply_null_body  sockets
 http_rfc9112          sockets
