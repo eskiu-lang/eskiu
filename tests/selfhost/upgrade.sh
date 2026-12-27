@@ -44,11 +44,13 @@ install_archive "$candidate"
 check_candidate
 echo "ok  fresh install"
 for previous in "$@"; do
-    # Official Linux baselines use the hashes pinned by release_baselines.sh.
+    # The official Linux x86-64 (pinned by release_baselines.sh) and macOS arm64 archives.
     digest=$(hash "$previous")
     case "$digest" in
-        31f2353556fbdfb91cb348602cc2a8522c81e07ff9de553129dd601ae81fa7e1) version=0.17.1 ;;
-        e93db09be75d246328ab301cfea167a92bc90c60e74bf9fcc41bb135cc4bea39) version=0.18.0 ;;
+        31f2353556fbdfb91cb348602cc2a8522c81e07ff9de553129dd601ae81fa7e1|\
+        536045c74574e29957f2b4badafd5cf8022eb283e561dc0652cecbdacd9368d1) version=0.17.1 ;;
+        e93db09be75d246328ab301cfea167a92bc90c60e74bf9fcc41bb135cc4bea39|\
+        fa4e9169f66560fd422db2c3784e9d8e5ab8e1d43065b47c3eb20368f4ab862a) version=0.18.0 ;;
         *) echo "Unrecognized release archive" >&2; exit 1 ;;
     esac
     export ESKIU_PREFIX="$HOME/upgrade from $version"
