@@ -1,4 +1,7 @@
 #include "parser.h"
+#ifdef ESKIU_SOURCE_COVERAGE
+#include "../tests/coverage/sites.h"
+#endif
 #include "../lexer/lexer.h"
 #include <stdexcept>
 #include "parser_internal.h"
@@ -270,7 +273,13 @@ StmtPtr Parser::parseBlockStatement() {
     while (!check(TokenType::RBRACE) && !is_at_end()) {
         // A #pragma in a body updates parser state (pack / link) and emits nothing.
         if (check(TokenType::PRAGMA)) { Token pt = advance(); applyPragma(pt); continue; }
+#ifdef ESKIU_SOURCE_COVERAGE
+        int startLine = peek().line;
+#endif
         items.push_back(parseBlockItem());
+#ifdef ESKIU_SOURCE_COVERAGE
+        eskiu_coverage::record(items.back(), filename, startLine);
+#endif
     }
 
     consume(TokenType::RBRACE, "Expected '}'");

@@ -1,4 +1,7 @@
 #include "codegen.h"
+#ifdef ESKIU_SOURCE_COVERAGE
+#include "../tests/coverage/sites.h"
+#endif
 #include "../ast/type_qual.h"
 #include "../ast/ast_walk.h"
 
@@ -92,6 +95,13 @@ void CodeGen::visit(BlockStmt* node) {
         // this frame's cleanups via runCleanupsToDepth before terminating.)
         if (blockTerminated())
             break;
+#ifdef ESKIU_SOURCE_COVERAGE
+        if (unsigned id = eskiu_coverage::site(item)) {
+            auto hit = module->getOrInsertFunction("__eskiu_coverage_hit",
+                                                   builder->getVoidTy(), builder->getInt32Ty());
+            builder->CreateCall(hit, {builder->getInt32(id)});
+        }
+#endif
         if (std::holds_alternative<DeclPtr>(item)) {
             auto decl = std::get<DeclPtr>(item);
             decl->accept(this);
