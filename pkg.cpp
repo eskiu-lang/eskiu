@@ -3,7 +3,8 @@
 // eskiu.toml is read by a small TOML subset reader (tables, string values, inline
 // tables of strings, arrays of strings, comments). Dependencies are resolved breadth-first
 // from the root manifest, each package's own eskiu.toml adding its dependencies; the result
-// is written to eskiu.lock, one tab-separated line per package, sorted by name:
+// is written to eskiu.lock, one tab-separated line per package, sorted by name. Version tags
+// (vX.Y.Z) are minimums: the highest one asked for is used (pkg_resolve.h):
 //
 //   NAME  git   URL  REV  COMMIT     fetched into $ESKIU_HOME/pkgs/NAME/COMMIT
 //   NAME  path  ABSOLUTE-DIR         used in place
@@ -49,7 +50,9 @@
 #include <map>
 #include <set>
 #include <sstream>
+#include <functional>
 #include <stdexcept>
+#include <tuple>
 #include <vector>
 #include "llvm/ADT/StringExtras.h"
 #include "llvm/Support/FileSystem.h"
@@ -183,82 +186,7 @@ void fetchNatives(const std::string& lockDir) {
         if (!pkgPreferSystemLib(n.lib)) fetchNative(n.pkg, n.lib, n.src);
 }
 
-std::string describe(const LockEntry& e) {
-    if (e.kind == "git") return "commit " + e.commit;
-    return "path " + e.path;
-}
-
-// Resolve every dependency of `root` (transitively), fetching what is missing, and
-// write eskiu.lock. `update` ignores the locked commits and fetches the mirrors.
-std::vector<LockEntry> resolveAndLock(const Manifest& root, bool update) {
-    std::map<std::string, LockEntry> lock = update ? std::map<std::string, LockEntry>()
-                                                   : readLock(root.dir);
-    Fetcher fetcher;
-    fetcher.update = update;
-    struct Item { Dep dep; std::string requirer, dir; };
-    std::deque<Item> queue;
-    for (const auto& d : root.deps) queue.push_back({d, root.name, root.dir});
-    std::map<std::string, std::pair<LockEntry, std::string>> done;   // name -> entry, requirer
-    while (!queue.empty()) {
-        Item it = queue.front();
-        queue.pop_front();
-        const Dep& d = it.dep;
-        if (d.name == root.name) continue;
-        LockEntry e;
-        e.name = d.name;
-        if (!d.isGit) {
-            e.kind = "path";
-            fs::path p(d.path);
-            if (p.is_relative()) p = fs::path(it.dir) / p;
-            std::error_code ec;
-            if (!fs::is_directory(p, ec))
-                throw PkgError("path dependency '" + d.name + "' not found: " + p.generic_string() +
-                               " (required by '" + it.requirer + "')");
-            e.path = fs::weakly_canonical(p, ec).generic_string();
-        } else {
-            e.kind = "git";
-            e.url = d.git;
-            e.rev = d.rev.empty() ? "HEAD" : d.rev;
-            auto l = lock.find(d.name);
-            if (l != lock.end() && l->second.kind == "git" && l->second.url == e.url &&
-                l->second.rev == e.rev)
-                e.commit = l->second.commit;
-            else
-                e.commit = fetcher.resolveRev(d.name, e.url, e.rev);
-            fetcher.checkout(d.name, e.url, e.commit);
-        }
-        auto prev = done.find(d.name);
-        if (prev != done.end()) {
-            const LockEntry& p = prev->second.first;
-            bool same = p.kind == e.kind && (e.kind == "git" ? p.commit == e.commit : p.path == e.path);
-            if (!same)
-                throw PkgError("package '" + d.name + "' is required twice with different sources: " +
-                               describe(p) + " by '" + prev->second.second + "' and " + describe(e) +
-                               " by '" + it.requirer + "'");
-            continue;
-        }
-        done[d.name] = {e, it.requirer};
-        std::string depRoot = e.root(root.dir);
-        std::error_code ec;
-        if (fs::is_regular_file(depRoot + "/eskiu.toml", ec)) {
-            Manifest m = readManifest(depRoot);
-            for (const auto& dd : m.deps) queue.push_back({dd, d.name, depRoot});
-        }
-    }
-    std::vector<LockEntry> entries;
-    for (const auto& kv : done) entries.push_back(kv.second.first);
-    if (!done.count(root.name)) {
-        LockEntry self;
-        self.name = root.name;
-        self.kind = "root";
-        self.path = ".";
-        entries.push_back(self);
-    }
-    std::sort(entries.begin(), entries.end(),
-              [](const LockEntry& a, const LockEntry& b) { return a.name < b.name; });
-    writeLock(root.dir, entries);
-    return entries;
-}
+#include "pkg_resolve.h"
 
 // Whether every direct dependency of m has its lock entry: the same kind, URL and rev for a
 // git one, the same directory for a path one. A dependency edited in eskiu.toml (git to a
@@ -295,6 +223,7 @@ std::string selfExe(const char* argv0) {
 // ── Commands ─────────────────────────────────────────────────────────────────
 
 #include "pkg_commands.h"
+#include "pkg_versions.h"
 
 // Compile `file` to `out` with this compiler; returns its exit code.
 int compileWithSelf(const std::string& self, const std::string& file, const std::string& out,
@@ -362,13 +291,17 @@ bool pkgCommand(int argc, char** argv, int& rc) {
             if (endsWithEsk(a) && fs::is_regular_file(a, ec)) return false;
         }
         if (findPackageRoot(".").empty()) return false;
-    } else if (cmd != "new" && cmd != "add" && cmd != "build" && cmd != "fetch" && cmd != "test") {
+    } else if (cmd != "new" && cmd != "add" && cmd != "build" && cmd != "fetch" && cmd != "test" &&
+               cmd != "update" && cmd != "remove" && cmd != "deps") {
         return false;
     }
     try {
         if (cmd == "new") rc = cmdNew(args);
         else if (cmd == "add") rc = cmdAdd(args);
         else if (cmd == "fetch") rc = cmdFetch(args);
+        else if (cmd == "update") rc = cmdUpdate(args);
+        else if (cmd == "remove") rc = cmdRemove(args);
+        else if (cmd == "deps") rc = cmdDeps(args);
         else if (cmd == "test") rc = cmdTest(argv[0], args);
         else if (cmd == "build") {
             std::string out;

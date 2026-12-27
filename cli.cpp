@@ -6,6 +6,8 @@
 #include <sstream>
 #include "llvm/Support/CommandLine.h"
 
+const char* cliVersion() { return "0.18.0"; }
+
 bool isHelpFlag(const std::string& a) {
     return a == "--help" || a == "-help" || a == "-h";
 }
@@ -16,10 +18,23 @@ std::string cliUsage(const std::string& cmd) {
          "usage: eskiuc new NAME\n\n"
          "Create the package NAME/: eskiu.toml, src/main.esk (hello world) and .gitignore.\n"},
         {"add",
-         "usage: eskiuc add NAME --git URL [--rev REV]\n"
+         "usage: eskiuc add NAME [--rev REV]\n"
+         "       eskiuc add NAME --git URL [--rev REV]\n"
          "       eskiuc add NAME --path DIR\n\n"
-         "Add a dependency to eskiu.toml, fetch it and update eskiu.lock. REV is a tag, branch\n"
-         "or commit (default: the remote's default branch); a --path dependency is used in place.\n"},
+         "Add a dependency to eskiu.toml, fetch it and update eskiu.lock. NAME alone is looked up\n"
+         "in the package index and gets its latest version. REV is a tag, branch or commit (with\n"
+         "--git, the default is the remote's default branch); a --path dependency is used in place.\n"},
+        {"update",
+         "usage: eskiuc update [--check] [NAME...]\n\n"
+         "Move the version tags of eskiu.toml (all, or those of NAME) to the latest release with\n"
+         "the same major version, and rewrite eskiu.lock.\n"
+         "  --check  change nothing; print what would change (exit 1 if anything would)\n"},
+        {"remove",
+         "usage: eskiuc remove NAME\n\n"
+         "Take a dependency out of eskiu.toml and eskiu.lock.\n"},
+        {"deps",
+         "usage: eskiuc deps\n\n"
+         "Print the tree of dependencies with the version used of each one.\n"},
         {"build",
          "usage: eskiuc build [FILE.esk] [-o OUT] [compiler flags]\n\n"
          "Compile the package's main file to build/NAME (or OUT), fetching what eskiu.lock names\n"

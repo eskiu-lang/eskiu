@@ -7,6 +7,9 @@
 
 constexpr int kExitUsage = 2;
 
+// The version of the compiler, "X.Y.Z".
+const char* cliVersion();
+
 // `--help`, `-help` or `-h`.
 bool isHelpFlag(const std::string& a);
 

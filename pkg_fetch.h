@@ -116,6 +116,26 @@ public:
         if (!settle(tmp, dir)) throw PkgError("could not create " + dir);
     }
 
+    // The tags `url` has now.
+    std::vector<std::string> tags(const std::string& name, const std::string& url) {
+        std::string mirror = ensureMirror(name, url);
+        refresh(name, url, mirror);
+        std::string out;
+        runGit({"-C", mirror, "tag", "--list"}, &out, nullptr, name);
+        std::vector<std::string> list;
+        std::istringstream in(out);
+        for (std::string l; std::getline(in, l);) list.push_back(trim(l));
+        return list;
+    }
+
+    // The text of `file` in the default branch of `url`, or "" when it has none.
+    std::string fileAtHead(const std::string& name, const std::string& url, const std::string& file) {
+        std::string mirror = ensureMirror(name, url);
+        refresh(name, url, mirror);
+        std::string out;
+        return runGit({"-C", mirror, "show", "HEAD:" + file}, &out, nullptr, name) == 0 ? out : "";
+    }
+
 private:
     std::map<std::string, std::string> revCache;
     std::set<std::string> fresh;   // mirrors cloned or fetched in this run

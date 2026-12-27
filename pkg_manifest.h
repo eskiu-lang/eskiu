@@ -123,6 +123,22 @@ bool hasControlChar(const std::string& s) {
     return false;
 }
 
+// `eskiu = "0.19"` in [package]: the oldest compiler that can build the package.
+template <class Fail>
+void checkCompilerVersion(const TomlValue& v, TomlDoc& doc, Fail fail) {
+    int want[3] = {0, 0, 0}, have[3] = {0, 0, 0}, used = 0;
+    int parts = std::sscanf(v.str.c_str(), "%4d.%4d%n.%4d%n", &want[0], &want[1], &used, &want[2], &used);
+    if (v.isTable || v.isArray || parts < 2 || (size_t)used != v.str.size())
+        throw fail(v.line, "eskiu must be a version: eskiu = \"0.19\"");
+    std::sscanf(cliVersion(), "%d.%d.%d", &have[0], &have[1], &have[2]);
+    if (std::lexicographical_compare(have, have + 3, want, want + 3)) {
+        std::string name;
+        for (const auto& kv : doc["package"])
+            if (kv.first == "name") name = kv.second.str;
+        throw PkgError("package '" + name + "' needs Eskiu " + v.str + " or later (this is " + cliVersion() + ")");
+    }
+}
+
 Manifest readManifest(const std::string& dir) {
     std::string file = dir + "/eskiu.toml";
     std::string shown = displayPath(file);
@@ -138,6 +154,9 @@ Manifest readManifest(const std::string& dir) {
     m.main = "src/main.esk";
     for (const auto& kv : doc[""])
         throw fail(kv.second.line, "key '" + kv.first + "' outside a table");
+    // Before anything else: a newer manifest may hold keys this compiler does not know.
+    for (const auto& kv : doc["package"])
+        if (kv.first == "eskiu") checkCompilerVersion(kv.second, doc, fail);
     bool sawName = false;
     for (const auto& kv : doc["package"]) {
         if (kv.second.isTable || kv.second.isArray)
@@ -150,6 +169,7 @@ Manifest readManifest(const std::string& dir) {
             sawName = true;
         } else if (kv.first == "version") {
             m.version = kv.second.str;
+        } else if (kv.first == "eskiu") {
         } else if (kv.first == "main") {
             m.main = kv.second.str;
         } else {

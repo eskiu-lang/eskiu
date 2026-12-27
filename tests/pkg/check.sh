@@ -694,4 +694,121 @@ for c in eskiuc esk; do
     fi
 done
 
+# ---- version tags are minimums ----------------------------------------------------
+# num has v0.1.0, v0.2.0, v0.3.0 and v1.0.0 (num_value is the tag as a number); at v0.2.0 it
+# asks for unit v0.2.0. one asks for num v0.1.0, two for v0.2.0, big for v1.0.0.
+vsrc="$work/vers"; mkdir -p "$vsrc/unit" "$vsrc/num"
+for v in 1 2; do
+    printf 'int unit_value() { return %d; }\n' "$v" > "$vsrc/unit/lib.esk"
+    commit_repo "$vsrc/unit" "v0.$v.0"
+done
+printf '[package]\nname = "num"\n[deps]\n' > "$vsrc/num/eskiu.toml"
+for t in 0.1.0:10 0.2.0:20 0.3.0:30 1.0.0:100; do
+    printf 'import <unit>;\nint num_value() { return %d + unit_value(); }\n' "${t#*:}" > "$vsrc/num/lib.esk"
+    u=v0.1.0; [[ $t == 0.1.0:* ]] || u=v0.2.0
+    printf '[package]\nname = "num"\n[deps]\nunit = { git = "file://%s", rev = "%s" }\n' "$vsrc/unit" "$u" > "$vsrc/num/eskiu.toml"
+    commit_repo "$vsrc/num" "v${t%:*}"
+done
+user() {   # NAME REV: a package that asks for num at REV
+    mkdir -p "$vsrc/$1"
+    printf '[package]\nname = "%s"\n[deps]\nnum = { git = "file://%s", rev = "%s" }\n' "$1" "$vsrc/num" "$2" > "$vsrc/$1/eskiu.toml"
+    printf 'import <num>;\nint %s_value() { return num_value(); }\n' "$1" > "$vsrc/$1/lib.esk"
+    commit_repo "$vsrc/$1" v0.1.0
+}
+user one v0.1.0; user two v0.2.0; user big v1.0.0
+user exact "$(git -C "$vsrc/num" rev-parse v0.1.0)"
+vapp() {   # DEPS...: vapp/ with those lines in [deps]
+    rm -rf "$work/vapp"; mkdir -p "$work/vapp/src"; cd "$work/vapp" || exit 2
+    { printf '[package]\nname = "vapp"\n[deps]\n'; printf '%s\n' "$@"; } > eskiu.toml
+    printf 'import <io>;\nimport <num>;\nint main() { printf("%%d\\n", num_value()); return 0; }\n' > src/main.esk
+}
+dep() { printf '%s = { git = "file://%s", rev = "%s" }' "$1" "$vsrc/$1" "$2"; }
+locked() { awk -F'\t' -v n="$1" '$1 == n { print $4 }' eskiu.lock; }
+
+vapp "$(dep one v0.1.0)" "$(dep two v0.1.0)"
+out="$("$ESKIUC" run 2>"$work/err")"
+if [[ "$out" == 22 && "$(locked num)" == v0.2.0 && "$(locked unit)" == v0.2.0 ]]; then ok "versions/highest"
+else bad "versions/highest" "out '$out' $(cat "$work/err" eskiu.lock)"; fi
+
+vapp "$(dep num v0.1.0)" "$(dep two v0.1.0)"
+out="$("$ESKIUC" run 2>"$work/err")"
+if [[ "$out" == 22 && "$(cat "$work/err")" == *"using num v0.2.0, asked for by 'two' (eskiu.toml has v0.1.0)"* ]]; then
+    ok "versions/raised-direct"
+else bad "versions/raised-direct" "out '$out' $(cat "$work/err")"; fi
+# The raised lock is current: the next builds run no git and say nothing.
+mv "$vsrc" "$vsrc.away"
+err="$("$ESKIUC" build 2>&1 >/dev/null)"; code=$?
+err2="$("$ESKIUC" src/main.esk -o "$work/vdirect" 2>&1 >/dev/null)"; code2=$?
+mv "$vsrc.away" "$vsrc"
+if [[ $code -eq 0 && -z "$err" && $code2 -eq 0 && -z "$err2" ]]; then ok "versions/lock-reused"
+else bad "versions/lock-reused" "$err $err2"; fi
+if [[ -x "$ESK" ]]; then
+    if "$ESK" src/main.esk -o "$work/vesk" >/dev/null 2>"$work/err" && [[ "$("$work/vesk")" == 22 ]]; then
+        ok "versions/lock-read (esk)"
+    else bad "versions/lock-read (esk)" "$(cat "$work/err")"; fi
+fi
+out="$("$ESKIUC" deps 2>&1)"
+want=$'vapp\n  num v0.2.0 (asks for v0.1.0)\n    unit v0.2.0\n  two v0.1.0\n    num v0.2.0 (listed above)'
+if [[ "$out" == "$want" ]]; then ok "versions/deps"; else bad "versions/deps" "$out"; fi
+# Dropping the package that asked for more goes back down.
+if "$ESKIUC" remove two >/dev/null 2>&1 && [[ "$(locked num)" == v0.1.0 && -z "$(locked two)" ]]; then ok "remove"
+else bad "remove" "$(cat eskiu.toml eskiu.lock)"; fi
+err="$("$ESKIUC" remove two 2>&1)"; code=$?
+if [[ $code -eq 1 && "$err" == "error: 'two' is not in [deps] of eskiu.toml" ]]; then ok "remove/unknown"; else bad "remove/unknown" "$err"; fi
+
+out="$("$ESKIUC" update --check 2>/dev/null)"; code=$?
+want=$'num v0.1.0 -> v0.3.0\nnum v1.0.0 is a new major version: change eskiu.toml to use it'
+if [[ $code -eq 1 && "$out" == "$want" && "$(locked num)" == v0.1.0 ]]; then ok "update/check"; else bad "update/check" "$code $out"; fi
+if "$ESKIUC" update num >/dev/null 2>&1 && [[ "$(locked num)" == v0.3.0 ]] && grep -q 'rev = "v0.3.0"' eskiu.toml &&
+        "$ESKIUC" update --check >/dev/null 2>&1; then ok "update"
+else bad "update" "$(cat eskiu.toml eskiu.lock)"; fi
+
+vapp "$(dep one v0.1.0)" "$(dep big v0.1.0)"
+err="$("$ESKIUC" build 2>&1)"; code=$?
+if [[ $code -eq 1 && "$err" == *"package 'num' is required in two major versions: v0.1.0 by 'one' and v1.0.0 by 'big'"* ]]; then
+    ok "versions/major-conflict"
+else bad "versions/major-conflict" "$err"; fi
+vapp "$(dep exact v0.1.0)" "$(dep two v0.1.0)"
+err="$("$ESKIUC" build 2>&1)"; code=$?
+if [[ $code -eq 1 && "$err" == *"package 'num' is required twice with different sources: commit "*" by 'exact' and v0.2.0, commit "*" by 'two'"* ]]; then
+    ok "versions/exact-conflict"
+else bad "versions/exact-conflict" "$err"; fi
+# The root's local checkout stands for every request.
+mkdir -p "$work/numlocal"; printf 'int num_value() { return 5; }\n' > "$work/numlocal/lib.esk"
+vapp "$(dep one v0.1.0)" "$(dep big v0.1.0)" "num = { path = \"../numlocal\" }"
+out="$("$ESKIUC" run 2>"$work/err")"
+if [[ "$out" == 5 ]]; then ok "versions/root-path"; else bad "versions/root-path" "$out $(cat "$work/err")"; fi
+# Two packages that raise each other settle instead of walking forever.
+for p in ping pong; do mkdir -p "$vsrc/$p"; done
+printf 'int pong_v() { return 1; }\n' > "$vsrc/pong/lib.esk"; printf 'int ping_v() { return 1; }\n' > "$vsrc/ping/lib.esk"
+printf '[package]\nname = "ping"\n[deps]\n%s\n' "$(dep pong v0.2.0)" > "$vsrc/ping/eskiu.toml"; commit_repo "$vsrc/ping" v0.1.0
+printf '[package]\nname = "ping"\n' > "$vsrc/ping/eskiu.toml"; commit_repo "$vsrc/ping" v0.2.0
+printf '[package]\nname = "pong"\n[deps]\n%s\n' "$(dep ping v0.2.0)" > "$vsrc/pong/eskiu.toml"; commit_repo "$vsrc/pong" v0.2.0
+vapp "$(dep ping v0.1.0)"
+if "$ESKIUC" fetch >/dev/null 2>"$work/err" && [[ "$(locked ping)" == v0.2.0 ]]; then ok "versions/cycle"
+else bad "versions/cycle" "$(cat "$work/err" eskiu.lock)"; fi
+
+# ---- the index and the compiler a package needs --------------------------------------
+mkdir -p "$work/index/packages"
+printf 'name = "num"\ngit = "file://%s"\nkeywords = ["n"]\n' "$vsrc/num" > "$work/index/packages/num.toml"
+commit_repo "$work/index" ""
+export ESKIU_INDEX="file://$work/index"
+vapp
+if "$ESKIUC" add num > "$work/out" 2>"$work/err" && [[ "$(cat "$work/out")" == "added num (v1.0.0)" ]] &&
+        grep -q "^num = { git = \"file://$vsrc/num\", rev = \"v1.0.0\" }$" eskiu.toml; then ok "add/index"
+else bad "add/index" "$(cat "$work/out" "$work/err" eskiu.toml)"; fi
+err="$("$ESKIUC" add nothere 2>&1)"; code=$?
+if [[ $code -eq 1 && "$err" == *"package 'nothere' is not in the index ("*"); name its repository with --git URL" ]]; then
+    ok "add/not-in-index"
+else bad "add/not-in-index" "$err"; fi
+printf '[package]\nname = "vapp"\neskiu = "99.1"\nlater = "x"\n' > eskiu.toml
+err="$("$ESKIUC" build 2>&1)"; code=$?
+if [[ $code -eq 1 && "$err" == "error: package 'vapp' needs Eskiu 99.1 or later (this is "*")" ]]; then ok "needs-compiler"
+else bad "needs-compiler" "$err"; fi
+printf '[package]\nname = "vapp"\neskiu = "0.1"\n' > eskiu.toml
+if "$ESKIUC" deps >/dev/null 2>&1; then ok "needs-compiler/older"; else bad "needs-compiler/older" "refused"; fi
+printf '[package]\nname = "vapp"\neskiu = "new"\n' > eskiu.toml
+err="$("$ESKIUC" deps 2>&1)"
+if [[ "$err" == *"eskiu.toml:3: eskiu must be a version: eskiu = \"0.19\"" ]]; then ok "needs-compiler/malformed"; else bad "needs-compiler/malformed" "$err"; fi
+
 exit $fail
