@@ -298,10 +298,10 @@ string sema_field_type(Sema* s, string sn, string name) {
 // Is `name` a function declared `must_use`? (Discarding its result is an error.)
 int sema_fn_must_use(Sema* s, string name) {
     int i = 0;
-    int n = List_len<*DeclNode>(&s.fndecls);
+    int n = List_len<*DeclNode>(&s.mudecls);
     while (i < n) {
-        *DeclNode d = List_get<*DeclNode>(&s.fndecls, i);
-        if (d.is_mustuse == 1 && sema_streq(d.name, name) == 1) {
+        *DeclNode d = List_get<*DeclNode>(&s.mudecls, i);
+        if (sema_streq(d.name, name) == 1) {
             return 1;
         }
         i = i + 1;

@@ -431,6 +431,8 @@ void sema_init(Sema* s, string filename) {
     List_init<string>(&s.enums, 16);
     List_init<EVar>(&s.evars, 32);
     List_init<*DeclNode>(&s.fndecls, 64);
+    List_init<*DeclNode>(&s.opdecls, 8);
+    List_init<*DeclNode>(&s.mudecls, 8);
     List_init<List<*ExprNode>>(&s.pd_lists, 4);
     List_init<*DeclNode>(&s.ifaces, 16);
     List_init<*DeclNode>(&s.sdecls, 16);

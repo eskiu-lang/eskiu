@@ -226,6 +226,8 @@ struct Sema {
     NameIdx members_ix;
     NameIdx enums_ix;
     NameIdx fndecls_ix;
+    List<*DeclNode> opdecls;   // the user operators in fndecls, in its order
+    List<*DeclNode> mudecls;   // the must_use functions in fndecls
     NameIdx evars_ix;        // by variant name
     StrTab gaddr_set;        // the names in gaddr
     StrTab inst_seen_set;    // the keys in inst_seen

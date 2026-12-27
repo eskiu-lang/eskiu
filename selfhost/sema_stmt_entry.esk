@@ -141,6 +141,12 @@ void sema_register_globals(Sema* s, *Program prog) {
             List_push<*DeclNode>(&s.fndecls, d);
             NameIdx_push(&s.fndecls_ix, d.name);
             if (d.operator_sym != null) {
+                List_push<*DeclNode>(&s.opdecls, d);
+            }
+            if (d.is_mustuse == 1) {
+                List_push<*DeclNode>(&s.mudecls, d);
+            }
+            if (d.operator_sym != null) {
                 s.has_ops = 1;
             }
         }

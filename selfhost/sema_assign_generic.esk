@@ -371,10 +371,10 @@ void sema_queue_inst(Sema* s, *DeclNode qfn, *DeclNode owner, List<string>* targ
 // to the overload resolution codegen performs (with its numeric coercions).
 int sema_any_op(Sema* s, string op) {
     int i = 0;
-    int n = List_len<*DeclNode>(&s.fndecls);
+    int n = List_len<*DeclNode>(&s.opdecls);
     while (i < n) {
-        *DeclNode d = List_get<*DeclNode>(&s.fndecls, i);
-        if (d.operator_sym != null && sema_streq(d.operator_sym, op) == 1) {
+        *DeclNode d = List_get<*DeclNode>(&s.opdecls, i);
+        if (sema_streq(d.operator_sym, op) == 1) {
             return 1;
         }
         i = i + 1;
