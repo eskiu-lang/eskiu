@@ -1,0 +1,26 @@
+// The qualifiers in each accepted order: `volatile` and `static` first, `const` last.
+import <io>;
+
+const int base = 3;
+
+int next() {
+    static volatile int a = 10;
+    volatile static int b = 100;
+    a = a + 1;
+    b = b + 1;
+    return a + b;
+}
+int constants() {
+    static const int a = 3;
+    volatile const int b = 4;
+    static volatile const int c = 5;
+    volatile const let d: int = 6;
+    static const *int const p = &base;
+    return a * 1000 + b * 100 + c * 10 + d + *p;
+}
+
+int main() {
+    next();
+    printf("%d %d\n", next(), constants());
+    return 0;
+}

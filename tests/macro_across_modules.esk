@@ -1,0 +1,14 @@
+// The imported text is preprocessed where its import stands: a module sees the macros
+// defined above it, its own reach the code below, and a macro body is expanded with the
+// definitions in force where it is used.
+import <io>;
+#define CONFIG 7
+import "macro_modules/first.esk";
+int early() { return scaled(2); }
+import "macro_modules/second.esk";
+
+int main() {
+    printf("%d %d %d %d\n", config_seen(), in_first(2), early(), in_second());
+    printf("%d %s\n", twice(1) * 2, "SCALE");
+    return 0;
+}

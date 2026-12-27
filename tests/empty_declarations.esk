@@ -1,0 +1,32 @@
+// Declarations and blocks with nothing in them.
+import <io>;
+
+struct Empty {}
+enum None {}
+interface Nothing {}
+struct Holder { int before; Empty e; int after; }
+void noop() {}
+int count = 0;
+void touch(Empty* e) { count = count + 1; }
+
+int main() {
+    Empty e;
+    Empty literal = Empty{};
+    Empty copy = e;
+    touch(&e);
+    touch(&copy);
+    touch(&literal);
+    {}
+    if (count == 3) {} else { printf("wrong\n"); }
+    if (count == 0) { printf("wrong\n"); } else {}
+    while (count > 5) {}
+    for (int i = 0; i < 3; i++) {}
+    fn()->void f = void() {};
+    f();
+    noop();
+    Holder h = Holder{before: 1, after: 2};
+    Nothing n = &e;
+    printf("%d %d %d %d\n", count, h.before + h.after, (int)sizeof(Empty), (int)sizeof(Holder));
+    printf("%d\n", n == null ? 0 : 1);
+    return 0;
+}

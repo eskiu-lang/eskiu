@@ -1,0 +1,2 @@
+// EXPECT-ERROR: Expected type, got CONST
+int main() { const const int a = 3; return a; }

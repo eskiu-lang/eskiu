@@ -115,6 +115,7 @@ expected-bit-width-after-in
 expected-declaration
 expected-expression
 expected-name
+expected-type
 expected-value-in-if-expression
 expected-variable-name-in-catch
 expects-argument

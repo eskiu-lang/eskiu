@@ -1,0 +1,8 @@
+#define SCALE 3
+#define scaled(x) ((x) * SCALE)
+#define twice(x) scaled(x) + scaled(x)
+#ifndef CONFIG
+#define CONFIG 1
+#endif
+int config_seen() { return CONFIG; }
+int in_first(int SCALED) { return scaled(SCALED); }

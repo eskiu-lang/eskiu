@@ -1,0 +1,4 @@
+import "first.esk";
+#undef SCALE
+#define SCALE 10
+int in_second() { return scaled(2); }

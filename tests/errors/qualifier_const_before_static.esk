@@ -1,0 +1,2 @@
+// EXPECT-ERROR: Expected type, got STATIC
+int main() { const static int a = 3; return a; }
