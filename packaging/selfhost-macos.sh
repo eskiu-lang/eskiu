@@ -10,7 +10,7 @@ prefix="$work/stage"
 mkdir -p "$prefix/bin" "$prefix/lib/eskiu" "$prefix/share/licenses"
 llvm=$(brew --prefix llvm@22)
 export ESKIU_ROOT="$PWD" DYLD_LIBRARY_PATH="$llvm/lib" CLANG="$work/no-clang" CC=/usr/bin/cc
-"$driver" selfhost/esk_main_llvm.esk --link-arg "$llvm/lib/libLLVM.dylib" \
+"$driver" -O2 selfhost/esk_main_llvm.esk --link-arg "$llvm/lib/libLLVM.dylib" \
     --link-arg "-Wl,-rpath,$llvm/lib" -o "$prefix/bin/eskiuc"
 cp -R stdlib "$prefix/lib/eskiu/"
 cp LICENSE "$prefix/share/licenses/Eskiu"

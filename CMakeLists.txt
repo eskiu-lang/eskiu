@@ -251,7 +251,7 @@ if((CMAKE_SYSTEM_NAME STREQUAL "Linux" OR APPLE) AND CMAKE_SYSTEM_PROCESSOR MATC
             OUTPUT "${CMAKE_BINARY_DIR}/eskiuc-esk-llvm"
             COMMAND "${CMAKE_COMMAND}" -E env
                     "ESKIU_ROOT=${CMAKE_SOURCE_DIR}" "CC=${ESKIU_LLVM_LINKER}"
-                    "$<TARGET_FILE:eskiuc>" "${CMAKE_SOURCE_DIR}/selfhost/esk_main_llvm.esk"
+                    "$<TARGET_FILE:eskiuc>" -O2 "${CMAKE_SOURCE_DIR}/selfhost/esk_main_llvm.esk"
                     --link-arg "$<TARGET_FILE:LLVM>"
                     --link-arg "-Wl,-rpath,${ESKIU_LLVM_RPATH}"
                     -o "${CMAKE_BINARY_DIR}/eskiuc-esk-llvm"

@@ -19,7 +19,7 @@ for dir in first second; do
             src=selfhost/esk_main_llvm.esk
             "$prev" --test-codegen "$src" >"stage$stage.ll"
             "$prev" -c "$src" -o "stage$stage.o"
-            "$prev" "$src" --link-arg "$llvm" --link-arg '-Wl,-rpath,$ORIGIN/../lib/eskiu' -o "stage$stage"
+            "$prev" -O2 "$src" --link-arg "$llvm" --link-arg '-Wl,-rpath,$ORIGIN/../lib/eskiu' -o "stage$stage"
             prev=$PWD/stage$stage
         done
         for suffix in .ll .o ''; do
