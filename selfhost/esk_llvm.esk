@@ -183,11 +183,38 @@ void llvm_init_target(string triple) {
     }
 }
 
+#ifdef __APPLE__
+extern int sysctlbyname(string name, *void old, *uint64 len, *void value, uint64 size);
+#endif
+
+// The host's triple. LLVM guesses the macOS version from the kernel's and can be off, so
+// it is the system's, as the C++ compiler has it (nativeTriple).
+string llvm_host_triple() {
+    string host = LLVMGetDefaultTargetTriple();
+    string triple = cg_cat(host, "");
+    LLVMDisposeMessage(host);
+#ifdef __APPLE__
+    uint8[64] buf;
+    memset(&buf[0], 0, (int64)64);
+    uint64 len = (uint64)63;
+    if (sysctlbyname("kern.osproductversion", &buf[0], &len, null, (uint64)0) == 0 && buf[0] != 0) {
+        int dots = 0;
+        int end = 0;
+        while (buf[end] != 0) {
+            if ((int)buf[end] == 46) { dots = dots + 1; }
+            if (dots == 2) { break; }
+            end = end + 1;
+        }
+        string arch = str_eq(cg_host_arch_macro(), "__aarch64__") == 1 ? "arm64" : "x86_64";
+        triple = cg_cat(cg_cat(arch, "-apple-macosx"), cg_sub_str((string)&buf[0], 0, end));
+    }
+#endif
+    return triple;
+}
+
 int llvm_object(EskOpts* o, string ir, string path) {
     int level = o.optflag[0] == 0 ? 0 : (int)o.optflag[2] - 48;
-    string host = LLVMGetDefaultTargetTriple();
-    defer LLVMDisposeMessage(host);
-    string triple = o.triple[0] == 0 ? host : o.triple;
+    string triple = o.triple[0] == 0 ? llvm_host_triple() : o.triple;
     llvm_init_target(triple);
     *void target = null;
     string msg = null;
