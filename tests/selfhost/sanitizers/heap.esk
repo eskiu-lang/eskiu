@@ -1,0 +1,10 @@
+extern *void malloc(int64 size);
+extern void free(*void ptr);
+
+int main(int argc, string* argv) {
+    *int values = (*int)malloc(8);
+    values[0] = 0;
+    int result = values[argc - 1];
+    free((*void)values);
+    return result;
+}

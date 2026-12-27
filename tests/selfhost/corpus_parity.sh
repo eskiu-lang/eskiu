@@ -2,7 +2,7 @@
 # Whole-corpus behavioral equivalence of the two compilers.
 #
 # Runs the ENTIRE positive test corpus (tests/*.esk) through the Eskiu-built compiler
-# end to end: its driver (full pipeline, incl. sema) links via clang with no -l flags, so
+# end to end: its driver (full pipeline, incl. sema) links with no explicit -l flags, so
 # the libraries a program implies are the self-host's own; then run, and require the
 # same observable result the C++ `eskiuc` produces. A run test (has a `.expected`) must
 # exit 0 and print exactly `.expected`; a smoke test (no `.expected`, non-deterministic
@@ -10,6 +10,7 @@
 # (verdict + diagnostic). Together they are the acceptance gate for making the Eskiu-built
 # compiler primary: no behavioral divergence anywhere the C++ compiler is exercised.
 #
+# Set ESKIUC_CANDIDATE to test an installed compiler without building a seed.
 # Usage: tests/selfhost/corpus_parity.sh
 # Green (exit 0) = every positive program behaves identically under the Eskiu compiler.
 
@@ -17,23 +18,33 @@ set -u
 cd "$(dirname "$0")/../.." || exit 2
 ROOT="$(pwd)"
 
-BIN="${ESKIUC:-}"
-if [ -z "$BIN" ]; then
-    if [ -x build/eskiuc ]; then BIN=build/eskiuc
-    elif command -v eskiuc >/dev/null 2>&1; then BIN=eskiuc
-    else echo "corpus_parity: cannot find eskiuc (set ESKIUC or build it)"; exit 2; fi
+WORK="$(mktemp -d)" || exit 2
+trap 'rm -rf "$WORK"' EXIT
+ESKMAIN="${ESKIUC_CANDIDATE:-}"
+if [ -z "$ESKMAIN" ]; then
+    BIN="${ESKIUC:-}"
+    if [ -z "$BIN" ]; then
+        if [ -x build/eskiuc ]; then BIN=build/eskiuc
+        elif command -v eskiuc >/dev/null 2>&1; then BIN=eskiuc
+        else echo "corpus_parity: cannot find eskiuc (set ESKIUC or build it)"; exit 2; fi
+    fi
+    ESKMAIN="$WORK/esk_main"
+    export CLANG="${CLANG:-clang}"
+    if ! "$BIN" selfhost/esk_main.esk -o "$ESKMAIN" >/dev/null 2>"$WORK/build.log"; then
+        echo "corpus_parity: failed to build selfhost/esk_main.esk"; cat "$WORK/build.log"; exit 2
+    fi
+    export ESKIU_ROOT="$ROOT"
+elif [ ! -x "$ESKMAIN" ]; then
+    echo "corpus_parity: missing candidate $ESKMAIN"; exit 2
 fi
-CLANG="${CLANG:-clang}"   # clang assembles the emitted .ll; CI installs it as clang-22
-command -v "$CLANG" >/dev/null 2>&1 || { echo "corpus_parity: $CLANG not found (set CLANG)"; exit 2; }
-export CLANG
+# Eskiu follows the clang ABI for unnamed bitfields. Compile the C fixtures
+# independently of the installed driver and its link command.
+C_DRIVER="${ESKIU_C_COMPILER:-${CLANG:-clang}}"
 
-ESKMAIN="$(mktemp -t esk_main.XXXXXX)"
-WORK="$(mktemp -d)"
-trap 'rm -f "$ESKMAIN"; rm -rf "$WORK"' EXIT
-if ! "$BIN" selfhost/esk_main.esk -o "$ESKMAIN" >/dev/null 2>"$WORK/build.log"; then
-    echo "corpus_parity: failed to build selfhost/esk_main.esk"; cat "$WORK/build.log"; exit 2
+abi=()
+if [[ -n ${ESKIU_C_ABI:-} ]]; then
+    abi=("--c-abi=$ESKIU_C_ABI")
 fi
-
 fail=0; run_ok=0; smoke_ok=0; total=0
 source tests/resolver.sh
 for esk in tests/*.esk; do
@@ -43,13 +54,13 @@ for esk in tests/*.esk; do
     total=$((total + 1))
     companion=()                                  # tests/NAME.c: C side of a C-ABI test
     if [ -f "tests/$name.c" ]; then
-        "$CLANG" -c "tests/$name.c" -o "$WORK/$name.c.o" 2>"$WORK/$name.clang" || { echo "FAIL  $name  (C companion failed to compile)"; fail=1; continue; }
+        "$C_DRIVER" -c "tests/$name.c" -o "$WORK/$name.c.o" 2>"$WORK/$name.clang" || { echo "FAIL  $name  (C companion failed to compile)"; fail=1; continue; }
         companion=(--link-arg "$WORK/$name.c.o")
     fi
-    if ! ESKIU_ROOT="$ROOT" "$ESKMAIN" "$esk" ${companion[@]+"${companion[@]}"} -o "$WORK/$name.bin" 2>"$WORK/$name.emit"; then
+    if ! "$ESKMAIN" "${abi[@]}" "$esk" ${companion[@]+"${companion[@]}"} -o "$WORK/$name.bin" 2>"$WORK/$name.emit"; then
         echo "FAIL  $name  (self-host compile/link errored)"; sed 's/^/      /' "$WORK/$name.emit" | grep -vi 'overriding the module' | grep -v 'built for newer' | head -3; fail=1; continue
     fi
-    ESKIU_ROOT="$ROOT" "$WORK/$name.bin" > "$WORK/$name.out" 2>&1; code=$?
+    "$WORK/$name.bin" > "$WORK/$name.out" 2>&1; code=$?
     exp="tests/$name.expected"
     if [ -f "$exp" ]; then
         if [ "$code" -ne 0 ]; then

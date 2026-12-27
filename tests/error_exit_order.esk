@@ -1,0 +1,31 @@
+// Only propagation activates errdefer. A direct Err is an ordinary return.
+import <result>;
+extern int printf(string fmt, ...);
+Result<int, int> step(int mode) {
+    if (mode == 1) { return Err<int, int>(11); }
+    return Ok<int, int>(7);
+}
+Result<int, int> run_step(int mode) {
+    defer printf("outer ");
+    try {
+        defer printf("inner ");
+        errdefer printf("rollback ");
+        if (mode == 2) { return Err<int, int>(22); }
+        if (mode == 3) { throw 33; }
+        int v = step(mode)?;
+        return Ok<int, int>(v);
+    } catch (int e) {
+        printf("caught ");
+        return Err<int, int>(e);
+    } finally {
+        printf("finally ");
+    }
+    return Err<int, int>(99);
+}
+int main() {
+    for (mode in 0..4) {
+        Result<int, int> r = run_step(mode);
+        printf("%d\n", r.ok ? r.value : r.error);
+    }
+    return 0;
+}

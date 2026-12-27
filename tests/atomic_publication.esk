@@ -1,0 +1,23 @@
+// A successful acquire may consume the payload before join. If the worker
+// has not published yet, join first so the test never depends on scheduling.
+import <atomic>;
+extern int printf(string fmt, ...);
+
+int ready = 0;
+int payload = 0;
+int main() {
+    *void worker = thread_create(void() {
+        payload = 42;
+        atomic_store(&ready, 1);
+    });
+    int seen = 0;
+    if (atomic_load(&ready) == 1) {
+        seen = payload;
+        thread_join(worker);
+    } else {
+        thread_join(worker);
+        seen = payload;
+    }
+    printf("%d %d\n", seen, atomic_load(&ready));
+    return 0;
+}

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-stdlib_fuzz.py: mutation fuzzing of the stdlib parsers under AddressSanitizer.
+stdlib_fuzz.py: mutation fuzzing of the stdlib parsers under ASan or UBSan bounds checks.
 
 Each target is an Eskiu program in tests/fuzz/stdlib/ (json, base64, url, regex,
-hpack, http, fetch, multipart, uuid_time, csv, dotenv, args, time_parse) built with `eskiuc --asan`. The driver mutates
+hpack, http, fetch, multipart, uuid_time, csv, dotenv, args, time_parse, glob) built by default with `eskiuc --asan`. The driver mutates
 a seed corpus (hand-written seeds plus the string literals of the matching
 tests/*.esk files), packs the inputs into batch files, and runs the target on
 each batch. A finding is any of:
@@ -130,6 +130,10 @@ def target_seeds(name):
         return [b"-v\x00in", b"-vvo\x00x\x00in\x00a\x00b", b"--output=f\x00--count\x00-5\x00in", b"",
                 b"\x00", b"-n\x00x\x00in", b"--\x00-v\x00--x", b"-1\x00-\x00-h", b"--help=1\x00--dry-run=2",
                 b"-o", b"--count=2147483648\x00i", b"-onv"]
+    if name == "glob":
+        return [b"*a?b*\nza0bz", b"[!a-z]*\n9a", b"[^0-9]\na", b"[]a]\n]",
+                b"[a-\\z]\nz", b"[\\]]\n]", b"\\*\\?\n*?", b"[abc\n[abc",
+                b"*a*b*c\nabababc", b"**\n", b"\n", b"\\\n\\", b"[a-]\n-"]
     if name == "time_parse":
         return [b"%FT%T%z\n2026-10-11T08:30:00+02:00", b"%Y-%m-%d %H:%M:%S\n2024-02-29 23:59:60",
                 b"%a, %d %b %Y %T %Z\nSun, 11 Oct 2026 08:30:00 GMT", b"%s\n-9223372036854775808",
@@ -141,6 +145,7 @@ def target_seeds(name):
     raise KeyError(name)
 
 DICTS = {
+    "glob": [b"*", b"?", b"**", b"\\", b"[", b"]", b"-", b"!", b"^", b"[a-z]", b"\n"],
     "json": [b"{", b"}", b"[", b"]", b'"', b":", b",", b"true", b"false", b"null", b"\\u", b"\\ud800",
              b"\\\\", b"1e999", b"-", b"0.", b"\x00", b" ", b"[0]", b".a", b"[\"a.b\"]"],
     "base64": [b"=", b"==", b"+", b"/", b"\n", b"A", b"\xff"],
@@ -165,7 +170,7 @@ DICTS = {
 }
 MAX_LEN = {"http": 12000, "fetch": 12000, "regex": 600, "hpack": 3000}
 TARGETS = ["json", "base64", "url", "regex", "hpack", "http", "fetch", "multipart", "uuid_time", "csv", "dotenv",
-           "args", "time_parse"]
+           "args", "time_parse", "glob"]
 
 
 # ── Mutation ───────────────────────────────────────────────────────────────────
@@ -208,10 +213,10 @@ def pack(inputs):
 
 # ── Running ────────────────────────────────────────────────────────────────────
 
-def build(eskiuc, name, out):
+def build(eskiuc, name, out, sanitizer, opt):
     src = HERE / "stdlib" / f"{name}_fuzz.esk"
     env = dict(os.environ, **ASAN_ENV)
-    status, rc, sout, serr = run_limited([eskiuc, "--asan", str(src), "-o", out], 300, env)
+    status, rc, sout, serr = run_limited([eskiuc, "--" + sanitizer, "-O" + opt, str(src), "-o", out], 300, env)
     if status != "OK" or rc != 0:
         print(f"error: building {src.name} failed:\n{(sout + serr)[-2000:]}", file=sys.stderr)
         sys.exit(2)
@@ -224,7 +229,7 @@ def run_batch(binp, inputs, work, timeout):
     last = int(marks[-1]) if marks else None
     if status != "OK":
         return (status, last, serr[-3000:])
-    if rc != 0 or "AddressSanitizer" in serr or "FUZZ-INVARIANT" in sout or not sout.startswith("ok "):
+    if rc != 0 or "AddressSanitizer" in serr or "FUZZ-INVARIANT" in sout or sout.strip() != f"ok {len(inputs)}" or "runtime error:" in serr:
         detail = (sout + "\n" + serr)
         return ("CRASH", last, detail[-3000:])
     return ("OK", None, "")
@@ -248,9 +253,10 @@ def fuzz_target(args, name, binp, work):
             if time.monotonic() - t0 >= args.seconds: break
         elif done >= args.inputs:
             break
-        batch = pending[:args.batch]
-        pending = pending[args.batch:]
-        while len(batch) < args.batch:
+        size = args.batch if args.seconds else min(args.batch, args.inputs - done)
+        batch = pending[:size]
+        pending = pending[size:]
+        while len(batch) < size:
             batch.append(mutate(rng, rng.choice(corpus), corpus, tokens, max_len))
         status, last, detail = run_batch(binp, batch, work, args.timeout)
         done += len(batch)
@@ -277,6 +283,8 @@ def fuzz_target(args, name, binp, work):
 
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--sanitizer", choices=("asan", "ubsan"), default="asan")
+    ap.add_argument("--opt", choices=("0", "2"), default="0")
     ap.add_argument("--targets", default=",".join(TARGETS))
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--inputs", type=int, default=1500, help="inputs per target (CI mode)")
@@ -287,6 +295,8 @@ def main():
     ap.add_argument("--eskiuc", default=os.environ.get("ESKIUC", str(ROOT / "build" / "eskiuc")))
     ap.add_argument("--replay", metavar="FILE", help="run one saved input through the (single) target")
     args = ap.parse_args()
+    if args.batch < 1 or args.inputs < 1 or args.seconds < 0:
+        ap.error("invalid batch size or input budget")
     names = [t for t in args.targets.split(",") if t]
     for t in names:
         if t not in TARGETS:
@@ -295,7 +305,7 @@ def main():
     with tempfile.TemporaryDirectory() as work:
         for name in names:
             binp = os.path.join(work, name)
-            build(args.eskiuc, name, binp)
+            build(args.eskiuc, name, binp, args.sanitizer, args.opt)
             if args.replay:
                 data = open(args.replay, "rb").read()
                 status, _, detail = run_batch(binp, [data], work, args.timeout)

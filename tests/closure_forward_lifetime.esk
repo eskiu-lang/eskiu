@@ -1,0 +1,18 @@
+// A synchronous wrapper borrows its callback. An escaping callback retains
+// the captured value, but the captured pointer still refers to the caller's local.
+extern int printf(string fmt, ...);
+int call(fn()->int f) { return f(); }
+int forward(fn()->int f) {
+    let wrapper: fn()->int = int() { return f(); };
+    return wrapper();
+}
+fn()->int retain(escaping fn()->int f) { return f; }
+int main() {
+    int x = 4;
+    *int p = &x;
+    let kept: fn()->int = retain(int() { return x + *p; });
+    x = 7;
+    printf("%d %d\n", forward(kept), call(kept));
+    free_closure(kept);
+    return 0;
+}

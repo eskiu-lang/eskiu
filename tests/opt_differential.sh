@@ -8,7 +8,7 @@
 # attribute, a type/ABI mismatch, UB, ...). This is the gate that caught the
 # float-closure return-type miscompile (see CHANGELOG 0.3.1).
 #
-# Files that don't compile+link standalone (need extra link libs) are skipped and
+# Only failures at BOTH levels (e.g. missing link libraries) are skipped and
 # counted. A few known-flaky async server tests are skipped explicitly (their codegen
 # is covered by tests/run.sh); running them here would import their flakiness.
 #
@@ -30,12 +30,13 @@ SKIP=" http2_handshake http2_multiplex http2_server "
 # Bound each run so a hung program can't stall CI (best-effort: no-op if unavailable).
 TO=""; command -v timeout >/dev/null 2>&1 && TO="timeout 30"
 
-work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
+work="$(mktemp -d)" || exit 2; trap 'rm -rf "$work"' EXIT
 fail=0; total=0; skip=0; excluded=0
 source tests/resolver.sh
+shopt -s nullglob
 for f in tests/*.esk; do
     n="$(basename "$f" .esk)"
-    resolver_skip "$n" && { echo "skip  $n  (ESKIU_RESOLVER_TESTS=0)"; continue; }
+    resolver_skip "$n" && { excluded=$((excluded + 1)); echo "skip  $n  (ESKIU_RESOLVER_TESTS=0)"; continue; }
     case "$SKIP" in *" $n "*) echo "excl  $n  (flaky async — see project-flaky-http2)"; excluded=$((excluded + 1)); continue ;; esac
     # A tests/NAME.c companion (C side of a C-ABI test) is compiled and linked in.
     extra=()
@@ -43,9 +44,19 @@ for f in tests/*.esk; do
         ${CC:-clang} -c "tests/$n.c" -o "$work/$n.c.o" >/dev/null 2>&1 && extra=(--link-arg "$work/$n.c.o")
     fi
     # Compile+link at both levels (the driver adds the libraries a program implies).
-    if ! "$ESKIUC"     "$f" ${extra[@]+"${extra[@]}"} -o "$work/$n.o0" >/dev/null 2>&1 \
-    || ! "$ESKIUC" -O2 "$f" ${extra[@]+"${extra[@]}"} -o "$work/$n.o2" >/dev/null 2>&1; then
+    # Always attempt both builds so an optimization-specific failure cannot be skipped.
+    "$ESKIUC" "$f" ${extra[@]+"${extra[@]}"} -o "$work/$n.o0" >"$work/default.log" 2>&1
+    base=$?
+    "$ESKIUC" -O2 "$f" ${extra[@]+"${extra[@]}"} -o "$work/$n.o2" >"$work/optimized.log" 2>&1
+    opt=$?
+    if (( base != 0 && opt != 0 )); then
+        echo "skip  $n  (both builds failed)"
         skip=$((skip + 1)); continue
+    elif (( base != 0 || opt != 0 )); then
+        echo "FAIL  $n  (build exit codes: -O0=$base, -O2=$opt)"
+        cat "$work/default.log" "$work/optimized.log"
+        fail=1
+        continue
     fi
     total=$((total + 1))
     a="$($TO "$work/$n.o0" 2>&1; echo "rc=$?")"
@@ -60,8 +71,12 @@ for f in tests/*.esk; do
 done
 
 echo "----"
+if [ "$total" -eq 0 ]; then
+    echo "FAIL  no programs compared ($skip build-skipped, $excluded excluded)"
+    fail=1
+fi
 if [ "$fail" -eq 0 ]; then
-    echo "opt differential: $total/$total match (-O0 == -O2), $skip link-skipped, $excluded excluded"
+    echo "opt differential: $total/$total match (-O0 == -O2), $skip build-skipped, $excluded excluded"
 else
     echo "opt differential: MISMATCH"
 fi

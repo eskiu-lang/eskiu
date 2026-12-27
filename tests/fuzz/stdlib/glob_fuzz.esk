@@ -1,0 +1,46 @@
+// Pure pattern matching. No directory traversal or filesystem access.
+// Input is PATTERN followed by a newline and NAME.
+import "harness.esk";
+
+void fuzz_one(*uint8 data, int len, string s) {
+    int split = 0;
+    while (split < len && s[split] != 0 && s[split] != 10) { split++; }
+    string name = s;
+    if (split < len && s[split] == 10) {
+        data[split] = 0;
+        name = (string)(s + split + 1);
+    }
+    string pattern = name == s ? s : (string)data;
+    int hit = fs_match(pattern, name);
+    if (hit != 0 && hit != 1) { fuzz_fail("non-boolean glob result"); }
+
+    // Prefixing both sides with a literal preserves a whole-name match.
+    *char p = alloc<char>(len + 2);
+    *char n = alloc<char>(len + 2);
+    p[0] = 'x';
+    n[0] = 'x';
+    int i = 0;
+    while (pattern[i] != 0) { p[i+1] = pattern[i]; i++; }
+    p[i+1] = 0;
+    i = 0;
+    while (name[i] != 0) { n[i+1] = name[i]; i++; }
+    n[i+1] = 0;
+    if (fs_match((string)p, (string)n) != hit) { fuzz_fail("glob literal prefix"); }
+    free(p);
+    free(n);
+
+    // Escaping every byte must match exactly the original name.
+    *char literal = alloc<char>(2 * len + 2);
+    i = 0;
+    while (name[i] != 0) {
+        literal[2*i] = (char)92;
+        literal[2*i+1] = name[i];
+        i++;
+    }
+    literal[2*i] = 0;
+    if (fs_match((string)literal, name) != 1) { fuzz_fail("glob quoted name"); }
+    literal[2*i] = '?';
+    literal[2*i+1] = 0;
+    if (fs_match((string)literal, name) != 0) { fuzz_fail("glob extra byte"); }
+    free(literal);
+}

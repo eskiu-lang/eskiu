@@ -1,0 +1,18 @@
+// Composite inference and explicit substitution must enforce the same two bounds.
+extern int printf(string fmt, ...);
+interface A { int a(); }
+interface B { int b(); }
+struct X {
+    int v;
+    int a() { return self.v; }
+    int b() { return self.v + 1; }
+}
+struct Box<T> { T item; }
+int sum<T: A + B>(*Box<T> box) {
+    return box.item.a() + box.item.b();
+}
+int main() {
+    Box<X> box = Box<X>{item: X{v: 20}};
+    printf("%d %d\n", sum(&box), sum<X>(&box));
+    return 0;
+}

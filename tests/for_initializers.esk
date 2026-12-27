@@ -1,0 +1,12 @@
+// The declaration, expression and empty initializer each consume one semicolon.
+extern int printf(string fmt, ...);
+
+int main() {
+    int total = 0;
+    for (int i = 0; i < 3; i++) { total += i; }
+    int j = 0;
+    for (j = 1; j < 3; j++) { total += j; }
+    for (; j < 5; j++) { total += j; }
+    printf("%d\n", total);
+    return 0;
+}
