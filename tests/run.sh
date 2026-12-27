@@ -565,6 +565,20 @@ else
     bad "codegen/inline-asm-gcc-registers-x86-64" "GCC register constraints not lowered like clang's"
 fi
 
+# The target's own constraints: each is taken by the architecture that has it and refused
+# with an error by the other; one LLVM cannot read is refused everywhere.
+asm_case() {   # TRIPLE CONSTRAINT -> yes | no
+    printf 'int main() { int x = 1; asm("nop" : : "%s"(x)); return 0; }\n' "$2" > "$work/asm_c.esk"
+    if "$ESKIUC" --target "$1" -c "$work/asm_c.esk" -o "$work/asm_c.o" >"$work/asm_c.out" 2>&1; then echo yes
+    elif grep -q '^error: ' "$work/asm_c.out"; then echo no; else echo crash; fi
+}
+asm_got=""
+for asm_t in x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu; do
+    for asm_k in r a '{eax}' '{x9}' Z9; do asm_got+="$(asm_case "$asm_t" "$asm_k") "; done
+done
+if [[ "$asm_got" == "yes yes yes no no yes no no yes no " ]]; then ok "codegen/asm-target-constraints"
+else bad "codegen/asm-target-constraints" "$asm_got"; fi
+
 # <net>'s struct timeval is two C `long`s: 8 bytes on 32-bit ARM, 16 on 64-bit.
 tv_arm="$("$ESKIUC" --target armv7-unknown-linux-gnueabihf --test-codegen "$here/run_cmd/net_timeval.esk" 2>/dev/null)"
 tv_x64="$("$ESKIUC" --target x86_64-unknown-linux-gnu --test-codegen "$here/run_cmd/net_timeval.esk" 2>/dev/null)"

@@ -1,5 +1,6 @@
 // codegen_try.cpp: exception text, throw, try/catch, threads, await and inline asm (split from codegen_closure.cpp).
 #include "codegen.h"
+#include "llvm/Support/Error.h"
 #include "llvm/Transforms/Utils/ModuleUtils.h"
 #include "../ast/type_qual.h"
 #include "../ast/ast_walk.h"
@@ -534,6 +535,9 @@ void CodeGen::visit(AsmStmt* node) {
     }
 
     auto* fty = llvm::FunctionType::get(retTy, argTypes, false);
+    if (llvm::Error err = llvm::InlineAsm::verify(fty, constraints))
+        failAt(node, "invalid asm constraints '" + constraints.substr(0, constraints.find(",~{dirflag}")) +
+                     "': " + llvm::toString(std::move(err)));
     auto* iasm = llvm::InlineAsm::get(
         fty, node->asmString, constraints,
         /*hasSideEffects=*/true, /*isAlignStack=*/false,
