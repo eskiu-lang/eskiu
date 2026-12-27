@@ -1,5 +1,8 @@
 # Stability
 
+The current rules apply to 0.x. The [proposed 1.x contract](#proposed-1x-contract)
+requires release approval before it takes effect.
+
 Eskiu is stable since 0.13: code that compiles with a 0.N.0 release keeps compiling in every
 0.N.x release. Before 1.0 a minor release (0.18 to 0.19) can still change the language or the
 standard library, but every change that can break a program follows the rules below, so code
@@ -61,3 +64,80 @@ These can change in any release, without a deprecation period:
   fixed words of its message do ([diagnostics.md](../dev/diagnostics.md)).
 - The LLVM IR the compiler generates, and the names of compiler-generated symbols.
 - Names that start with `_`, in the standard library and in packages.
+
+## Proposed 1.x contract
+
+**Draft for review.** The following rules would take effect with 1.0.0. They do
+not change the 0.x promises above. The implementation distributed as `eskiuc`
+would carry the contract regardless of the language used to build it.
+
+### Source and behavior
+
+A valid program using stable features of 1.m.p must compile without edits on
+every later 1.x release for the same supported target, language mode, dependency
+versions and documented flags. Its defined observable behavior must be preserved.
+This includes overload selection, inferred types, error propagation and cleanup
+order where the [language specification](spec.md) defines them. For example, an
+added overload that changes the result of a previously unambiguous call is a
+breaking change even if the program still compiles.
+
+| Release | Permitted changes | Release check |
+| --- | --- | --- |
+| Patch | Correct compiler defects, regressions and security issues. Preserve stable signatures, defaults and formats. | Run the previous patch's fixtures and regression tests for each fix. |
+| Minor | Add compatible syntax, APIs, diagnostics and targets. Introduce deprecations with replacements. | Run fixtures from 1.0 and every supported 1.x minor, including the last patch of the preceding minor. |
+| Major | Change or remove stable behavior after review. | Publish the breaking changes, replacements and migration examples before release. |
+
+Stable surfaces include documented language rules, public documented standard
+library names, documented command options, their defaults and exit status meanings.
+An implementation change must not require users to switch drivers. Additions must
+avoid new name conflicts in existing valid programs. A renamed function keeps
+its old signature and behavior through the rest of 1.x. Announce the replacement
+in a minor release, warn at direct use sites and allow at least one complete minor
+release for migration before removal in a later major. Apply the same notice to
+flags and syntax, with a diagnostic when the old form is detectable.
+
+Warnings may be added. Builds that promote warnings to errors may need flag
+changes. Exact diagnostic text, diagnostic IDs, editor protocols and phase dumps
+remain outside this proposal unless a separate versioned schema is published.
+Internal names starting with `_`, explicitly experimental features such as EIR,
+preview targets and separately versioned packages have no implicit 1.x guarantee.
+
+A program that relies on undefined behavior, an invalid construct accepted in
+error or an unspecified choice cannot rely on that outcome. Document corrections
+with a specification reference, a reduced example, a regression test and migration
+instructions. A security fix that must break a stable guarantee requires an explicit
+maintainer decision recording affected versions, why a compatible fix is infeasible,
+the smallest necessary change and a migration path. Disclose the exception with
+the coordinated advisory. Ordinary behavior changes cannot use this exception.
+
+### Binary compatibility
+
+Within a supported target configuration, a 1.x object exposing a documented C ABI
+through `extern` or `export` must remain linkable and callable from later 1.x
+clients using the same contract. Older clients must keep working with a newer
+library for symbols they already use. A client using a new symbol requires a
+library that provides it. Preserve symbol names, calling conventions, struct
+size and alignment, field offsets, argument and return classification, and
+documented allocation and ownership conventions. Adding a field to a public
+by-value struct breaks this contract. Introduce a new type or versioned entry point.
+
+A configuration fixes the target triple, data model, ABI and calling convention,
+packing, object format, compatible linker and runtime family, minimum OS or SDK
+and required CPU features. The release manifest must name supported combinations
+and runtime dependencies. See the [ABI reference](../dev/abi.md) for layouts.
+
+| Boundary | Required action |
+| --- | --- |
+| Same configuration and unchanged C ABI | Link old library with new client and new library with old client. Execute both and check return values, layout and callbacks. |
+| Internal Eskiu calls, generics, closures, async frames or compiler-generated symbols | Rebuild producers and consumers together when changing compiler or runtime. Use a C wrapper for a durable boundary. |
+| Changed target, packing, runtime ABI or undocumented layout | Rebuild all affected objects and verify the new configuration. |
+| LLVM IR, LTO bitcode, cache entries and debug data | Regenerate with the selected toolchain. No portable format or byte identity is promised. |
+
+### Adoption criteria
+
+Before declaring a configuration stable, publish the manifest, retain its baseline
+sources, diagnostics and objects, and require passing source and bidirectional link
+tests. The current Linux x86-64 sample uses LLVM 22 and C linkage. It cannot certify
+other targets. Keep the 0.x tests as migration evidence and add an immutable 1.0.0
+baseline when that release exists. Release maintainers must record accepted
+exceptions and the approved scope in the release notes.

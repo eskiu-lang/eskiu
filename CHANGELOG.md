@@ -9,7 +9,55 @@ project follows the compatibility rules in [docs/lang/stability.md](docs/lang/st
 
 ## [Unreleased]
 
+### Added
+
+- The Unix and Windows installers support compiler-only installation from
+  `ESKIU_ARCHIVE` and verify its local checksum before updating the prefix.
+  Both archive installers recover interrupted updates, retain one rollback
+  and remove obsolete files only when their recorded SHA-256 still matches.
+- Candidate tests check native installation on separate runners. macOS
+  packaging includes an offline rehearsal for installer preparation.
+
+- Local candidate checks cover Android NDK links, Apple Mach-O metadata,
+  heap and stack sanitizer probes, and offline signature rehearsals for
+  archives and Windows executables.
+
+- The LLVM candidate supports ARM ROPI and RWPI, Darwin dynamic-no-pic
+  objects, stdout object streams and EIR compilation with cross GCC.
+  Set `ESKIU_TARGET_CC` for external target drivers and `AR` for archives.
+  Unsupported combinations now produce diagnostics without invoking Clang.
+- ARM64 sanitizer tests under QEMU accept a guest-only runtime directory
+  through `ESKIU_ARM64_ASAN_DIR`.
+
+- The experimental self-hosted LLVM driver emits Mach-O and MinGW COFF
+  objects. The Windows candidate bundles LLVM and its runtime DLLs.
+- The LLVM driver runs bounds traps for `--ubsan` and uses LLVM instrumentation
+  with GCC libasan for `--asan` on hosted Linux x86-64 and AArch64.
+
+- The optional Linux `eskiuc-selfhost-llvm` driver emits objects with LLVM 22
+  at `-O0` through `-O3`, links executables and shared libraries with GCC and
+  builds static archives. It supports x86-64 and AArch64 Linux links and
+  i686 Linux, wasm32 and WASI object emission.
+- Linux candidate builds compare two independent bootstrap trees and
+  normalized archives. The candidate workflow also stages macOS packages.
+- The self-hosted driver supports `--c-abi=gcc` for unnamed bitfields passed
+  by value on Linux x86-64. Existing projects keep the clang convention.
+- Common CPU and feature overrides now use the LLVM C API directly.
+
 ### Fixed
+
+- The self-hosted parser rejects bounds on enum parameters and missing
+  separators in function types. Both parsers preserve NUL bytes in AST dumps.
+- The C++ checker rejects a struct pointer passed as a pointer to interface
+  storage and reports the invalid nullable function type `?fn()->int`.
+- Both compilers now agree on the diagnostic corpus, including generic
+  instantiation context, pointer spellings and standard library paths.
+
+- The self-hosted checker rejects postfix `?` on enum values such as `Option<int>`
+  even when the function returns the same enum. Use `match` to handle absence.
+
+- The self-hosted LLVM driver now gives its IR a stable source name. Repeated builds
+  on Linux previously embedded a different temporary filename in each object.
 
 - A correct program could fail to compile once in a while with "Undefined variable or
   function: List_free" (or another generic function): a node the type checker replaced left its

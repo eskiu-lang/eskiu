@@ -1438,8 +1438,44 @@ void on_ready(int fd, escaping fn(int)-&gt;void cb) { handlers[fd] = cb; }
 // only calls f -&gt; no annotation; closures passed here stay on the stack
 int apply(fn(int)-&gt;int f, int x) { return f(x); }
 </code></pre>
-<p>Passing a non-<code>escaping</code> closure parameter straight on to another function's non-<code>escaping</code> parameter is also fine, since that callee can only call it too. A lambda that captures a non-<code>escaping</code> parameter escapes it with the lambda unless the lambda itself cannot outlive the call: it is passed straight to a non-<code>escaping</code> parameter, or bound to a local that is only called. Returning such a lambda, storing it, passing it to an <code>escaping</code> parameter or to <code>thread_create</code> needs the parameter marked <code>escaping</code>.</p>
-<p>This is checked: using a non-<code>escaping</code> closure parameter beyond a direct call is a compile error pointing you at <code>escaping</code>, so a closure can never silently outlive its stack environment. <code>escaping</code> and <code>free_closure</code> are reserved words (§2.3).</p>
+<p>A non-<code>escaping</code> parameter is borrowed for the duration of the call. Apply
+the following rules at each use, including uses inside another closure.</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Use of the callback</th>
+<th>Requirement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Call directly or forward to an ordinary non-retaining parameter</td>
+<td>A borrow is sufficient.</td>
+</tr>
+<tr>
+<td>Capture in a synchronous wrapper passed directly to a non-retaining parameter or bound to a local that is only called</td>
+<td>The wrapper may borrow the callback for the same call.</td>
+</tr>
+<tr>
+<td>Return, store, pass to an <code>escaping</code> parameter or hand to a worker</td>
+<td>Mark the callback <code>escaping</code>. The same rule applies if a wrapper escapes with it.</td>
+</tr>
+<tr>
+<td>Forward a borrowed callback from an ordinary function to a generic function</td>
+<td>The checker conservatively requires <code>escaping</code> on the forwarding function's parameter, even when one concrete instance only calls it.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The annotation permits retention. It does not transfer ownership automatically.
+Specify who releases a retained environment. Copying a closure creates another
+reference to the same environment. Release an owned heap environment once after
+the last call. Never release a borrowed or frame-owned environment manually.
+Rebinding an ordinary variable holding an owned escaping closure does not release
+the previous environment. The frame-managed async case above has its own cleanup.
+Capturing a pointer does not extend the lifetime of its pointee (§11.7).</p>
+<p>For example, if a closure captures both <code>x</code> and <code>p = &amp;x</code> when <code>x</code> is 4, then the
+enclosing code sets <code>x = 7</code>, the closure sees <code>x + *p == 11</code> while the original
+local is live. Keeping the closure alive does not keep that local alive.</p>
 <p><strong>Named functions as values.</strong> A top-level function used as a value (rather than called) decays to a <code>fn(T,...)-&gt;R</code>, so it can be assigned or passed directly, no lambda wrapper needed:</p>
 <pre><code class="language-eskiu">void worker() { /* ... */ }
 int  inc(int x) { return x + 1; }
@@ -1501,6 +1537,33 @@ at their common type by the usual arithmetic conversions (section 3.1), so
 disagreement (<code>max(1.5, (float)2.5)</code>, <code>pick(1, "s")</code>) is a type error. Once the type
 arguments are known, every argument is checked against the instantiated parameter type,
 as for any call (<code>swap(&amp;i64, &amp;i32)</code> against <code>*T</code> is an error).</p>
+<p>For a bounded call, resolve the type arguments before checking the bounds
+(§10.6). A bound restricts a substitution. It does not select a type or supply
+a missing argument. The expected return type alone cannot infer a generic
+function parameter. For <code>T make&lt;T&gt;()</code>, write <code>make&lt;int&gt;()</code> even in an initializer
+declared as <code>int</code>. Enum variant construction has separate contextual rules (§8).</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Call with parameter <code>T: A + B</code></th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sum(&amp;box)</code> with parameter <code>*Box&lt;T&gt;</code> and argument <code>*Box&lt;X&gt;</code></td>
+<td>Infer <code>X</code>, check both interfaces and instantiate the same body as <code>sum&lt;X&gt;(&amp;box)</code>.</td>
+</tr>
+<tr>
+<td><code>pick(x)</code> or <code>pick&lt;X&gt;(x)</code> where <code>x</code> has type <code>X</code> satisfying only <code>A</code></td>
+<td>Reject both at the call for the missing <code>B</code> constraint.</td>
+</tr>
+<tr>
+<td><code>first(5)</code> where the only parameter is <code>Pair&lt;A, B&gt;</code></td>
+<td>Neither type argument can be inferred from the mismatched shape.</td>
+</tr>
+</tbody>
+</table></div>
 <h3 id="67-thread-primitives">6.7 Thread Primitives</h3>
 <p><code>thread_create</code> and <code>thread_join</code> are language keywords that spawn and await OS threads.</p>
 <pre><code class="language-text">thread_create(fn()-&gt;void worker) -&gt; *void
@@ -1662,8 +1725,45 @@ error: uncaught exception: ParseError
 <p>Eskiu code reports an expected failure (a missing file, bad input, a refused connection)
 with <code>Result&lt;T, E&gt;</code> and passes it up with <code>?</code> (§10.5). <code>throw</code> is for errors that are not
 part of normal operation: a broken invariant, a state the program cannot continue from,
-or a failure that has to unwind through many frames at once. A function's signature then
-says whether it can fail, and <code>?</code> keeps the propagation visible at each call.</p>
+or a failure that has to unwind through many frames at once. A Result return
+type makes expected failures visible. A function may also throw without declaring
+an exception type in its signature.</p>
+<p>Use <code>Option&lt;T&gt;</code> from <code>&lt;either&gt;</code> when absence is an ordinary outcome with no
+error payload. Handle <code>Some</code> and <code>None</code> with <code>match</code> or an Option helper. To report
+absence as an error, choose the error value explicitly in the <code>None</code> arm.
+There is no automatic conversion between <code>None</code>, <code>Err</code> and a thrown exception.</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Exit from a protected block</th>
+<th>Cleanup and control flow</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>return Ok(...)</code> or explicit <code>return Err(...)</code></td>
+<td>Ordinary return runs active <code>defer</code> and <code>finally</code> cleanups. It skips <code>errdefer</code>.</td>
+</tr>
+<tr>
+<td><code>expr?</code> observes an error</td>
+<td>Return early from the enclosing function. Run both kinds of defer in reverse registration order on each scope exit. A <code>catch</code> does not intercept this return.</td>
+</tr>
+<tr>
+<td><code>throw</code> reaches a matching handler</td>
+<td>Run inner defers before the handler, skip <code>errdefer</code>, then run the associated <code>finally</code> when leaving the handler.</td>
+</tr>
+<tr>
+<td>Cancellation of a suspended async function</td>
+<td>Unwind active cleanup scopes. A cleanup that awaits may finish later. Dropping the same future again must not repeat completed cleanups.</td>
+</tr>
+</tbody>
+</table></div>
+<p>A <code>finally</code> runs as control leaves its protected construct, before defers in
+the enclosing scope. For example, register an outer defer, enter a try block,
+then register an inner defer and an errdefer. A failed <code>?</code> runs the errdefer,
+the inner defer, the finally and the outer defer in that order. A direct
+<code>return Err(...)</code> skips just the errdefer. See §6.9 for exceptions and §7 for
+restrictions on cleanup bodies.</p>
 <p>The standard library modules that wrap C report failures the way C does, with a status
 code or <code>null</code> (<code>fetch</code> returns 0 or a negative <code>FETCH_ERR_*</code>, <code>json_parse</code> returns
 <code>null</code>), and the most used of them also have a <code>_result</code> form that returns a <code>Result&lt;T,
@@ -2234,10 +2334,10 @@ every fallible call. Applied to a <code>Result&lt;T, E&gt;</code> value, <code>e
 <li>if the result is <code>Err</code>, <strong>returns the error</strong> from the enclosing function;</li>
 <li>otherwise evaluates to the unwrapped success value of type <code>T</code>.</li>
 </ul>
-<p>It may only appear inside a function that returns a <code>Result</code> with the same error type
-<code>E</code>. The success type may differ: <code>?</code> on a <code>Result&lt;String, E&gt;</code> inside a function returning
-<code>Result&lt;int, E&gt;</code> returns an <code>Err</code> of the function's own type holding the same error. The
-compiler rejects <code>?</code> anywhere else, since there would be nothing to propagate into.</p>
+<p>For standard library Results, the enclosing function must return a Result with
+the same error type <code>E</code>. The success type may differ. For example, <code>?</code> on a
+<code>Result&lt;String, E&gt;</code> inside a function returning <code>Result&lt;int, E&gt;</code> returns an
+<code>Err</code> of the function's own type holding the same error.</p>
 <pre><code class="language-eskiu">import &lt;result&gt;;
 
 Result&lt;int, string&gt; divide(int a, int b) {
@@ -2254,7 +2354,15 @@ Result&lt;int, string&gt; compute(int a, int b, int c) {
 </code></pre>
 <p>A value is treated as Result-like if it has an <code>ok</code> field of an integer type or
 <code>bool</code> (zero is the error) and a <code>value</code> field; the standard library's <code>Result&lt;T, E&gt;</code> satisfies this. Applying <code>?</code> to an
-expression of any other type is a compile error.</p>
+expression of any other type is a compile error. Check the operand before
+checking the return type. In particular, <code>choice?</code> is invalid for an
+<code>Option&lt;int&gt;</code> even if the enclosing function also returns <code>Option&lt;int&gt;</code>.</p>
+<p>For an identical Result-like return type, propagate the entire failed value.
+For different types, both must also have an <code>error</code> field of the same type
+and matching <code>ok</code> types. The target must have a <code>value</code> field, whose type
+may differ. A <code>?</code> that would return from a <code>defer</code>, <code>errdefer</code> or <code>finally</code>
+body is rejected even on a known success value. A nested lambda has its own
+return type and propagation boundary.</p>
 <h3 id="106-bounded-type-parameters-constraints">10.6 Bounded type parameters (constraints)</h3>
 <p>A type parameter may carry one or more interface constraints, written after a
 colon. The constraint requires that every concrete type substituted for the
@@ -2303,7 +2411,10 @@ library remains for cases where you want to pass them explicitly.)</p>
 <hr>
 <h2 id="11-memory">11. Memory</h2>
 <h3 id="111-stack-allocation">11.1 Stack Allocation</h3>
-<p>All variables declared in a function body are allocated on the stack. Stack memory is reclaimed automatically when the enclosing function returns. There is no garbage collector.</p>
+<p>Ordinary locals have automatic storage duration. The compiler may place them in
+registers or on the stack. Static locals persist across calls. In an async function,
+locals needed across suspension live in the coroutine frame (§6.8). There is no
+garbage collector. See §§11.7-11.9 for lifetime, access and synchronization rules.</p>
 <p>A local declared without an initializer starts at zero, like a global, a <code>static</code> local and <code>alloc&lt;T&gt;</code>: every field of a struct (pointers, strings and function values are null), every element of an array, a union and a slice. Each declaration gets a fresh zero, so a variable declared inside a loop does not keep the previous iteration's value, also in an <code>async</code> function. <code>let o: Opts;</code> is therefore the zero value of <code>Opts</code>. (Unlike C, where such a local is indeterminate.) A sum-type value built from a variant is zero past that variant's fields, so equal values have equal bytes.</p>
 <pre><code class="language-eskiu">struct Point { float x; float y; }
 
@@ -2378,7 +2489,7 @@ if (p != null) {
 void  esk_free(*void ptr)  { buddy_free(ptr); }
 </code></pre>
 <p>Freestanding mode does not remove any other language features. The standard library modules (<code>stdlib/result.esk</code>, etc.) remain available but must not import libc functions that are absent from the target.</p>
-<p><strong>Custom allocators (<code>alloc_with</code>).</strong> <code>alloc_with(&amp;allocator, T, n)</code> is the explicit-allocator form of <code>alloc</code>: instead of going to <code>malloc</code>/<code>esk_alloc</code>, it calls <code>&lt;Type&gt;_alloc(&amp;allocator, n * sizeof(T))</code> and returns a <code>*T</code>. Any struct that exposes a method <code>*void &lt;Type&gt;_alloc(&lt;Type&gt;* self, int64 nbytes)</code> is a valid allocator, so allocation strategy is a plain value, not a global. When <code>n * sizeof(T)</code> does not fit a signed 64-bit size (or the allocator's narrower size parameter), or <code>n</code> is negative, <code>alloc_with</code> yields <code>null</code> without calling the allocator. <code>n</code> must be an integer, the allocator must be a pointer to it (<code>&amp;a</code>, or a <code>*Type</code> value), its type must have the <code>alloc</code> method (a free <code>&lt;Type&gt;_alloc</code> or an inline <code>alloc</code>) of that shape (the allocator, then an integer size, returning a pointer), and <code>T</code> must be a known type with a size (not <code>void</code>); otherwise it is a compile error. The returned block is zeroed, as with <code>alloc&lt;T&gt;</code>, whatever the allocator returns: memory a <code>Bump</code> hands out again after <code>Bump_reset</code>, or a reused <code>Pool</code> block, starts at zero.</p>
+<p><strong>Custom allocators (<code>alloc_with</code>).</strong> <code>alloc_with(&amp;allocator, T, n)</code> is the explicit-allocator form of <code>alloc</code>: instead of going to <code>calloc</code>/<code>esk_alloc</code>, it calls <code>&lt;Type&gt;_alloc(&amp;allocator, n * sizeof(T))</code> and returns a <code>*T</code>. Any struct that exposes a method <code>*void &lt;Type&gt;_alloc(&lt;Type&gt;* self, int64 nbytes)</code> is a valid allocator, so allocation strategy is a plain value, not a global. When <code>n * sizeof(T)</code> does not fit a signed 64-bit size (or the allocator's narrower size parameter), or <code>n</code> is negative, <code>alloc_with</code> yields <code>null</code> without calling the allocator. <code>n</code> must be an integer, the allocator must be a pointer to it (<code>&amp;a</code>, or a <code>*Type</code> value), its type must have the <code>alloc</code> method (a free <code>&lt;Type&gt;_alloc</code> or an inline <code>alloc</code>) of that shape (the allocator, then an integer size, returning a pointer), and <code>T</code> must be a known type with a size (not <code>void</code>); otherwise it is a compile error. The returned block is zeroed, as with <code>alloc&lt;T&gt;</code>, whatever the allocator returns: memory a <code>Bump</code> hands out again after <code>Bump_reset</code>, or a reused <code>Pool</code> block, starts at zero.</p>
 <pre><code class="language-eskiu">import &lt;alloc&gt;;
 
 *uint8 backing = alloc&lt;uint8&gt;(4096);   // one slab from the host (or a static buffer in freestanding)
@@ -2427,7 +2538,165 @@ void uart_putc(uint8 c) {
     *uart_dr = c;
 }
 </code></pre>
-<p>Every load and store through a <code>volatile</code> pointer is emitted as a <code>volatile load</code> / <code>volatile store</code> in LLVM IR, preventing the optimizer from caching, reordering, or eliminating the access.</p>
+<p>Every load and store through a <code>volatile</code> pointer is emitted as a <code>volatile load</code> / <code>volatile store</code> in LLVM IR, preserving the number and relative order of volatile accesses. Ordinary accesses may still move relative to them (§11.9).</p>
+<h3 id="117-object-lifetime-and-ownership">11.7 Object lifetime and ownership</h3>
+<p>These rules describe the obligations of a well-defined program. The compiler checks
+some violations statically. A successful build does not prove that a pointer is live.
+Undefined behavior means the language specifies no result, including no guaranteed trap.
+<code>--safe</code> checks selected operations (§11.4). It does not track ownership or data races.</p>
+<p>An <strong>object</strong> occupies a range of storage for a lifetime. A new allocation starts a
+new lifetime even if it reuses an address. The <strong>owner</strong> is responsible for release.
+A <strong>borrow</strong> permits access while the object remains live. These terms describe API
+contracts and program behavior. They do not introduce new types or implicit destructors.</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Storage</th>
+<th>Lifetime and release</th>
+<th>Valid use</th>
+<th>Invalid use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Automatic local</td>
+<td>Each execution of its declaration creates a fresh local. Keep borrows within its lifetime, including scope cleanup.</td>
+<td>Pass <code>&amp;x</code> to a synchronous reader.</td>
+<td>Return <code>&amp;x</code> and read through it after return.</td>
+</tr>
+<tr>
+<td>Global or static local</td>
+<td>Storage persists across calls for the lifetime of the loaded program or module.</td>
+<td>Read a counter on a later call.</td>
+<td>Pass its address to <code>free</code>.</td>
+</tr>
+<tr>
+<td><code>alloc&lt;T&gt;</code></td>
+<td>A successful allocation owns a zeroed block. Release its base once with the matching <code>free</code>.</td>
+<td>Borrow an element before releasing the base.</td>
+<td>Free an interior pointer or use a copy after release.</td>
+</tr>
+<tr>
+<td><code>alloc_with</code></td>
+<td>Follow the allocator's release and reset contract (§11.5).</td>
+<td>Finish reading a slab before resetting its arena.</td>
+<td>Use a stale slice when the arena reuses the same bytes.</td>
+</tr>
+<tr>
+<td>Closure environment</td>
+<td>Follow §6.5 and the thread rules in §6.7 where applicable.</td>
+<td>Release a retained heap environment after its final user.</td>
+<td>Release it once for each copy of a closure value.</td>
+</tr>
+<tr>
+<td>Async local</td>
+<td>The frame preserves locals needed across suspension. Frame destruction ends their remaining lifetimes.</td>
+<td>Use a live frame local after <code>await</code>.</td>
+<td>Keep a borrowed address after the frame is destroyed.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Copying a pointer, slice, closure or structure containing a pointer copies the reference
+to storage. It does not duplicate the allocation or extend its lifetime. An API that
+takes ownership transfers the release obligation to the recipient. After transfer,
+the sender must not release the resource and may only access it under an agreed borrow.
+A borrowed result must specify which owner keeps it valid. For example, a list element
+pointer may be used before a reallocation. Reacquire it after the backing buffer moves.</p>
+<p>Register cleanup only while responsible for the resource. A <code>defer</code> that frees a block
+still runs on a return that passes its address to the caller. Such a return leaves a
+dangling pointer. For a transfer, arrange for exactly one cleanup on each path, including
+error propagation and unwinding. Capturing a pointer by value keeps the address, not
+the pointed-to local. An inline thread lambda's environment belongs to the worker.
+For a shared closure value, join all users before calling <code>free_closure</code> (§6.7).</p>
+<h3 id="118-valid-memory-accesses">11.8 Valid memory accesses</h3>
+<p>For an ordinary typed access, the addressed bytes must lie within a live object, have
+the required alignment and be valid for the access type. Writes additionally require
+writable storage. For an array of <code>n</code> elements, access through <code>p[i]</code> requires
+<code>0 &lt;= i &lt; n</code>. A one-past pointer may mark the end but must never be dereferenced.
+Subtract pointers only within the same array, including its end, subject to §11.3.
+For example, <code>p + n - p</code> counts the elements, while <code>p[n]</code> is out of bounds.
+A successful null check establishes neither bounds nor lifetime.</p>
+<p>Check allocation failure before access. A zero-length allocation provides no accessible
+element, regardless of its address. Supply representable nonnegative counts and byte
+sizes. The overflow checks specific to <code>alloc_with</code> are in §11.5. At a foreign boundary
+agree on size, alignment, retention and the release function. A library-owned pointer
+may require that library's destructor instead of Eskiu's <code>free</code>.</p>
+<p>The alias rules in §5 apply independently of lifetime. For example, inspecting a live
+integer's representation through a byte pointer is allowed. With <code>-fstrict-aliasing</code>,
+access through incompatible scalar pointers is restricted as described in §5. Neither
+a cast nor disabling strict aliasing revives a released object.</p>
+<h3 id="119-threads-visibility-and-atomic-ordering">11.9 Threads, visibility and atomic ordering</h3>
+<p>Two accesses <strong>conflict</strong> if their byte ranges overlap and at least one writes or
+ends the lifetime of the storage. <strong>Happens-before</strong> is the transitive closure of
+sequenced-before within a thread and the following synchronization edges for
+successful operations on supported threaded targets.</p>
+<ul>
+<li>Actions before thread creation precede the worker's first action. The worker's
+  completion precedes the return from its corresponding <code>thread_join</code>.</li>
+<li>Unlocking a mutex precedes a subsequent successful acquisition of that mutex.
+  Protect all conflicting accesses to shared state with the same lock.</li>
+<li>A release operation on an atomic cell synchronizes with an acquire operation
+  that reads the value written by that release. Observing the same numeric value
+  from an unrelated store is insufficient.</li>
+</ul>
+<p>Conflicting accesses in different threads with neither ordered before the other
+constitute a <strong>data race</strong> unless both are atomic operations on the same live,
+properly aligned cell of the same width. A data race is undefined behavior.
+Concurrent reads alone are allowed. For example, a worker can write a result
+that its parent reads after joining. Reading that result while the worker may
+still write it requires synchronization. The same rule applies to freeing the
+result. <code>volatile</code> preserves observable accesses for MMIO and does not synchronize
+threads or make a read-modify-write atomic.</p>
+<p>The <code>&lt;atomic&gt;</code> operations on a cell have a single modification order per cell.
+Read-modify-write operations read the preceding value in that order. The following
+orders apply to the supported integer, 64-bit and pointer forms in the LLVM backend.</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Ordering</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Load</td>
+<td>Acquire</td>
+<td>Can observe published data.</td>
+</tr>
+<tr>
+<td>Store</td>
+<td>Release</td>
+<td>Publishes preceding writes.</td>
+</tr>
+<tr>
+<td>Swap, fetch operations and successful CAS</td>
+<td>Acquire-release</td>
+<td>Read and update indivisibly.</td>
+</tr>
+<tr>
+<td>Failed CAS</td>
+<td>Acquire</td>
+<td>Reads the cell without modifying it.</td>
+</tr>
+<tr>
+<td>Operations suffixed <code>_relaxed</code></td>
+<td>Relaxed (LLVM monotonic), including failed CAS</td>
+<td>Preserve atomicity without establishing a publication edge on their own.</td>
+</tr>
+<tr>
+<td><code>atomic_fence()</code></td>
+<td>Sequentially consistent</td>
+<td>Participates in the sequentially consistent fence order. A fence alone does not communicate a value.</td>
+</tr>
+</tbody>
+</table></div>
+<p>For one writer and a flag initially zero, write <code>payload = 42</code> before
+<code>atomic_store(&amp;ready, 1)</code>. A reader that sees this store with
+<code>atomic_load(&amp;ready) == 1</code> may read the payload if no further writer intervenes.
+Replacing both operations with relaxed ones leaves the ordinary payload accesses
+unordered. A relaxed increment is suitable for a counter read after all workers
+join. No operation promises fairness or a lock-free implementation on every target.</p>
 <hr>
 <h2 id="12-multi-file-programs">12. Multi-file Programs</h2>
 <p>A project can be split across files two ways: with <code>import</code> (below), or by passing several files to the compiler at once, <code>eskiuc a.esk b.esk -o prog</code>, which merges the declarations of all inputs into one program. Declaration order across files does not matter.</p>

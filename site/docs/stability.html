@@ -4,13 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Stability / Eskiu docs</title>
-  <meta name="description" content="Eskiu is stable since 0.13: code that compiles with a 0.N.0 release keeps compiling in every" />
+  <meta name="description" content="The current rules apply to 0.x. The proposed 1.x contract(#proposed-1x-contract)" />
   <meta name="theme-color" content="#fbf8f3" />
   <link rel="canonical" href="https://eskiu-lang.org/docs/stability.html" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Eskiu" />
   <meta property="og:title" content="Stability / Eskiu docs" />
-  <meta property="og:description" content="Eskiu is stable since 0.13: code that compiles with a 0.N.0 release keeps compiling in every" />
+  <meta property="og:description" content="The current rules apply to 0.x. The proposed 1.x contract(#proposed-1x-contract)" />
   <meta property="og:url" content="https://eskiu-lang.org/docs/stability.html" />
   <meta property="og:image" content="https://eskiu-lang.org/assets/og.png" />
   <meta property="og:image:width" content="1200" />
@@ -236,6 +236,8 @@ figure img { border-radius: 14px; }
     <main class="content" id="main-content">
       <details class="side-m"><summary>Language / Stability</summary><div class="inner"><span class="grp">Language</span><nav><a href="index.html">Overview</a><a href="getting-started.html">Getting started</a><a href="spec.html">Spec</a><a href="patterns.html">Patterns</a><a href="grammar.html">Grammar</a><a href="commands.html">Tooling</a><a href="build.html">Build</a><a href="stability.html" aria-current="page">Stability</a><a href="glossary.html">Glossary</a></nav><span class="grp">Compiler internals</span><nav><a href="internals.html">Overview</a><a href="architecture.html">Architecture</a><a href="design.html">Design</a><a href="abi.html">ABI</a><a href="async-design.html">Async</a><a href="self-hosting.html">Self-hosting</a><a href="http2-design.html">HTTP/2</a><a href="api.html">C++ API</a><a href="debugging.html">Debugging</a><a href="contributing.html">Contributing</a><a href="dev-glossary.html">Glossary</a><a href="roadmap.html">Roadmap</a></nav></div></details>
 <h1 id="stability">Stability</h1>
+<p>The current rules apply to 0.x. The <a href="#proposed-1x-contract">proposed 1.x contract</a>
+requires release approval before it takes effect.</p>
 <p>Eskiu is stable since 0.13: code that compiles with a 0.N.0 release keeps compiling in every
 0.N.x release. Before 1.0 a minor release (0.18 to 0.19) can still change the language or the
 standard library, but every change that can break a program follows the rules below, so code
@@ -289,8 +291,112 @@ documented in <code>eskiuc --help</code> follow the same rules as the standard l
 <li>The LLVM IR the compiler generates, and the names of compiler-generated symbols.</li>
 <li>Names that start with <code>_</code>, in the standard library and in packages.</li>
 </ul>
+<h2 id="proposed-1x-contract">Proposed 1.x contract</h2>
+<p><strong>Draft for review.</strong> The following rules would take effect with 1.0.0. They do
+not change the 0.x promises above. The implementation distributed as <code>eskiuc</code>
+would carry the contract regardless of the language used to build it.</p>
+<h3 id="source-and-behavior">Source and behavior</h3>
+<p>A valid program using stable features of 1.m.p must compile without edits on
+every later 1.x release for the same supported target, language mode, dependency
+versions and documented flags. Its defined observable behavior must be preserved.
+This includes overload selection, inferred types, error propagation and cleanup
+order where the <a href="spec.html">language specification</a> defines them. For example, an
+added overload that changes the result of a previously unambiguous call is a
+breaking change even if the program still compiles.</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Release</th>
+<th>Permitted changes</th>
+<th>Release check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Patch</td>
+<td>Correct compiler defects, regressions and security issues. Preserve stable signatures, defaults and formats.</td>
+<td>Run the previous patch's fixtures and regression tests for each fix.</td>
+</tr>
+<tr>
+<td>Minor</td>
+<td>Add compatible syntax, APIs, diagnostics and targets. Introduce deprecations with replacements.</td>
+<td>Run fixtures from 1.0 and every supported 1.x minor, including the last patch of the preceding minor.</td>
+</tr>
+<tr>
+<td>Major</td>
+<td>Change or remove stable behavior after review.</td>
+<td>Publish the breaking changes, replacements and migration examples before release.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Stable surfaces include documented language rules, public documented standard
+library names, documented command options, their defaults and exit status meanings.
+An implementation change must not require users to switch drivers. Additions must
+avoid new name conflicts in existing valid programs. A renamed function keeps
+its old signature and behavior through the rest of 1.x. Announce the replacement
+in a minor release, warn at direct use sites and allow at least one complete minor
+release for migration before removal in a later major. Apply the same notice to
+flags and syntax, with a diagnostic when the old form is detectable.</p>
+<p>Warnings may be added. Builds that promote warnings to errors may need flag
+changes. Exact diagnostic text, diagnostic IDs, editor protocols and phase dumps
+remain outside this proposal unless a separate versioned schema is published.
+Internal names starting with <code>_</code>, explicitly experimental features such as EIR,
+preview targets and separately versioned packages have no implicit 1.x guarantee.</p>
+<p>A program that relies on undefined behavior, an invalid construct accepted in
+error or an unspecified choice cannot rely on that outcome. Document corrections
+with a specification reference, a reduced example, a regression test and migration
+instructions. A security fix that must break a stable guarantee requires an explicit
+maintainer decision recording affected versions, why a compatible fix is infeasible,
+the smallest necessary change and a migration path. Disclose the exception with
+the coordinated advisory. Ordinary behavior changes cannot use this exception.</p>
+<h3 id="binary-compatibility">Binary compatibility</h3>
+<p>Within a supported target configuration, a 1.x object exposing a documented C ABI
+through <code>extern</code> or <code>export</code> must remain linkable and callable from later 1.x
+clients using the same contract. Older clients must keep working with a newer
+library for symbols they already use. A client using a new symbol requires a
+library that provides it. Preserve symbol names, calling conventions, struct
+size and alignment, field offsets, argument and return classification, and
+documented allocation and ownership conventions. Adding a field to a public
+by-value struct breaks this contract. Introduce a new type or versioned entry point.</p>
+<p>A configuration fixes the target triple, data model, ABI and calling convention,
+packing, object format, compatible linker and runtime family, minimum OS or SDK
+and required CPU features. The release manifest must name supported combinations
+and runtime dependencies. See the <a href="abi.html">ABI reference</a> for layouts.</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Boundary</th>
+<th>Required action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Same configuration and unchanged C ABI</td>
+<td>Link old library with new client and new library with old client. Execute both and check return values, layout and callbacks.</td>
+</tr>
+<tr>
+<td>Internal Eskiu calls, generics, closures, async frames or compiler-generated symbols</td>
+<td>Rebuild producers and consumers together when changing compiler or runtime. Use a C wrapper for a durable boundary.</td>
+</tr>
+<tr>
+<td>Changed target, packing, runtime ABI or undocumented layout</td>
+<td>Rebuild all affected objects and verify the new configuration.</td>
+</tr>
+<tr>
+<td>LLVM IR, LTO bitcode, cache entries and debug data</td>
+<td>Regenerate with the selected toolchain. No portable format or byte identity is promised.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="adoption-criteria">Adoption criteria</h3>
+<p>Before declaring a configuration stable, publish the manifest, retain its baseline
+sources, diagnostics and objects, and require passing source and bidirectional link
+tests. The current Linux x86-64 sample uses LLVM 22 and C linkage. It cannot certify
+other targets. Keep the 0.x tests as migration evidence and add an immutable 1.0.0
+baseline when that release exists. Release maintainers must record accepted
+exceptions and the approved scope in the release notes.</p>
     </main>
-    <nav class="toc" aria-label="On this page"><span class="grp">On this page</span><a href="#standard-library-names">Standard library names</a><a href="#the-language">The language</a><a href="#deprecated">deprecated</a><a href="#what-is-stable">What is stable</a><a href="#what-is-not-covered">What is not covered</a></nav>
+    <nav class="toc" aria-label="On this page"><span class="grp">On this page</span><a href="#standard-library-names">Standard library names</a><a href="#the-language">The language</a><a href="#deprecated">deprecated</a><a href="#what-is-stable">What is stable</a><a href="#what-is-not-covered">What is not covered</a><a href="#proposed-1x-contract">Proposed 1.x contract</a></nav>
   </div>
   <footer class="foot">
     <div class="bar foot-in">

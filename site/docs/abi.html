@@ -505,10 +505,23 @@ converts to and from it, so it links against C compiled by clang/gcc:</p>
 (<code>tests/selfhost/cabi_parity.sh</code> checks the 32-bit x86 and wasm32 ones against clang's IR
 for the tests' C companions). Other targets keep the first-class lowering. Fat values (closures, slices) and
 <code>va_list</code> are not C aggregates and keep their own layout.</p>
-<p>Where gcc and clang disagree, Eskiu follows clang. The one known case: since GCC 12, gcc on
-x86-64 classifies a struct holding a zero-width bitfield (<code>uint32 : 0;</code>) differently when it
-is passed or returned by value, so such a struct crossing an <code>extern</code> matches C compiled by
-clang, not by GCC 12 or later.</p>
+<h3 id="unnamed-bitfields-on-linux-x86-64">Unnamed bitfields on Linux x86-64</h3>
+<p>The default SysV profile follows clang. GCC can classify a struct or union
+containing unnamed bitfields differently when passed or returned by value.
+Selecting GCC as the linker driver does not identify the ABI of the C objects.</p>
+<p>The self-hosted LLVM driver accepts <code>--c-abi=gcc</code> on Linux x86-64. This
+selects INTEGER for each eightbyte containing bits of a nonzero unnamed
+field, including fields in nested records. A zero-width field affects
+alignment only. The clang profile skips chunks with no named data and
+uses the declared field type to determine data extent. Neither profile
+changes named field offsets. The option applies to the whole compilation.
+Compile each side of a boundary with the corresponding convention.
+If libraries require different conventions, use separate translation units
+or pass pointers to records. The C++ seed retains the default clang profile.</p>
+<pre><code class="language-sh">gcc -c tests/bitfield_unnamed_c.c -o companion.o
+build/eskiuc-esk-llvm --c-abi=gcc tests/bitfield_unnamed_c.esk --link-arg companion.o -o check
+./check | diff -u tests/bitfield_unnamed_c.expected -
+</code></pre>
 <p><strong>Target-width C integers.</strong> <code>size_t</code>, <code>ssize_t</code> and <code>c_long</code> (<code>&lt;ctypes&gt;</code>) are <code>int64</code>
 aliases in Eskiu. In an <code>extern</code>'s parameters and result the compiler declares the target's
 C type instead (<code>cIntKind</code>/<code>cIntType</code> / self-host <code>cg_cint_kind</code>/<code>cg_cint_ll</code>): pointer

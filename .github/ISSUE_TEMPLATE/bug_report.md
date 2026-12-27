@@ -7,6 +7,8 @@ assignees: ''
 
 ---
 
+<!-- Public issue. For security concerns, see https://github.com/eskiu-lang/eskiu/security/policy before posting. -->
+
 ## Description
 Clear description of the bug. What did you expect to happen? What happened instead?
 

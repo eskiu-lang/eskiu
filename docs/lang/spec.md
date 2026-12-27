@@ -1132,9 +1132,27 @@ void on_ready(int fd, escaping fn(int)->void cb) { handlers[fd] = cb; }
 int apply(fn(int)->int f, int x) { return f(x); }
 ```
 
-Passing a non-`escaping` closure parameter straight on to another function's non-`escaping` parameter is also fine, since that callee can only call it too. A lambda that captures a non-`escaping` parameter escapes it with the lambda unless the lambda itself cannot outlive the call: it is passed straight to a non-`escaping` parameter, or bound to a local that is only called. Returning such a lambda, storing it, passing it to an `escaping` parameter or to `thread_create` needs the parameter marked `escaping`.
+A non-`escaping` parameter is borrowed for the duration of the call. Apply
+the following rules at each use, including uses inside another closure.
 
-This is checked: using a non-`escaping` closure parameter beyond a direct call is a compile error pointing you at `escaping`, so a closure can never silently outlive its stack environment. `escaping` and `free_closure` are reserved words (§2.3).
+| Use of the callback | Requirement |
+| --- | --- |
+| Call directly or forward to an ordinary non-retaining parameter | A borrow is sufficient. |
+| Capture in a synchronous wrapper passed directly to a non-retaining parameter or bound to a local that is only called | The wrapper may borrow the callback for the same call. |
+| Return, store, pass to an `escaping` parameter or hand to a worker | Mark the callback `escaping`. The same rule applies if a wrapper escapes with it. |
+| Forward a borrowed callback from an ordinary function to a generic function | The checker conservatively requires `escaping` on the forwarding function's parameter, even when one concrete instance only calls it. |
+
+The annotation permits retention. It does not transfer ownership automatically.
+Specify who releases a retained environment. Copying a closure creates another
+reference to the same environment. Release an owned heap environment once after
+the last call. Never release a borrowed or frame-owned environment manually.
+Rebinding an ordinary variable holding an owned escaping closure does not release
+the previous environment. The frame-managed async case above has its own cleanup.
+Capturing a pointer does not extend the lifetime of its pointee (§11.7).
+
+For example, if a closure captures both `x` and `p = &x` when `x` is 4, then the
+enclosing code sets `x = 7`, the closure sees `x + *p == 11` while the original
+local is live. Keeping the closure alive does not keep that local alive.
 
 **Named functions as values.** A top-level function used as a value (rather than called) decays to a `fn(T,...)->R`, so it can be assigned or passed directly, no lambda wrapper needed:
 
@@ -1217,6 +1235,18 @@ at their common type by the usual arithmetic conversions (section 3.1), so
 disagreement (`max(1.5, (float)2.5)`, `pick(1, "s")`) is a type error. Once the type
 arguments are known, every argument is checked against the instantiated parameter type,
 as for any call (`swap(&i64, &i32)` against `*T` is an error).
+
+For a bounded call, resolve the type arguments before checking the bounds
+(§10.6). A bound restricts a substitution. It does not select a type or supply
+a missing argument. The expected return type alone cannot infer a generic
+function parameter. For `T make<T>()`, write `make<int>()` even in an initializer
+declared as `int`. Enum variant construction has separate contextual rules (§8).
+
+| Call with parameter `T: A + B` | Result |
+| --- | --- |
+| `sum(&box)` with parameter `*Box<T>` and argument `*Box<X>` | Infer `X`, check both interfaces and instantiate the same body as `sum<X>(&box)`. |
+| `pick(x)` or `pick<X>(x)` where `x` has type `X` satisfying only `A` | Reject both at the call for the missing `B` constraint. |
+| `first(5)` where the only parameter is `Pair<A, B>` | Neither type argument can be inferred from the mismatched shape. |
 
 ### 6.7 Thread Primitives
 
@@ -1436,8 +1466,28 @@ eskiuc file.esk -o file            # no -l flag needed
 Eskiu code reports an expected failure (a missing file, bad input, a refused connection)
 with `Result<T, E>` and passes it up with `?` (§10.5). `throw` is for errors that are not
 part of normal operation: a broken invariant, a state the program cannot continue from,
-or a failure that has to unwind through many frames at once. A function's signature then
-says whether it can fail, and `?` keeps the propagation visible at each call.
+or a failure that has to unwind through many frames at once. A Result return
+type makes expected failures visible. A function may also throw without declaring
+an exception type in its signature.
+
+Use `Option<T>` from `<either>` when absence is an ordinary outcome with no
+error payload. Handle `Some` and `None` with `match` or an Option helper. To report
+absence as an error, choose the error value explicitly in the `None` arm.
+There is no automatic conversion between `None`, `Err` and a thrown exception.
+
+| Exit from a protected block | Cleanup and control flow |
+| --- | --- |
+| `return Ok(...)` or explicit `return Err(...)` | Ordinary return runs active `defer` and `finally` cleanups. It skips `errdefer`. |
+| `expr?` observes an error | Return early from the enclosing function. Run both kinds of defer in reverse registration order on each scope exit. A `catch` does not intercept this return. |
+| `throw` reaches a matching handler | Run inner defers before the handler, skip `errdefer`, then run the associated `finally` when leaving the handler. |
+| Cancellation of a suspended async function | Unwind active cleanup scopes. A cleanup that awaits may finish later. Dropping the same future again must not repeat completed cleanups. |
+
+A `finally` runs as control leaves its protected construct, before defers in
+the enclosing scope. For example, register an outer defer, enter a try block,
+then register an inner defer and an errdefer. A failed `?` runs the errdefer,
+the inner defer, the finally and the outer defer in that order. A direct
+`return Err(...)` skips just the errdefer. See §6.9 for exceptions and §7 for
+restrictions on cleanup bodies.
 
 The standard library modules that wrap C report failures the way C does, with a status
 code or `null` (`fetch` returns 0 or a negative `FETCH_ERR_*`, `json_parse` returns
@@ -2213,10 +2263,10 @@ every fallible call. Applied to a `Result<T, E>` value, `expr?`:
 - if the result is `Err`, **returns the error** from the enclosing function;
 - otherwise evaluates to the unwrapped success value of type `T`.
 
-It may only appear inside a function that returns a `Result` with the same error type
-`E`. The success type may differ: `?` on a `Result<String, E>` inside a function returning
-`Result<int, E>` returns an `Err` of the function's own type holding the same error. The
-compiler rejects `?` anywhere else, since there would be nothing to propagate into.
+For standard library Results, the enclosing function must return a Result with
+the same error type `E`. The success type may differ. For example, `?` on a
+`Result<String, E>` inside a function returning `Result<int, E>` returns an
+`Err` of the function's own type holding the same error.
 
 ```eskiu
 import <result>;
@@ -2236,7 +2286,16 @@ Result<int, string> compute(int a, int b, int c) {
 
 A value is treated as Result-like if it has an `ok` field of an integer type or
 `bool` (zero is the error) and a `value` field; the standard library's `Result<T, E>` satisfies this. Applying `?` to an
-expression of any other type is a compile error.
+expression of any other type is a compile error. Check the operand before
+checking the return type. In particular, `choice?` is invalid for an
+`Option<int>` even if the enclosing function also returns `Option<int>`.
+
+For an identical Result-like return type, propagate the entire failed value.
+For different types, both must also have an `error` field of the same type
+and matching `ok` types. The target must have a `value` field, whose type
+may differ. A `?` that would return from a `defer`, `errdefer` or `finally`
+body is rejected even on a known success value. A nested lambda has its own
+return type and propagation boundary.
 
 ### 10.6 Bounded type parameters (constraints)
 
@@ -2299,7 +2358,10 @@ library remains for cases where you want to pass them explicitly.)
 
 ### 11.1 Stack Allocation
 
-All variables declared in a function body are allocated on the stack. Stack memory is reclaimed automatically when the enclosing function returns. There is no garbage collector.
+Ordinary locals have automatic storage duration. The compiler may place them in
+registers or on the stack. Static locals persist across calls. In an async function,
+locals needed across suspension live in the coroutine frame (§6.8). There is no
+garbage collector. See §§11.7–11.9 for lifetime, access and synchronization rules.
 
 A local declared without an initializer starts at zero, like a global, a `static` local and `alloc<T>`: every field of a struct (pointers, strings and function values are null), every element of an array, a union and a slice. Each declaration gets a fresh zero, so a variable declared inside a loop does not keep the previous iteration's value, also in an `async` function. `let o: Opts;` is therefore the zero value of `Opts`. (Unlike C, where such a local is indeterminate.) A sum-type value built from a variant is zero past that variant's fields, so equal values have equal bytes.
 
@@ -2387,7 +2449,7 @@ void  esk_free(*void ptr)  { buddy_free(ptr); }
 
 Freestanding mode does not remove any other language features. The standard library modules (`stdlib/result.esk`, etc.) remain available but must not import libc functions that are absent from the target.
 
-**Custom allocators (`alloc_with`).** `alloc_with(&allocator, T, n)` is the explicit-allocator form of `alloc`: instead of going to `malloc`/`esk_alloc`, it calls `<Type>_alloc(&allocator, n * sizeof(T))` and returns a `*T`. Any struct that exposes a method `*void <Type>_alloc(<Type>* self, int64 nbytes)` is a valid allocator, so allocation strategy is a plain value, not a global. When `n * sizeof(T)` does not fit a signed 64-bit size (or the allocator's narrower size parameter), or `n` is negative, `alloc_with` yields `null` without calling the allocator. `n` must be an integer, the allocator must be a pointer to it (`&a`, or a `*Type` value), its type must have the `alloc` method (a free `<Type>_alloc` or an inline `alloc`) of that shape (the allocator, then an integer size, returning a pointer), and `T` must be a known type with a size (not `void`); otherwise it is a compile error. The returned block is zeroed, as with `alloc<T>`, whatever the allocator returns: memory a `Bump` hands out again after `Bump_reset`, or a reused `Pool` block, starts at zero.
+**Custom allocators (`alloc_with`).** `alloc_with(&allocator, T, n)` is the explicit-allocator form of `alloc`: instead of going to `calloc`/`esk_alloc`, it calls `<Type>_alloc(&allocator, n * sizeof(T))` and returns a `*T`. Any struct that exposes a method `*void <Type>_alloc(<Type>* self, int64 nbytes)` is a valid allocator, so allocation strategy is a plain value, not a global. When `n * sizeof(T)` does not fit a signed 64-bit size (or the allocator's narrower size parameter), or `n` is negative, `alloc_with` yields `null` without calling the allocator. `n` must be an integer, the allocator must be a pointer to it (`&a`, or a `*Type` value), its type must have the `alloc` method (a free `<Type>_alloc` or an inline `alloc`) of that shape (the allocator, then an integer size, returning a pointer), and `T` must be a known type with a size (not `void`); otherwise it is a compile error. The returned block is zeroed, as with `alloc<T>`, whatever the allocator returns: memory a `Bump` hands out again after `Bump_reset`, or a reused `Pool` block, starts at zero.
 
 ```eskiu
 import <alloc>;
@@ -2420,7 +2482,107 @@ void uart_putc(uint8 c) {
 }
 ```
 
-Every load and store through a `volatile` pointer is emitted as a `volatile load` / `volatile store` in LLVM IR, preventing the optimizer from caching, reordering, or eliminating the access.
+Every load and store through a `volatile` pointer is emitted as a `volatile load` / `volatile store` in LLVM IR, preserving the number and relative order of volatile accesses. Ordinary accesses may still move relative to them (§11.9).
+
+### 11.7 Object lifetime and ownership
+
+These rules describe the obligations of a well-defined program. The compiler checks
+some violations statically. A successful build does not prove that a pointer is live.
+Undefined behavior means the language specifies no result, including no guaranteed trap.
+`--safe` checks selected operations (§11.4). It does not track ownership or data races.
+
+An **object** occupies a range of storage for a lifetime. A new allocation starts a
+new lifetime even if it reuses an address. The **owner** is responsible for release.
+A **borrow** permits access while the object remains live. These terms describe API
+contracts and program behavior. They do not introduce new types or implicit destructors.
+
+| Storage | Lifetime and release | Valid use | Invalid use |
+| --- | --- | --- | --- |
+| Automatic local | Each execution of its declaration creates a fresh local. Keep borrows within its lifetime, including scope cleanup. | Pass `&x` to a synchronous reader. | Return `&x` and read through it after return. |
+| Global or static local | Storage persists across calls for the lifetime of the loaded program or module. | Read a counter on a later call. | Pass its address to `free`. |
+| `alloc<T>` | A successful allocation owns a zeroed block. Release its base once with the matching `free`. | Borrow an element before releasing the base. | Free an interior pointer or use a copy after release. |
+| `alloc_with` | Follow the allocator's release and reset contract (§11.5). | Finish reading a slab before resetting its arena. | Use a stale slice when the arena reuses the same bytes. |
+| Closure environment | Follow §6.5 and the thread rules in §6.7 where applicable. | Release a retained heap environment after its final user. | Release it once for each copy of a closure value. |
+| Async local | The frame preserves locals needed across suspension. Frame destruction ends their remaining lifetimes. | Use a live frame local after `await`. | Keep a borrowed address after the frame is destroyed. |
+
+Copying a pointer, slice, closure or structure containing a pointer copies the reference
+to storage. It does not duplicate the allocation or extend its lifetime. An API that
+takes ownership transfers the release obligation to the recipient. After transfer,
+the sender must not release the resource and may only access it under an agreed borrow.
+A borrowed result must specify which owner keeps it valid. For example, a list element
+pointer may be used before a reallocation. Reacquire it after the backing buffer moves.
+
+Register cleanup only while responsible for the resource. A `defer` that frees a block
+still runs on a return that passes its address to the caller. Such a return leaves a
+dangling pointer. For a transfer, arrange for exactly one cleanup on each path, including
+error propagation and unwinding. Capturing a pointer by value keeps the address, not
+the pointed-to local. An inline thread lambda's environment belongs to the worker.
+For a shared closure value, join all users before calling `free_closure` (§6.7).
+
+### 11.8 Valid memory accesses
+
+For an ordinary typed access, the addressed bytes must lie within a live object, have
+the required alignment and be valid for the access type. Writes additionally require
+writable storage. For an array of `n` elements, access through `p[i]` requires
+`0 <= i < n`. A one-past pointer may mark the end but must never be dereferenced.
+Subtract pointers only within the same array, including its end, subject to §11.3.
+For example, `p + n - p` counts the elements, while `p[n]` is out of bounds.
+A successful null check establishes neither bounds nor lifetime.
+
+Check allocation failure before access. A zero-length allocation provides no accessible
+element, regardless of its address. Supply representable nonnegative counts and byte
+sizes. The overflow checks specific to `alloc_with` are in §11.5. At a foreign boundary
+agree on size, alignment, retention and the release function. A library-owned pointer
+may require that library's destructor instead of Eskiu's `free`.
+
+The alias rules in §5 apply independently of lifetime. For example, inspecting a live
+integer's representation through a byte pointer is allowed. With `-fstrict-aliasing`,
+access through incompatible scalar pointers is restricted as described in §5. Neither
+a cast nor disabling strict aliasing revives a released object.
+
+### 11.9 Threads, visibility and atomic ordering
+
+Two accesses **conflict** if their byte ranges overlap and at least one writes or
+ends the lifetime of the storage. **Happens-before** is the transitive closure of
+sequenced-before within a thread and the following synchronization edges for
+successful operations on supported threaded targets.
+
+- Actions before thread creation precede the worker's first action. The worker's
+  completion precedes the return from its corresponding `thread_join`.
+- Unlocking a mutex precedes a subsequent successful acquisition of that mutex.
+  Protect all conflicting accesses to shared state with the same lock.
+- A release operation on an atomic cell synchronizes with an acquire operation
+  that reads the value written by that release. Observing the same numeric value
+  from an unrelated store is insufficient.
+
+Conflicting accesses in different threads with neither ordered before the other
+constitute a **data race** unless both are atomic operations on the same live,
+properly aligned cell of the same width. A data race is undefined behavior.
+Concurrent reads alone are allowed. For example, a worker can write a result
+that its parent reads after joining. Reading that result while the worker may
+still write it requires synchronization. The same rule applies to freeing the
+result. `volatile` preserves observable accesses for MMIO and does not synchronize
+threads or make a read-modify-write atomic.
+
+The `<atomic>` operations on a cell have a single modification order per cell.
+Read-modify-write operations read the preceding value in that order. The following
+orders apply to the supported integer, 64-bit and pointer forms in the LLVM backend.
+
+| Operation | Ordering | Effect |
+| --- | --- | --- |
+| Load | Acquire | Can observe published data. |
+| Store | Release | Publishes preceding writes. |
+| Swap, fetch operations and successful CAS | Acquire-release | Read and update indivisibly. |
+| Failed CAS | Acquire | Reads the cell without modifying it. |
+| Operations suffixed `_relaxed` | Relaxed (LLVM monotonic), including failed CAS | Preserve atomicity without establishing a publication edge on their own. |
+| `atomic_fence()` | Sequentially consistent | Participates in the sequentially consistent fence order. A fence alone does not communicate a value. |
+
+For one writer and a flag initially zero, write `payload = 42` before
+`atomic_store(&ready, 1)`. A reader that sees this store with
+`atomic_load(&ready) == 1` may read the payload if no further writer intervenes.
+Replacing both operations with relaxed ones leaves the ordinary payload accesses
+unordered. A relaxed increment is suitable for a counter read after all workers
+join. No operation promises fairness or a lock-free implementation on every target.
 
 ---
 

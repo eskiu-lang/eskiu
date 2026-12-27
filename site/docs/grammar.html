@@ -298,8 +298,8 @@ DEC, OCTD, HEXD, BIND = a decimal, octal, hex or binary digit; a single '_' may 
 STRING_LIT = '&quot;' ( escape | not('&quot;') )* '&quot;'        // adjacent literals concatenate: &quot;a&quot; &quot;b&quot; == &quot;ab&quot;
 CHAR_LIT   = &quot;'&quot; ( escape | not(&quot;'&quot;) ) &quot;'&quot;
 escape     = '\' ( 'n' | 't' | 'r' | 'f' | 'v' | 'a' | 'b' | '\' | '&quot;' | &quot;'&quot; | '?'  // string and char share the set
-                 | OCT OCT? OCT?                                         // raw byte, 1-3 octal digits (&lt;= \377)
-                 | 'x' HEX HEX? )                                        // raw byte, 1-2 hex digits; any other escape is an error
+                 | OCTD OCTD? OCTD?                                         // raw byte, 1-3 octal digits (&lt;= \377)
+                 | 'x' HEXD HEXD? )                                        // raw byte, 1-2 hex digits; any other escape is an error
 </code></pre>
 <p>Comments: <code>// … end-of-line</code> and <code>/* … */</code> (block comments do not nest).</p>
 <h3 id="keywords-reserved">Keywords (reserved)</h3>
@@ -313,7 +313,10 @@ thread_create thread_join  asm  try catch finally throw  defer errdefer  operato
 null true false
 </code></pre>
 <p><code>type</code> is <strong>not</strong> reserved: it is a contextual keyword recognized only in the
-type-alias form <code>type NAME = …</code>.</p>
+type-alias form <code>type NAME = …</code>. The declaration prefixes <code>export</code> and
+<code>deprecated("message")</code> are contextual too. A member name after <code>.</code> may
+be a reserved word. In the productions below, <code>keyword</code> denotes any word in
+the reserved list.</p>
 <h3 id="operators-and-punctuation">Operators and punctuation</h3>
 <pre><code>+  -  *  /  %                          arithmetic
 ++  --                                 increment / decrement (prefix or postfix)
@@ -338,6 +341,11 @@ directive lines become blank lines so source line numbers are preserved.</p>
   | '#error'  text                       // aborts compilation on an active branch
   | '#!' …                               // shebang on the first line: ignored
 </code></pre>
+<p>Here <code>macro-body</code> and <code>text</code> are the remaining directive text. The
+<code>const-expr</code> in a directive is evaluated by the preprocessor after macro
+expansion. In an array dimension it denotes an integer constant expression
+checked after parsing. A <code>module-path</code> is the spelling between angle brackets,
+for example <code>c/unistd</code>. Import resolution checks whether the module exists.</p>
 <p>Predefined macros: <code>__FILE__</code>, <code>__LINE__</code>, a target-OS macro
 (<code>__APPLE__</code>/<code>__linux__</code>/<code>_WIN32</code> and <code>_WIN64</code>), an architecture macro (<code>__aarch64__</code>/<code>__x86_64__</code>/<code>__arm__</code>),
 the platform macros clang defines for wasm32, Android, iOS and visionOS (<code>__wasm__</code>, <code>__ANDROID__</code>,
@@ -357,7 +365,7 @@ import      = 'import' STRING_LIT ';'           // relative path
     function-decl | struct-decl | union-decl | interface-decl | enum-decl
   | type-alias  | extern-decl  | intrinsic-decl | var-decl
 
-function-decl   = deprecated? 'export'? ('async' | 'must_use')? type IDENT type-params? '(' param-list? ')' ( block | ';' )
+function-decl   = (deprecated | 'export')* ('async' | 'must_use')? type IDENT type-params? '(' param-list? ')' ( block | ';' )
                 | type 'operator' overload-op '(' param-list ')' block   // operator overload
 overload-op     = '+' | '-' | '*' | '/' | '%' | '==' | '!=' | '&lt;' | '&gt;' | '&lt;=' | '&gt;='
                 | '&amp;' | '|' | '^' | '&lt;&lt;' | '&gt;&gt;' | '!' | '~' | '[' ']'
@@ -382,15 +390,15 @@ union-decl      = 'union' IDENT '{' ( type IDENT ';' | type ':' INT_LIT ';' )* '
 
 interface-decl  = 'interface' IDENT '{' ( type IDENT '(' param-list? ')' ';' )* '}'
 
-enum-decl       = 'enum' IDENT type-params? '{' enum-variant (',' enum-variant)* ','? '}'   // enum type-params are names only (no constraints)
-enum-variant    = IDENT ( '(' type (',' type)* ')' )?           // ADT payload
-                | IDENT ( '=' expr )?                            // classic, optional integer constant expression
+enum-decl       = 'enum' IDENT enum-params? '{' (enum-variant (',' enum-variant)* ','?)? '}'
+enum-params     = '&lt;' IDENT (',' IDENT)* '&gt;'        // names only
+enum-variant    = IDENT ( '(' (type (',' type)*)? ')' | '=' expr )?
 
 type-alias      = 'type' IDENT '=' type ';'
 
-var-decl        = qualifier* 'let' IDENT ':' type ( '=' expr )? ';'
+var-decl        = qualifier* 'const'? 'let' IDENT ':' type ( '=' expr )? ';'
                 | qualifier* type IDENT ( '=' expr )? ';'
-qualifier       = 'const' | 'volatile' | 'static'
+qualifier       = 'volatile' | 'static'
 </code></pre>
 <p><code>const</code> placement follows C: before a <code>let</code> it qualifies the binding; within a
 type it qualifies the pointee (<code>const *int</code>, or <code>const int*</code>) or the pointer level (<code>*int const</code>,
@@ -401,21 +409,24 @@ be a compile-time constant. Applying <code>static</code> to a global is rejected
 already has static storage).</p>
 <hr>
 <h2 id="types">Types</h2>
-<pre><code>type        = '?'? 'const'? ptr* base suffix*      // leading '?' = checked nullable pointer `?*T`
-suffix      = array | '*' 'const'?                   // arrays and trailing pointers, any order
+<pre><code>type        = '?'? 'const'? ( plain | pointers function-type | function-type )
+plain       = (pointers base 'const'? | base) ('*' 'const'?)* array*
+pointers    = '*' ('?'? '*')*                       // '?' between stars qualifies the inner pointer
 base        = scalar-type
-            | IDENT ( '&lt;' type (',' type)* '&gt;' )?   // named type or generic instance
-            | 'fn' '(' (type (',' type)*)? ')' '-&gt;' type   // function type
-ptr         = '*' '?'?                               // leading-pointer (spec) spelling; `*?*T` (a `?`
-                                                     // before another '*') points to a nullable pointer
+            | IDENT ( '&lt;' type (',' type)* '&gt;' )?
+function-type = 'fn' '(' (type (',' type)*)? ')' '-&gt;' type
 array       = '[' const-expr? ']'                    // integer constant expression; empty = slice `T[]`
 
 scalar-type = 'int' | 'int8' | 'int16' | 'int32' | 'int64'
             | 'uint' | 'uint8' | 'uint16' | 'uint32' | 'uint64'
             | 'float' | 'double' | 'bool' | 'char' | 'string' | 'void'
 </code></pre>
+<p>The type checker requires the leading <code>?</code> to qualify a pointer. For example,
+<code>?fn()-&gt;int</code> parses but fails this check. A trailing <code>const</code> on a leading
+pointer with a nullable level is rejected during parsing. In a function type
+the return type consumes its own pointer and array suffixes.</p>
 <p>Pointers may be written leading (<code>*int</code>) or C-style (<code>int*</code>); both are equivalent, and the
-docs write the leading form. An array suffix binds tighter than a leading pointer, so <code>*T[N]</code> is an array
+docs write the leading form. For either pointer spelling, <code>*T[N]</code> is an array
 of N pointers (each element a <code>*T</code>). There is no pointer-to-array type (<code>T[N]*</code> does not
 parse); use a <code>*T</code> to the first element. Suffixes chain for multidimensional arrays: <code>T[N][M]</code> is N
 arrays of M (C order, leftmost bracket outermost). Empty brackets make a <strong>slice</strong>: <code>T[]</code>
@@ -426,14 +437,15 @@ is a built-in named type used by variadics.</p>
 <pre><code>statement =
     block | if-stmt | labeled-loop | while-stmt | for-stmt | switch-stmt | match-stmt
   | do-while-stmt  | return-stmt | break-stmt | continue-stmt | throw-stmt | try-stmt
-  | defer-stmt | asm-stmt | thread-join-stmt | var-decl | expr-stmt
+  | defer-stmt | asm-stmt | thread-join-stmt | expr-stmt
 
-block         = '{' ( declaration | statement )* '}'
+block         = '{' block-item* '}'
+block-item    = var-decl | statement
 if-stmt       = 'if' '(' expr ')' statement ( 'else' statement )?
 labeled-loop  = IDENT ':' ( while-stmt | do-while-stmt | for-stmt )   // names a loop for break/continue
 while-stmt    = 'while' '(' expr ')' statement
 do-while-stmt = 'do' statement 'while' '(' expr ')' ';'
-for-stmt      = 'for' '(' ( var-decl | expr )? ';' expr? ';' expr? ')' statement
+for-stmt      = 'for' '(' ( var-decl | expr? ';' ) expr? ';' expr? ')' statement
               | 'for' '(' IDENT 'in' expr ( '..' expr )? ')' statement   // iterate / half-open range
 return-stmt   = 'return' expr? ';'
 break-stmt    = 'break' IDENT? ';'      // IDENT = a labeled enclosing loop (default: innermost)
@@ -443,15 +455,15 @@ expr-stmt     = expr ';'
               | postfix-call block ';'?                // trailing block: f(a) { B } is f(a, void() { B })
 
 switch-stmt   = 'switch' '(' expr ')' '{' (switch-case | default-case)* '}'   // any order, at most one `default`
-switch-case   = 'case' expr ':' ( declaration | statement )*   // the switch body is one scope
-default-case  = 'default' ':' ( declaration | statement )*
+switch-case   = 'case' expr ':' block-item*   // the switch body is one scope
+default-case  = 'default' ':' block-item*
 
-match-stmt    = 'match' expr '{' match-arm+ '}'
-match-arm     = IDENT ( '(' IDENT (',' IDENT)* ')' )? '-&gt;' statement   // variant + payload bindings
+match-stmt    = 'match' expr '{' match-arm* '}'
+match-arm     = IDENT ( '(' (IDENT (',' IDENT)*)? ')' )? '-&gt;' statement   // variant + payload bindings
               | '_' '-&gt;' statement                                     // default
 
-try-stmt      = 'try' block ( 'catch' '(' type IDENT ')' block )* ( 'catch' '(' '_' ')' block )?
-                ( 'finally' block )?                     // catch (_) catches anything, last
+try-stmt      = 'try' block catch-clause* ( 'finally' block )?
+catch-clause  = 'catch' '(' (type IDENT | '_') ')' block
 defer-stmt    = ( 'defer' | 'errdefer' ) statement   // block-exit cleanup, LIFO; errdefer runs only on the `?`-error path
 asm-stmt      = 'asm' '(' STRING_LIT ( ':' asm-operands                 // outputs: &quot;=r&quot; / &quot;+r&quot; / &quot;=m&quot; (lvalues)
                               ( ':' asm-operands                  // inputs: &quot;r&quot; / &quot;m&quot; / &quot;i&quot;; x86 GCC &quot;a&quot; &quot;Nd&quot; or LLVM &quot;{ax}&quot; &quot;N{dx}&quot;
@@ -462,6 +474,14 @@ thread-join-stmt = 'thread_join' '(' expr ')' ';'
 </code></pre>
 <p><code>for (i in A..B)</code> desugars to a counted <code>for (T i = A; i &lt; B; i = i + 1)</code>, where <code>T</code> is
 the bounds' common integer type (see the spec's for-in section).</p>
+<p>In a block, a known local followed by <code>*</code> starts a multiplication. Otherwise
+the parser tries a declaration when the prefix admits a type, with fallback to
+an expression for ambiguous identifier and star prefixes. A declaration used
+as the body of an <code>if</code> needs braces. An <code>else</code> binds to the nearest unmatched
+<code>if</code>. A label requires a loop keyword after the colon.</p>
+<p>In a match pattern, <code>_</code> takes priority over the identifier alternative. Empty
+bindings <code>A()</code> have the same representation as <code>A</code>. The parser accepts empty
+arm lists. Exhaustiveness and the position of a catch-all are semantic checks.</p>
 <hr>
 <h2 id="expressions">Expressions</h2>
 <p>Precedence, lowest to highest. Each level is left-associative unless noted.</p>
@@ -481,9 +501,8 @@ shift           = additive    ( ('&lt;&lt;' | '&gt;&gt;') additive )*
 additive        = multiplicative ( ('+' | '-') multiplicative )*
 multiplicative  = unary       ( ('*' | '/' | '%') unary )*
 unary           = ('!' | '-' | '+' | '&amp;' | '*' | '~' | '++' | '--' | 'await') unary   // right-assoc
-                | cast
+                | cast | postfix
 cast            = '(' type ')' unary
-                | postfix
 postfix         = primary postfix-op*
 postfix-op      = '(' arg-list? ')'          // call
                 | '[' expr ']'               // index
@@ -497,7 +516,9 @@ postfix-call    = postfix ending in a call '(' arg-list? ')'
 <p><code>?</code> is overloaded: <code>cond ? a : b</code> is the conditional (ternary) operator, while a
 postfix <code>expr?</code> (with no matching <code>:</code> ahead) is the Result error-propagation operator
 (it returns early on the error variant). The parser disambiguates by scanning for a
-same-level <code>:</code> after the <code>?</code>. Assignment is the lowest-precedence, right-associative
+same-level <code>:</code> after the <code>?</code>. The scan skips balanced groups and stops at
+a comma, semicolon, enclosing delimiter or end of input. Parenthesize propagation
+in a true branch, as in <code>cond ? (g()?) : h()?</code>. Assignment is the lowest-precedence, right-associative
 level; the ternary sits just above it, also right-associative.</p>
 <p>The parser implements the binary levels by precedence climbing, so an operator chain
 of any length parses without deep recursion. Nesting (parentheses, blocks, nested
@@ -527,8 +548,14 @@ field-init  = IDENT ':' expr        // named
 lambda      = type '(' lambda-params? ')' block        // e.g. int (int x) { return x; }
 lambda-params = ('escaping'? type IDENT) (',' 'escaping'? type IDENT)*
 </code></pre>
-<p>A struct literal is suppressed where a <code>{</code> would instead open a block, e.g. the
-subject of <code>match</code>/<code>switch</code>/<code>if</code>/<code>while</code>/<code>for</code> conditions.</p>
+<p>After an identifier, the parser tries explicit type arguments only when the name
+is a known generic function, variant or type, or every argument is unambiguously a
+type. With ordinary value names, <code>f2(a &lt; b, c &gt; (d))</code> passes two comparisons.
+If the tentative parse fails, it restores the tokens, including any <code>&gt;&gt;</code> split
+into two closing brackets. Thus <code>x &lt; y &gt;&gt; 1</code> means <code>x &lt; (y &gt;&gt; 1)</code>.</p>
+<p>In <code>match x { … }</code>, the opening brace starts the arm list. Parenthesize a
+struct literal used as the subject. Parenthesized conditions such as
+<code>if (Point{x:1}.x) …</code> already delimit the expression.</p>
 <hr>
 <h2 id="see-also">See also</h2>
 <ul>

@@ -212,9 +212,13 @@ cmake -S . -B build && cmake --build build
 
 ## Contributing
 
+For sensitive reports, follow the [security reporting instructions](SECURITY.md) before sharing details.
+
+Track [1.0 readiness](docs/dev/1.0-checklist.md) for language design, compiler tests and compatibility.
+
 Bug reports are welcome; please include the program and the `eskiuc --version` output.
-Open an issue before working on a new language feature or a design change. Scoped fixes can
-go straight to a pull request. [docs/dev/contributing.md](docs/dev/contributing.md) covers
+For language changes, follow the [proposal process](docs/dev/contributing.md#proposals).
+Scoped fixes can go straight to a pull request. [docs/dev/contributing.md](docs/dev/contributing.md) covers
 the build, the test suite and the two compilers that every language change has to keep in
 step.
 

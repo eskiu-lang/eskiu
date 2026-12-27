@@ -91,5 +91,68 @@ Every fix comes with a regression test. CI also runs:
 
 ## Proposals
 
-Open an issue before a new language feature or a design change; scoped fixes can go
-straight to a pull request. The roadmap is in [roadmap.md](roadmap.md).
+Use a [language proposal](https://github.com/eskiu-lang/eskiu/issues/new?template=language_proposal.md)
+before changing syntax, typing, execution semantics, the memory model or a compatibility
+guarantee. The issue number is the proposal identifier. Search the
+[proposal history](https://github.com/eskiu-lang/eskiu/issues?q=is%3Aissue+in%3Atitle+%22Language+proposal%22)
+first. Keep the title prefix so closed decisions remain discoverable.
+
+A correction that restores an existing documented rule can go straight to a pull
+request with a specification reference and regression test. For example, rejecting
+postfix `?` on `Option<T>` restores §10.5. Giving it a new meaning requires a
+proposal. If an apparent fix requires choosing between incompatible interpretations,
+start a proposal before committing to either. Follow [SECURITY.md](../../SECURITY.md)
+for sensitive reports and publish any design discussion after coordinated disclosure.
+
+### Review and decision
+
+1. **Draft.** The author fills out the [template](../../.github/ISSUE_TEMPLATE/language_proposal.md)
+   and links prior discussions. A maintainer checks scope, identifies an owner for
+   the decision and requests missing examples. Record the owner and status in the issue.
+2. **In review.** The author posts a dated revision and calls out changes since the
+   previous revision. A compiler reviewer checks both implementations, diagnostics,
+   runtime effects and testability. A maintainer checks the [stability rules](../lang/stability.md),
+   existing programs, target support and migration costs. Ask affected library and
+   platform maintainers to review their surfaces. Record objections and responses.
+3. **Decision.** A project maintainer other than the author owns the final decision.
+   The owner summarizes the alternatives, resolves or records objections and posts
+   a decision comment using the record below. If review is incomplete or the design
+   is still changing, defer the decision. Silence does not imply acceptance.
+4. **Implementation.** Link the accepted revision in the implementation pull request.
+   Prototypes may inform review. Merge a language change only after acceptance.
+   A material change to the accepted rule returns to review with a new revision.
+   Follow [the implementation steps](#adding-a-language-feature) and attach evidence.
+5. **Shipped.** The decision owner links the merged changes, tests, specification,
+   changelog and first release tag. Close the issue when shipped. Acceptance alone
+   assigns neither a release date nor a stability guarantee.
+
+### Decision record
+
+Post this as a new issue comment and link it from the issue body. Preserve previous
+decisions when revising a proposal.
+
+```text
+Proposal number and revision link
+Decision date and responsible maintainer
+Outcome (Accepted, Deferred, Rejected or Withdrawn)
+Approved rule and scope, or reason for declining
+Alternatives, objections and rationale
+Compatibility classification and earliest eligible release
+Required tests, migration and documentation
+Conditions for reopening or links to superseded decisions
+```
+
+For a deferral, identify the missing evidence and who will revisit it. Close rejected
+or withdrawn proposals with the rationale. New evidence may reopen a deferred issue.
+A replacement for an accepted rule needs its own proposal linking the original in
+both directions. Mark the earlier decision superseded only after acceptance.
+
+### Implementation checks
+
+- Add accepted and rejected examples to the test corpus. Compare both compilers'
+  behavior and diagnostic locations. Run the bootstrap checks for compiler changes.
+- Run affected ABI, ownership, sanitizer and cross-release checks. Explain any
+  inapplicable check and record target-specific results in the pull request.
+- Update grammar, specification, examples, tooling and changelog together where
+  affected. Provide a migration path for breaking changes. Approval of a proposal
+  cannot waive the stability policy.

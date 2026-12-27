@@ -104,7 +104,6 @@ form of warnings).
 - `tests/selfhost/diag_parity.sh`: both compilers print the same JSON, byte for byte,
   over `tests/errors/`, `tests/warnings/` (no flags, `-Wall -Wextra`, `-Werror -Wall`)
   and `tests/diag/`; the JSON has one object per diagnostic of the text form; the ids are
-  those of `diagnostic-ids.txt`. Files whose text form already differs between the two
-  compilers (a type spelled `int*` for `*int`, an instantiation context as a note) are
-  listed in the script's `TEXT_DIFFERS`; a listed file that comes to agree fails the gate
-  until it is taken off the list.
+  those of `diagnostic-ids.txt`. The gate also checks matching exit codes.
+  Every fixture participates, including generic instantiation notes and paths into
+  the standard library.

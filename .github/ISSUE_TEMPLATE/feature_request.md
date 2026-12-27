@@ -1,11 +1,13 @@
 ---
 name: Feature Request
-about: Suggest a new language feature or compiler improvement
+about: Suggest a tooling, library or compiler improvement
 title: "[FEATURE] Brief description"
 labels: enhancement
 assignees: ''
 
 ---
+
+For syntax, semantics or language guarantees, use the Language proposal template.
 
 ## Description
 Clear description of the feature. What problem does it solve?

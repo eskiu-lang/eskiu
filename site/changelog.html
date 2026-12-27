@@ -241,15 +241,87 @@ figure img { border-radius: 14px; }
 project follows the compatibility rules in <a href="docs/stability.html">docs/lang/stability.md</a>.</p>
 <hr>
 <h2 id="unreleased">[Unreleased]</h2>
-<h2 id="0180-2026-12-25">[0.18.0] - 2026-12-25</h2>
 <details class="cl-full">
 <summary>Details</summary>
 <h3 id="added">Added</h3>
 <ul>
+<li>The Unix and Windows installers support compiler-only installation from
+  <code>ESKIU_ARCHIVE</code> and verify its local checksum before updating the prefix.
+  Both archive installers recover interrupted updates, retain one rollback
+  and remove obsolete files only when their recorded SHA-256 still matches.</li>
+<li>
+<p>Candidate tests check native installation on separate runners. macOS
+  packaging includes an offline rehearsal for installer preparation.</p>
+</li>
+<li>
+<p>Local candidate checks cover Android NDK links, Apple Mach-O metadata,
+  heap and stack sanitizer probes, and offline signature rehearsals for
+  archives and Windows executables.</p>
+</li>
+<li>
+<p>The LLVM candidate supports ARM ROPI and RWPI, Darwin dynamic-no-pic
+  objects, stdout object streams and EIR compilation with cross GCC.
+  Set <code>ESKIU_TARGET_CC</code> for external target drivers and <code>AR</code> for archives.
+  Unsupported combinations now produce diagnostics without invoking Clang.</p>
+</li>
+<li>
+<p>ARM64 sanitizer tests under QEMU accept a guest-only runtime directory
+  through <code>ESKIU_ARM64_ASAN_DIR</code>.</p>
+</li>
+<li>
+<p>The experimental self-hosted LLVM driver emits Mach-O and MinGW COFF
+  objects. The Windows candidate bundles LLVM and its runtime DLLs.</p>
+</li>
+<li>
+<p>The LLVM driver runs bounds traps for <code>--ubsan</code> and uses LLVM instrumentation
+  with GCC libasan for <code>--asan</code> on hosted Linux x86-64 and AArch64.</p>
+</li>
+<li>
+<p>The optional Linux <code>eskiuc-selfhost-llvm</code> driver emits objects with LLVM 22
+  at <code>-O0</code> through <code>-O3</code>, links executables and shared libraries with GCC and
+  builds static archives. It supports x86-64 and AArch64 Linux links and
+  i686 Linux, wasm32 and WASI object emission.</p>
+</li>
+<li>Linux candidate builds compare two independent bootstrap trees and
+  normalized archives. The candidate workflow also stages macOS packages.</li>
+<li>The self-hosted driver supports <code>--c-abi=gcc</code> for unnamed bitfields passed
+  by value on Linux x86-64. Existing projects keep the clang convention.</li>
+<li>Common CPU and feature overrides now use the LLVM C API directly.</li>
+</ul>
+<h3 id="fixed">Fixed</h3>
+<ul>
+<li>The self-hosted parser rejects bounds on enum parameters and missing
+  separators in function types. Both parsers preserve NUL bytes in AST dumps.</li>
+<li>The C++ checker rejects a struct pointer passed as a pointer to interface
+  storage and reports the invalid nullable function type <code>?fn()-&gt;int</code>.</li>
+<li>
+<p>Both compilers now agree on the diagnostic corpus, including generic
+  instantiation context, pointer spellings and standard library paths.</p>
+</li>
+<li>
+<p>The self-hosted checker rejects postfix <code>?</code> on enum values such as <code>Option&lt;int&gt;</code>
+  even when the function returns the same enum. Use <code>match</code> to handle absence.</p>
+</li>
+<li>
+<p>The self-hosted LLVM driver now gives its IR a stable source name. Repeated builds
+  on Linux previously embedded a different temporary filename in each object.</p>
+</li>
+<li>
+<p>A correct program could fail to compile once in a while with "Undefined variable or
+  function: List_free" (or another generic function): a node the type checker replaced left its
+  type behind, and one that codegen made later at the same address took it.</p>
+</li>
+</ul>
+</details>
+<h2 id="0180-2026-12-25">[0.18.0] - 2026-12-25</h2>
+<details class="cl-full">
+<summary>Details</summary>
+<h3 id="added_1">Added</h3>
+<ul>
 <li><code>Future_check(f)</code> (<code>&lt;future&gt;</code>): for code that drives a future by hand, throws the exception
   the future failed with.</li>
 </ul>
-<h3 id="fixed">Fixed</h3>
+<h3 id="fixed_1">Fixed</h3>
 <ul>
 <li>On 64-bit Windows, <code>va_arg</code> of an <code>int</code> (or another type under 8 bytes) read the wrong
   arguments after the first one: each has an 8-byte slot there.</li>
@@ -299,7 +371,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
 <h2 id="0171">[0.17.1]</h2>
 <details class="cl-full">
 <summary>Details</summary>
-<h3 id="added_1">Added</h3>
+<h3 id="added_2">Added</h3>
 <ul>
 <li>UDP in <code>&lt;net&gt;</code>: <code>net_udp_bind</code>, <code>net_udp_open</code>, <code>net_sendto</code>, <code>net_recvfrom</code>,
   <code>net_udp_connect</code> and <code>net_set_broadcast</code>, over <code>NetAddr</code>, an IPv4 or IPv6 address and port
@@ -315,7 +387,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
 <li><code>&lt;libc&gt;</code> declares <code>strtok</code> and <code>strtok_r</code> (on Windows, <code>strtok_r</code> calls the CRT's
   <code>strtok_s</code>), so ported C code that splits strings builds without its own <code>extern</code>.</li>
 </ul>
-<h3 id="fixed_1">Fixed</h3>
+<h3 id="fixed_2">Fixed</h3>
 <ul>
 <li>Builds that run at once (<code>eskiuc test</code>, two terminals) no longer fail fetching the same
   package or native library ("could not unpack", "could not create"): each unpacks into a
@@ -384,7 +456,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
 <h2 id="0170">[0.17.0]</h2>
 <details class="cl-full">
 <summary>Details</summary>
-<h3 id="added_2">Added</h3>
+<h3 id="added_3">Added</h3>
 <ul>
 <li>
 <p><code>--dev</code>, the profile to develop with: every <code>--safe</code> check and the <code>-Wall</code> lints, at the
@@ -475,7 +547,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
   "Exit codes"). The self-hosted driver does the same.</li>
 </ul>
 <hr>
-<h3 id="fixed_2">Fixed</h3>
+<h3 id="fixed_3">Fixed</h3>
 <ul>
 <li>
 <p>A keyword used as a name (<code>in</code>, <code>fn</code>, <code>match</code>, a type name) is reported as <code>expected a
@@ -622,7 +694,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
   imports), now get <code>-Wformat</code>, <code>-Wdeprecated</code> and the <code>-Wall</code> checks. Both compilers.</p>
 </li>
 </ul>
-<h3 id="fixed_3">Fixed</h3>
+<h3 id="fixed_4">Fixed</h3>
 <ul>
 <li>The self-hosted compiler names the location in "cannot assign to read-only location 'b'",
   as eskiuc does.</li>
@@ -634,7 +706,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
 <h2 id="0161">[0.16.1]</h2>
 <details class="cl-full">
 <summary>Details</summary>
-<h3 id="added_3">Added</h3>
+<h3 id="added_4">Added</h3>
 <ul>
 <li><code>*T const</code> and <code>const *T const</code>, the star-first spellings of a const pointer (<code>T* const</code>,
   <code>const T* const</code>): the same type, in both compilers. The docs and the Book write pointers
@@ -644,7 +716,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
   function or extern whose last fixed parameter is <code>string fmt</code> (such as ui's <code>textf</code>), as
   it checks printf's. Both compilers.</li>
 </ul>
-<h3 id="fixed_4">Fixed</h3>
+<h3 id="fixed_5">Fixed</h3>
 <ul>
 <li>WebAssembly: a program that throws or catches links with newer emsdks, which no longer link
   in C++ mode by default when the driver is emcc (<code>__cxa_begin_catch</code> and <code>__cxa_end_catch</code>
@@ -663,7 +735,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
 <h2 id="0160">[0.16.0]</h2>
 <details class="cl-full">
 <summary>Details</summary>
-<h3 id="added_4">Added</h3>
+<h3 id="added_5">Added</h3>
 <ul>
 <li>
 <p>visionOS targets: <code>--target arm64-apple-xros1.0</code> (and <code>-simulator</code>) links through
@@ -689,7 +761,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
   600 lines by topic, and the stdlib's larger modules keep their parts in private
   directories (<code>stdlib/_fetch/</code>, <code>stdlib/_json/</code>, ...) that tools skip. No behavior change.</li>
 </ul>
-<h3 id="fixed_5">Fixed</h3>
+<h3 id="fixed_6">Fixed</h3>
 <ul>
 <li>Editors (VS Code, IntelliJ, any LSP client): a file that is a part of a module
   (<code>import "part.esk";</code>) is checked in its module, so it sees the types and names the module
@@ -702,7 +774,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
 <h2 id="0151">[0.15.1]</h2>
 <details class="cl-full">
 <summary>Details</summary>
-<h3 id="added_5">Added</h3>
+<h3 id="added_6">Added</h3>
 <ul>
 <li><code>install.sh --with-ui</code> (<code>ESKIU_WITH_UI=1</code> for <code>install.ps1</code>) also installs the <code>ui</code> tool
   from eskiu-packages/ui's release, checked against its SHA256SUMS; <code>install.ps1</code> keeps
@@ -733,7 +805,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
   <code>noundef</code>, and a function <code>nounwind</code> when nothing it does can throw. Code at <code>-O2</code> is
   unchanged on the test corpus; <code>-O0</code> objects are about 4% smaller.</li>
 </ul>
-<h3 id="fixed_6">Fixed</h3>
+<h3 id="fixed_7">Fixed</h3>
 <ul>
 <li>Compiling a file of a package directly (<code>eskiuc src/main.esk</code>, what <code>ui</code> runs) used
   <code>eskiu.lock</code> as it was after a dependency was edited in <code>eskiu.toml</code> (switched from git to
@@ -761,7 +833,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
 <h2 id="0150">[0.15.0]</h2>
 <details class="cl-full">
 <summary>Details</summary>
-<h3 id="added_6">Added</h3>
+<h3 id="added_7">Added</h3>
 <ul>
 <li><code>--diagnostics=json</code> prints errors and warnings on stderr as JSON lines, one object per
   diagnostic: severity, a stable <code>id</code> per kind (<code>undefined-variable</code>), message, file,
@@ -863,7 +935,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
   and fails when the editor modes exceed their time budget; a release fails when its
   Windows build does.</li>
 </ul>
-<h3 id="fixed_7">Fixed</h3>
+<h3 id="fixed_8">Fixed</h3>
 <ul>
 <li>The playground's rate limit trusts <code>X-Forwarded-For</code> only from the proxies in
   <code>TRUSTED_PROXIES</code> and takes the first untrusted hop from the right, so a client cannot
@@ -893,7 +965,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
 <h2 id="0141">[0.14.1]</h2>
 <details class="cl-full">
 <summary>Details</summary>
-<h3 id="added_7">Added</h3>
+<h3 id="added_8">Added</h3>
 <ul>
 <li>Native EIR backends that skip LLVM's code generator: <code>--emit-asm</code> (ARM64), <code>--emit-c</code>
   (C99), <code>--emit-obj</code>, and <code>--backend=eir</code>, which builds through the normal driver
@@ -918,7 +990,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
   <code>start</code>, and <code>Regex_iter</code> / <code>RegexIter_next</code> go through every match as Go's <code>FindAll</code>
   does (after an empty match the search moves on one code point).</li>
 </ul>
-<h3 id="fixed_8">Fixed</h3>
+<h3 id="fixed_9">Fixed</h3>
 <ul>
 <li>A field of a packed struct (<code>packed</code>, <code>#pragma pack(N)</code>, or a struct inside one) was read
   and written with its type's alignment although its address may not have it, which LLVM
@@ -986,7 +1058,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
 <h2 id="0140">[0.14.0]</h2>
 <details class="cl-full">
 <summary>Details</summary>
-<h3 id="added_8">Added</h3>
+<h3 id="added_9">Added</h3>
 <ul>
 <li><code>catch (_)</code> catches any exception without binding a variable; it is the last catch of a
   <code>try</code>. <code>exception_text()</code>, inside any catch, describes what was caught as the
@@ -998,7 +1070,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
   <code>--target</code> build: the archive for the target's platform is fetched and linked as for the
   host.</li>
 </ul>
-<h3 id="fixed_9">Fixed</h3>
+<h3 id="fixed_10">Fixed</h3>
 <ul>
 <li><code>--target x86_64-w64-mingw32</code> passed structs to C functions with the System V convention
   instead of the Windows x64 one, so a call into a DLL could crash. Every <code>--target</code> is now

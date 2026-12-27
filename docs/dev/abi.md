@@ -216,10 +216,27 @@ The coerced types match what clang emits for the same C signature
 for the tests' C companions). Other targets keep the first-class lowering. Fat values (closures, slices) and
 `va_list` are not C aggregates and keep their own layout.
 
-Where gcc and clang disagree, Eskiu follows clang. The one known case: since GCC 12, gcc on
-x86-64 classifies a struct holding a zero-width bitfield (`uint32 : 0;`) differently when it
-is passed or returned by value, so such a struct crossing an `extern` matches C compiled by
-clang, not by GCC 12 or later.
+### Unnamed bitfields on Linux x86-64
+
+The default SysV profile follows clang. GCC can classify a struct or union
+containing unnamed bitfields differently when passed or returned by value.
+Selecting GCC as the linker driver does not identify the ABI of the C objects.
+
+The self-hosted LLVM driver accepts `--c-abi=gcc` on Linux x86-64. This
+selects INTEGER for each eightbyte containing bits of a nonzero unnamed
+field, including fields in nested records. A zero-width field affects
+alignment only. The clang profile skips chunks with no named data and
+uses the declared field type to determine data extent. Neither profile
+changes named field offsets. The option applies to the whole compilation.
+Compile each side of a boundary with the corresponding convention.
+If libraries require different conventions, use separate translation units
+or pass pointers to records. The C++ seed retains the default clang profile.
+
+```sh
+gcc -c tests/bitfield_unnamed_c.c -o companion.o
+build/eskiuc-esk-llvm --c-abi=gcc tests/bitfield_unnamed_c.esk --link-arg companion.o -o check
+./check | diff -u tests/bitfield_unnamed_c.expected -
+```
 
 **Target-width C integers.** `size_t`, `ssize_t` and `c_long` (`<ctypes>`) are `int64`
 aliases in Eskiu. In an `extern`'s parameters and result the compiler declares the target's

@@ -11,6 +11,33 @@ cd eskiu-ui/examples/kit-gallery
 eskiuc src/main.esk -c -o /tmp/kg.o
 ```
 
+## Comparing the two compilers
+
+Run the same object builds with a C++ release binary and the self-hosted LLVM
+C API driver on Linux or macOS. Supply the LLVM version and build settings
+that correspond to the binaries under test.
+
+```bash
+python3 tests/compile_benchmark.py \
+  --seed build/eskiuc --selfhost build/eskiuc-esk-llvm \
+  --runs 5 --toolchain "LLVM 22.1.8, C++ release, self-hosted built at -O2" \
+  > compile-benchmark.json
+```
+
+The [benchmark](../../tests/compile_benchmark.py) compiles
+`tests/closure_escape.esk` and `selfhost/esk_main.esk` from the same checkout
+with `-O0 -c`. Each invocation writes a fresh object. It disables the seed's
+object cache with `ESKIU_NO_CACHE=1`. The self-hosted driver has no object
+cache. The OS file cache stays warm. One warmup per compiler and input is
+discarded, then the order alternates between runs.
+
+Elapsed time includes process startup and object emission. It excludes
+linking and running the resulting program. The report gives median elapsed
+time and the largest per-run peak resident set size (RSS) in MiB from
+`wait4`. RSS measures a process peak, not the sum of concurrent processes.
+The JSON also records individual samples, host, flags, toolchain, versions
+and SHA-256 digests of the compiler binaries and entry files.
+
 ## Measuring
 
 `eskiuc --time` (or `ESKIU_TIME_PHASES=1` in the environment) makes the compile pipeline

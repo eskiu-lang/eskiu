@@ -310,8 +310,65 @@ listed in it. Details are in <a href="https://github.com/eskiu-lang/eskiu/blob/m
   <code>import "_regex/vm.esk";</code>), so they are not modules of their own.</li>
 </ul>
 <h2 id="proposals">Proposals</h2>
-<p>Open an issue before a new language feature or a design change; scoped fixes can go
-straight to a pull request. The roadmap is in <a href="roadmap.html">roadmap.md</a>.</p>
+<p>Use a <a href="https://github.com/eskiu-lang/eskiu/issues/new?template=language_proposal.md">language proposal</a>
+before changing syntax, typing, execution semantics, the memory model or a compatibility
+guarantee. The issue number is the proposal identifier. Search the
+<a href="https://github.com/eskiu-lang/eskiu/issues?q=is%3Aissue+in%3Atitle+%22Language+proposal%22">proposal history</a>
+first. Keep the title prefix so closed decisions remain discoverable.</p>
+<p>A correction that restores an existing documented rule can go straight to a pull
+request with a specification reference and regression test. For example, rejecting
+postfix <code>?</code> on <code>Option&lt;T&gt;</code> restores §10.5. Giving it a new meaning requires a
+proposal. If an apparent fix requires choosing between incompatible interpretations,
+start a proposal before committing to either. Follow <a href="https://github.com/eskiu-lang/eskiu/blob/main/SECURITY.md">SECURITY.md</a>
+for sensitive reports and publish any design discussion after coordinated disclosure.</p>
+<h3 id="review-and-decision">Review and decision</h3>
+<ol>
+<li><strong>Draft.</strong> The author fills out the <a href="https://github.com/eskiu-lang/eskiu/blob/main/.github/ISSUE_TEMPLATE/language_proposal.md">template</a>
+   and links prior discussions. A maintainer checks scope, identifies an owner for
+   the decision and requests missing examples. Record the owner and status in the issue.</li>
+<li><strong>In review.</strong> The author posts a dated revision and calls out changes since the
+   previous revision. A compiler reviewer checks both implementations, diagnostics,
+   runtime effects and testability. A maintainer checks the <a href="stability.html">stability rules</a>,
+   existing programs, target support and migration costs. Ask affected library and
+   platform maintainers to review their surfaces. Record objections and responses.</li>
+<li><strong>Decision.</strong> A project maintainer other than the author owns the final decision.
+   The owner summarizes the alternatives, resolves or records objections and posts
+   a decision comment using the record below. If review is incomplete or the design
+   is still changing, defer the decision. Silence does not imply acceptance.</li>
+<li><strong>Implementation.</strong> Link the accepted revision in the implementation pull request.
+   Prototypes may inform review. Merge a language change only after acceptance.
+   A material change to the accepted rule returns to review with a new revision.
+   Follow <a href="#adding-a-language-feature">the implementation steps</a> and attach evidence.</li>
+<li><strong>Shipped.</strong> The decision owner links the merged changes, tests, specification,
+   changelog and first release tag. Close the issue when shipped. Acceptance alone
+   assigns neither a release date nor a stability guarantee.</li>
+</ol>
+<h3 id="decision-record">Decision record</h3>
+<p>Post this as a new issue comment and link it from the issue body. Preserve previous
+decisions when revising a proposal.</p>
+<pre><code class="language-text">Proposal number and revision link
+Decision date and responsible maintainer
+Outcome (Accepted, Deferred, Rejected or Withdrawn)
+Approved rule and scope, or reason for declining
+Alternatives, objections and rationale
+Compatibility classification and earliest eligible release
+Required tests, migration and documentation
+Conditions for reopening or links to superseded decisions
+</code></pre>
+<p>For a deferral, identify the missing evidence and who will revisit it. Close rejected
+or withdrawn proposals with the rationale. New evidence may reopen a deferred issue.
+A replacement for an accepted rule needs its own proposal linking the original in
+both directions. Mark the earlier decision superseded only after acceptance.</p>
+<h3 id="implementation-checks">Implementation checks</h3>
+<ul>
+<li>Add accepted and rejected examples to the test corpus. Compare both compilers'
+  behavior and diagnostic locations. Run the bootstrap checks for compiler changes.</li>
+<li>Run affected ABI, ownership, sanitizer and cross-release checks. Explain any
+  inapplicable check and record target-specific results in the pull request.</li>
+<li>Update grammar, specification, examples, tooling and changelog together where
+  affected. Provide a migration path for breaking changes. Approval of a proposal
+  cannot waive the stability policy.</li>
+</ul>
     </main>
     <nav class="toc" aria-label="On this page"><span class="grp">On this page</span><a href="#build-and-check">Build and check</a><a href="#two-compilers">Two compilers</a><a href="#adding-a-language-feature">Adding a language feature</a><a href="#tests">Tests</a><a href="#code-style">Code style</a><a href="#proposals">Proposals</a></nav>
   </div>

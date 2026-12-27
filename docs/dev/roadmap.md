@@ -83,15 +83,14 @@ first-class in the language without giving up general systems use.
   in `eskiu.lock`.
   A registry and version ranges would let packages depend on "1.2 or later" instead of a
   commit.
-- **Shipping the self-hosted compiler.** It already matches the C++ one, but it writes LLVM
-  IR as text and runs `clang` to build it, so it cannot ship without clang. The plan is to
-  have it drive LLVM through LLVM's C API (`libLLVM`, called with `extern` from Eskiu)
-  instead: the same optimizer and the same performance as the C++ compiler, no clang, and a
-  binary that ships with libLLVM as the C++ one does. EIR is not the path to this: a native
-  back end will not match LLVM's optimized code (no language that has tried, Rust with
-  Cranelift or Zig with its own back ends, uses one for release builds), and building one
-  that covers every target and option is many months of work. EIR stays an experimental
-  back end ([`eir-spec.md` §8](eir-spec.md#8-status-and-direction)).
+- **Shipping the self-hosted compiler.** The [experimental LLVM C API driver](self-hosting.md#experimental-llvm-c-api-driver)
+  emits objects directly from in-memory IR at O0 through O3. GCC links its
+  Linux executables. The [candidate checks](self-hosting.md#candidate-acceptance)
+  cover reproducible Linux packages, GCC and clang ABI profiles, AArch64
+  execution under QEMU, macOS relocation and a Windows ZIP tested under Wine.
+  Confirm native runner results, verify SDK links and compare performance
+  before switching the official compiler. EIR remains a separate
+  [experimental backend](eir-spec.md#8-status-and-direction).
 - **A faster front end.** The parser's thrown exceptions, the second type-checker run of a
   program without `async` and the `dynamic_cast`s on AST nodes are gone, which took the
   `ui` kit gallery's `-O0` rebuild from 0.47 s to 0.29 s ([`compile-speed.md`](compile-speed.md)).

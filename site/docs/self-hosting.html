@@ -239,7 +239,8 @@ figure img { border-radius: 14px; }
 <p>Eskiu has two implementations of its compiler. The released <code>eskiuc</code> is written in C++17
 and links LLVM. The second, under <code>selfhost/</code>, is written in Eskiu: it covers the same
 pipeline and command line, writes LLVM IR as text, and calls <code>clang</code> to assemble and link
-it. CMake builds it as <code>eskiuc-esk</code>. See <a href="https://github.com/eskiu-lang/eskiu/blob/main/selfhost/README.md"><code>selfhost/README.md</code></a>
+it by default. CMake builds it as <code>eskiuc-esk</code>. The optional LLVM C API driver
+emits objects in process and delegates native linking to the platform toolchain. See <a href="https://github.com/eskiu-lang/eskiu/blob/main/selfhost/README.md"><code>selfhost/README.md</code></a>
 for its layout.</p>
 <pre><code>preprocessor lexer parser sema async lowering codegen (LLVM IR text) clang
 </code></pre>
@@ -280,6 +281,373 @@ in the same commit, and CI checks that they agree.</p>
 <p>The scripts are in <code>tests/selfhost/</code> and all run in CI. The code-generator check covers
 every runnable program in <code>tests/</code>. The fuzzers in <code>tests/fuzz/</code> also run generated
 programs through both compilers.</p>
+<h2 id="experimental-llvm-c-api-driver">Experimental LLVM C API driver</h2>
+<p>The <code>eskiuc-selfhost-llvm</code> target is available on Linux x86-64 and AArch64
+with GCC and shared LLVM 22 built with X86, ARM, AArch64 and WebAssembly support.
+The C++ seed builds this target independently of clang discovery on Linux.
+The macOS candidate uses the system C driver and shared LLVM from Homebrew. The standard
+<code>eskiuc-esk</code> target keeps its existing toolchain.</p>
+<pre><code class="language-sh">cmake --build build --target eskiuc-selfhost-llvm
+tests/selfhost/llvm_c.sh
+CC=gcc CLANG=/nonexistent build/eskiuc-esk-llvm -O2 tests/for_initializers.esk -o loop
+./loop
+</code></pre>
+<p>The last command prints <code>13</code>. Set <code>ESKIUC_LLVM_C</code> to select a different driver.
+The build tree needs the shared LLVM on the loader search path. The tests use
+<code>llvm-config-22</code> and <code>llvm-readobj-22</code>, overridable via <code>LLVM_CONFIG</code> and
+<code>LLVM_READOBJ</code>.</p>
+<h3 id="emission-and-linking">Emission and linking</h3>
+<p>The entry point defines <code>ESKIU_LLVM_C</code> before importing the regular driver.
+The Eskiu bindings parse in-memory IR, install the selected machine's data
+layout, verify the module, run the matching LLVM pass pipeline at O1 through
+O3 and emit an object. O0 skips the optimization pipeline. PIC and static
+relocations are supported. LLVM errors terminate compilation.</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Output</th>
+<th>Toolchain</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Native Linux executable, <code>run</code> or <code>.so</code></td>
+<td>LLVM object, then <code>$CC</code> or <code>gcc</code> with CRT startup files, explicit arguments, package paths and implied libraries</td>
+</tr>
+<tr>
+<td>Linux x86-64 or AArch64 cross executable</td>
+<td><code>x86_64-linux-gnu-gcc</code> or <code>aarch64-linux-gnu-gcc</code> with matching sysroot</td>
+</tr>
+<tr>
+<td>Static archive</td>
+<td>Object plus <code>$AR</code> or <code>ar</code></td>
+</tr>
+<tr>
+<td>i686 Linux, wasm32-wasi and wasm32-unknown-unknown</td>
+<td>LLVM objects, explicit target driver for links</td>
+</tr>
+</tbody>
+</table></div>
+<p>Use <code>--target aarch64-linux-gnu</code> or <code>--target x86_64-linux-gnu</code> to select
+a different Linux architecture. Set <code>ESKIU_TEST_AARCH64=1</code> on x86-64 to
+exercise the ARM64 link with cross GCC and run with <code>qemu-aarch64</code>.
+<code>QEMU_LD_PREFIX</code> defaults to <code>/usr/aarch64-linux-gnu</code>.</p>
+<h3 id="special-modes-without-a-clang-fallback">Special modes without a Clang fallback</h3>
+<p>The LLVM candidate ignores <code>CLANG</code>. It emits objects through LLVM, including
+<code>-c -o -</code> for a binary stream. The EIR backend uses a C99 compiler or, at
+O0 on AArch64, an assembler and a C compiler for the runtime. Linux uses
+GCC by default. The legacy <code>eskiuc-esk</code> driver keeps its original behavior.</p>
+<p>For an explicit target, set <code>ESKIU_TARGET_CC</code> to a driver configured for
+that target when the host lacks a built-in driver selection. This applies
+to linking and to compiling EIR. Use a wrapper to supply the target,
+sysroot and required SDK flags. For example, on Linux x86-64 with cross GCC:</p>
+<pre><code class="language-sh">ESKIU_TARGET_CC=aarch64-linux-gnu-gcc build/eskiuc-esk-llvm \
+  --target aarch64-linux-gnu --backend=eir tests/for_initializers.esk -o loop-arm
+qemu-aarch64 -L /usr/aarch64-linux-gnu ./loop-arm
+</code></pre>
+<p>A missing cross driver, unsupported triple or unrecognized tuning option
+produces an error. An Apple or mobile SDK may itself use Clang. Android links
+were verified with the NDK. Apple mobile targets passed SDK-free Mach-O
+checks. Emscripten has object coverage only. SDK-specific exception handling
+still requires validation.</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Checked target or constraint</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--reloc static</code>, <code>--reloc pic</code></td>
+<td>LLVM static and PIC relocation models</td>
+</tr>
+<tr>
+<td><code>--reloc dynamic-no-pic</code></td>
+<td>x86-64 Darwin object emission</td>
+</tr>
+<tr>
+<td><code>--reloc ropi</code>, <code>rwpi</code>, <code>ropi-rwpi</code></td>
+<td>32-bit ARM, checked using read-only string and writable data relocations</td>
+</tr>
+<tr>
+<td><code>--mcpu</code></td>
+<td><code>generic</code>, host architecture <code>native</code>, <code>x86-64</code> and v2-v4, <code>haswell</code>, <code>znver3</code>, <code>cortex-a53</code>, <code>cortex-a72</code>, <code>apple-m1</code> and Thumb <code>cortex-m4</code></td>
+</tr>
+<tr>
+<td><code>--mattr</code></td>
+<td>x86-64 <code>sse2</code>, <code>sse4.2</code>, <code>aes</code>, <code>bmi2</code>, <code>avx</code>, <code>avx2</code>, <code>fma</code>, <code>popcnt</code> and AArch64 <code>crc</code>, <code>crypto</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="address-and-bounds-checks">Address and bounds checks</h3>
+<p>The LLVM candidate runs <code>--ubsan</code> as bounds checks on objects of known
+size, with a trap on failure. This matches the seed's limited scope.
+For <code>--asan</code>, LLVM instruments defined functions. The target C driver
+must supply a compatible runtime at link time. Tests inspect macOS objects and execute
+both modes on Linux x86-64, emulated Linux ARM64 and Windows x64 under Wine
+at O0 and O2. ASan probes cover stack and heap buffers. Freestanding, ARM32 and wasm ASan requests
+are rejected. The tests disable leak detection under emulation and check
+both successful execution and the expected failure signal or ASan report.</p>
+<p>On Debian, <code>libasan8-arm64-cross</code> 14.2.0-19cross1 failed during startup
+in QEMU 10.0.13. The runtime tried to write the <code>real_strcat</code> interceptor
+slot in its read-only executable section. The same executable passed
+with Bookworm's 12.2.0-14cross1 runtime. To reproduce with that Debian
+package already downloaded, extract a private copy outside the sysroot:</p>
+<pre><code class="language-sh">deb=libasan8-arm64-cross_12.2.0-14cross1_all.deb
+echo &quot;bf00a5bb8de76c68bb5e710b3734808286e1e9ca86c0bd136ed3a5077c46d949  $deb&quot; | sha256sum -c -
+dpkg-deb -x &quot;$deb&quot; build/arm64-asan
+export ESKIU_ARM64_ASAN_DIR=&quot;$PWD/build/arm64-asan/usr/aarch64-linux-gnu/lib&quot;
+ESKIU_TEST_AARCH64=1 python3 tests/selfhost/llvm_sanitizers.py
+</code></pre>
+<p>The optional directory changes only the ASan guest's library search path.
+Without it QEMU uses the target sysroot. The runtime is a test dependency
+and is excluded from the compiler package. Native ARM64 results are pending.</p>
+<h3 id="platform-validation-commands">Platform validation commands</h3>
+<p>Set <code>ESKIUC_LLVM_C</code> to the installed candidate. The Linux and macOS native
+runner uses <code>python3 tests/selfhost/llvm_sanitizers.py</code>. For macOS without
+a native host, <code>tests/selfhost/macos_objects.sh</code> uses llvm-nm, llvm-objdump
+and ld64.lld to inspect both architectures. A signature load command alone
+does not establish trust. On a Mac the packaging script verifies each
+relocated dependency and compiler with codesign, then runs the probes.</p>
+<p>The Windows test takes the installed Windows executable, a MinGW GCC
+driver, LLD, and a CLANG64 prefix containing MSYS2 compiler-rt, libc++-runtime
+and libunwind. On Linux, configure Wine before running this example.</p>
+<pre><code class="language-sh">ESKIUC_LLVM_C=&quot;/path/to/installed/bin/eskiuc.exe&quot; \
+ESKIU_WIN_RT=/path/to/clang64 MINGW_CC=x86_64-w64-mingw32-gcc \
+WINE=wine64 python3 tests/selfhost/windows_sanitizers.py
+</code></pre>
+<p>The harness compiles COFF objects and links the runtime explicitly with
+LLD and UCRT. The legacy MSVCRT missed the heap overflow in Wine 10.
+On native Windows, set <code>ESKIU_WIN_RT</code> in the MINGW64 packaging environment
+to enable these checks. The compiler ZIP excludes the sanitizer DLLs.</p>
+<h3 id="mobile-sdk-links">Mobile SDK links</h3>
+<pre><code class="language-sh">ANDROID_NDK_HOME=/path/to/android-ndk-r27d tests/selfhost/mobile_links.sh android
+tests/selfhost/mobile_links.sh macho
+tests/selfhost/mobile_links.sh apple
+</code></pre>
+<p>The first command uses the NDK's own link drivers and sysroot at API 24.
+It links ARM64 and x86-64 libraries importing libc and rejects undefined
+symbols. It inspects linked ASan and bounds-check executables without
+running them. The second command uses LLD to link self-contained Mach-O
+libraries and checks the deployment metadata. The last command requires
+Xcode with iPhoneOS and visionOS SDKs, checks libSystem and exported
+symbols, and links sanitizer executables. It remains unverified here.</p>
+<h3 id="offline-signing-rehearsal">Offline signing rehearsal</h3>
+<p><code>tests/selfhost/signing.sh ARCHIVE...</code> makes private temporary copies,
+generates disposable Ed25519 keys and verifies detached signatures over
+the exact SHA-256 manifests. Include the ZIP and set
+<code>ESKIU_TEST_AUTHENTICODE=1</code> with osslsigncode and unzip installed to test
+a temporary self-signed code-signing certificate on a copy of eskiuc.exe.
+The test uses OpenSSL 3, discards all temporary material and never updates
+a trust store. It does not sign or publish the input archives.</p>
+<p>The optional <code>packaging/candidate_signature.py</code> tool expects a canonical
+UTF-8 manifest with lowercase SHA-256, two spaces, the archive basename
+and one LF. It checks the payload before signing, verifies against a
+separately supplied public key and refuses to replace an existing signature.
+Verification uses an independently trusted public key:</p>
+<pre><code class="language-sh">python3 packaging/candidate_signature.py verify &quot;$archive&quot; &quot;$trusted_public_key&quot;
+</code></pre>
+<p>For a release, finish platform signing and notarization before computing
+the final archive hash. Review the trust anchor and key handling separately.
+No release key is configured by these tests.</p>
+<h3 id="candidate-capability-matrix">Candidate capability matrix</h3>
+<p>The evidence below covers the experimental driver. Object format checks do
+not exercise a target's C ABI or certify native execution.</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Platform</th>
+<th>Object generation</th>
+<th>Link and execution</th>
+<th>Package evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Linux x86-64</td>
+<td>LLVM 22, O0-O3, PIC and static</td>
+<td>GCC, both <a href="abi.html#unnamed-bitfields-on-linux-x86-64">ABI profiles</a></td>
+<td>Relocation, corpus and deterministic rebuilds verified locally</td>
+</tr>
+<tr>
+<td>Linux AArch64</td>
+<td>Cross object and CPU selection verified</td>
+<td>GCC, QEMU, ASan and bounds traps</td>
+<td>Native CI configured, awaiting a runner result</td>
+</tr>
+<tr>
+<td>Linux i686</td>
+<td>ELF32 verified</td>
+<td>External toolchain</td>
+<td>No native candidate</td>
+</tr>
+<tr>
+<td>wasm32, wasm32-wasi</td>
+<td>Wasm object headers verified separately</td>
+<td>External toolchain</td>
+<td>No runtime certification</td>
+</tr>
+<tr>
+<td>macOS arm64, x86-64</td>
+<td>Mach-O compiler objects verified</td>
+<td>System cc requires Apple developer tools</td>
+<td>Bundling and relocation checks configured, awaiting runner results</td>
+</tr>
+<tr>
+<td>Windows x86-64</td>
+<td>MinGW COFF and self-rebuild verified under Wine</td>
+<td>GCC from MSYS2</td>
+<td>Relocated ZIP tested under Wine, native run pending</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="offline-installation-and-upgrades">Offline installation and upgrades</h3>
+<p>Set <code>ESKIU_ARCHIVE</code> to a trusted local package with its adjacent
+<code>.sha256</code> file. The manifest must identify that exact basename. The
+compiler-only mode skips downloads and rejects UI or toolchain requests.
+The Windows offline path leaves the persistent PATH unchanged. A matching
+checksum alone does not authenticate a package. Verify a trusted signature
+before installing when one is available.</p>
+<pre><code class="language-sh">ESKIU_PREFIX=&quot;$HOME/Eskiu SDK&quot; ESKIU_ARCHIVE=&quot;$archive&quot; sh site/install.sh
+&quot;$HOME/Eskiu SDK/bin/eskiuc&quot; --version
+</code></pre>
+<pre><code class="language-powershell">$env:ESKIU_PREFIX = Join-Path $env:USERPROFILE 'Eskiu SDK'
+$env:ESKIU_ARCHIVE = (Resolve-Path $archive).Path
+&amp; ./site/install.ps1
+</code></pre>
+<h4 id="recovering-an-interrupted-compiler-upgrade">Recovering an interrupted compiler upgrade</h4>
+<p>Keep the same <code>ESKIU_PREFIX</code> and use the same account for every operation.
+The archive installers check the staged compiler and standard library,
+then save a file manifest and the original contents of changed files
+under <code>.eskiu-installer</code> in the prefix. Reserve this directory for the
+installer and allow enough space for backups. Keep the prefix on one
+filesystem. Stop compiler processes before updating. Readers can see
+a mix of versions until the last rename commits the transaction.</p>
+<p>On a write or compiler check failure the installer attempts to restore
+the previous files immediately. After a process is killed, the next run
+finishes recovery before fetching or checking a package. A normal run
+then continues the requested installation. To <strong>only recover</strong>, run
+one of the following from the checkout.</p>
+<pre><code class="language-sh">sh site/install.sh --recover
+</code></pre>
+<pre><code class="language-powershell">$env:ESKIU_RECOVER = '1'
+try { &amp; ./site/install.ps1 } finally { Remove-Item Env:ESKIU_RECOVER }
+</code></pre>
+<p>To <strong>undo the last successful update</strong>, use the following commands.
+Recovery and rollback both work offline without the archive.</p>
+<pre><code class="language-sh">sh site/install.sh --rollback
+</code></pre>
+<pre><code class="language-powershell">$env:ESKIU_ROLLBACK = '1'
+try { &amp; ./site/install.ps1 } finally { Remove-Item Env:ESKIU_ROLLBACK }
+</code></pre>
+<p>An identical reinstall keeps the previous backup. Rollback consumes it
+and cannot uninstall a first installation. An interrupted rollback can
+be completed with the recovery command. If a file conflicts with the
+journal, save local changes elsewhere and restore the expected contents
+before retrying. Keep independent backups for disk failures and power loss.</p>
+<p>The installer deletes an obsolete file only if its path appeared in the
+previous manifest and its SHA-256 still matches. It leaves modified obsolete
+files, empty directories and untracked legacy files in place. A new package
+can replace files at paths it ships. Avoid editing those files directly.
+The journal covers compiler archive files only. UI, toolchains, PATH and
+macOS installer packages have separate lifecycles.</p>
+<h4 id="testing-offline-upgrades">Testing offline upgrades</h4>
+<p>On Debian-based Linux with Bubblewrap and GCC, use the following local
+test with the two pinned x86-64 release archives from 0.17.1 and 0.18.0.
+The script uses a private temporary filesystem, host runtime libraries and
+a separate network namespace. No downloads are performed.</p>
+<pre><code class="language-sh">tests/selfhost/clean_linux.sh &quot;$archive&quot; &quot;$release017&quot; &quot;$release018&quot;
+python3 tests/selfhost/native_candidate.py linux-x86_64 &quot;$archive&quot; \
+  --previous &quot;$release017&quot; --previous &quot;$release018&quot; --report native.json
+</code></pre>
+<p>On Windows use <code>pwsh -NoProfile -File tests/selfhost/windows_upgrade.ps1 -Archive current.zip -Previous prior.zip</code>.
+Omit the previous ZIP to test reinstall only. On Linux the PowerShell
+harness can run the PE compiler with wine64. This is separate from native
+acceptance. The native checker compares the requested platform to the host
+and executable header and rejects Rosetta or Windows translation. Reports
+record the archive digest, target, system version and tested baselines.</p>
+<h3 id="macos-notarization-preparation">macOS notarization preparation</h3>
+<p>The offline preparation tool accepts an extracted, trusted candidate tree.
+It checks each binary's architecture, code signature and library paths.
+It then builds an <strong>unsigned installer</strong> and checks the payload. Rehearsal
+uses ad hoc signatures, a separate package identifier and <code>/opt/eskiu-rehearsal</code>.
+No signing service, Apple account or network submission is involved.</p>
+<pre><code class="language-sh">python3 packaging/macos_notary.py build/notary-stage --rehearsal \
+  --arch &quot;$(uname -m)&quot; --version 0.18.0 --output build/rehearsal.pkg
+</code></pre>
+<p>For a release, review the proposed installation path <code>/opt/eskiu</code> and
+identifier <code>org.eskiu-lang.eskiuc</code> before adoption. Complete all relocation
+edits, then sign the libraries and compiler with a Developer ID Application
+identity, hardened runtime and secure timestamps. Replace <code>--rehearsal</code>
+with <code>--team "$APPLE_TEAM_ID"</code> and choose a new output filename. The tool
+rejects ad hoc signatures in that mode. It does not sign the resulting PKG.</p>
+<p>Release operations remain separate. Sign the PKG with Developer ID Installer
+and verify it with <code>pkgutil --check-signature</code>. After explicit release approval,
+submit the signed PKG with notarytool using a keychain profile. Require
+an Accepted result and retain the submission ID and log. Staple and validate
+the ticket, run Gatekeeper's install assessment, then verify installation
+and upgrade on a clean Mac. Generate final hashes only after stapling.
+The portable unit tests use fixture metadata and cannot certify Apple trust.</p>
+<h3 id="candidate-acceptance">Candidate acceptance</h3>
+<p>The <a href="https://github.com/eskiu-lang/eskiu/blob/main/.github/workflows/selfhost-candidate.yml">candidate workflow</a>
+runs manually, as a reusable workflow or on relevant changes to main.
+The <code>candidate-ready</code> job requires the Windows job and every Linux and macOS matrix job to
+succeed. Cancellation, failure or a skipped dependency blocks approval.
+The clean-install matrix downloads each artifact on a separate matching
+runner and records the install and reinstall outcome in a JSON report.
+Linux x86-64 also exercises historical upgrades on its build runner. The
+macOS rehearsal package is temporary and excluded from published artifacts.
+The workflow stages unsigned artifacts. It has read-only repository access
+and cannot promote a release.</p>
+<p>Linux requires two independent builds with a byte-identical fixed point,
+matching IR, objects, compiler binaries and normalized archives. The
+comparison assumes the same toolchain, LLVM, standard library, license
+files and <code>SOURCE_DATE_EPOCH</code> (default zero). Linux jobs run the installed
+corpus and compare grammar and JSON diagnostics against the seed. The x86-64 job additionally checks both C ABI profiles, QEMU execution
+and mixed-version objects against pinned 0.17.1 and 0.18.0 releases.
+macOS jobs rebuild the driver, bundle dynamic dependencies and execute
+programs after extraction. Their ad hoc code signatures are for local
+execution only. Native Windows, clean-image testing, signing, notarization
+and release authorization remain separate promotion requirements.</p>
+<pre><code class="language-sh">tests/selfhost/candidate_bootstrap.sh build/candidate.tar.gz
+tests/selfhost/llvm_distribution.sh build/candidate.tar.gz
+ESKIU_TEST_INSTALLED_CORPUS=1 ESKIU_C_COMPILER=gcc ESKIU_C_ABI=gcc \
+  tests/selfhost/llvm_distribution.sh build/candidate.tar.gz
+</code></pre>
+<h3 id="windows-x86-64-candidate">Windows x86-64 candidate</h3>
+<p>Use the MINGW64 shell with the packages listed in the candidate workflow.
+Build the C++ seed as in the Windows workflow and run
+<code>tests/selfhost/windows_candidate.sh</code>. It links the host adapter and shared
+LLVM with MinGW, compares successive compiler objects and tests the extracted
+ZIP outside the checkout. The adapter uses CRT process creation without a
+shell and redirects compiler diagnostics through temporary files.</p>
+<p>Extract the ZIP with its directory structure intact. Run
+<code>bin/eskiuc.exe --version</code> or compile an object with <code>bin/eskiuc.exe -c file.esk</code>.
+For executables, put MSYS2 MINGW64 GCC and its runtime on PATH and set
+<code>CC=gcc</code>. The ZIP bundles the driver's DLLs and standard library. The
+linker, SDK and runtime dependencies of user programs are separate.</p>
+<h3 id="relocatable-linux-candidate">Relocatable Linux candidate</h3>
+<p>On Debian or Ubuntu, build the archive and validate the extracted installation.</p>
+<pre><code class="language-sh">packaging/selfhost-linux.sh
+tests/selfhost/llvm_distribution.sh
+ESKIU_TEST_INSTALLED_CORPUS=1 tests/selfhost/llvm_distribution.sh
+</code></pre>
+<p>The archive contains <code>bin/eskiuc</code>, <code>lib/eskiu/stdlib</code>, the exact shared LLVM
+SONAME required by the executable and license notices. Set <code>LLVM_COPYRIGHT</code>
+if the distribution's LLVM notices are outside <code>/usr/share/doc/libllvm22</code>.
+The compiler resolves LLVM relative to its executable through
+<code>$ORIGIN/../lib/eskiu</code>. The system still supplies glibc, LLVM's transitive
+dependencies, GCC, binutils and the libraries used by the program.
+Verify the adjacent SHA-256 file with <code>sha256sum -c</code> before extraction.
+The checksum checks integrity only. These experimental packages are unsigned.</p>
+<p>The standalone test relocates the archive outside the source tree.
+A restricted PATH containing gcc, as, ld and ar exercises EIR, stdout
+objects, Thumb relocation, executable links and library consumption.
+The sanitizer checks run separately with the build-tree loader path unset. The optional full corpus also needs local
+sockets and uses <code>ESKIU_C_COMPILER</code> (default <code>clang-22</code>) for the companion
+C sources to match the <a href="abi.html">documented ABI</a>. GCC links the executables.
+The official release still uses the C++ compiler.</p>
 <h2 id="the-bootstrap-fixpoint">The bootstrap fixpoint</h2>
 <p>The self-hosted compiler is also checked against itself. <code>cg_bootstrap.sh</code> builds it in
 three stages: the C++ <code>eskiuc</code> builds <code>cc0</code>, <code>cc0</code> builds <code>cc1</code>, and <code>cc1</code> builds <code>cc2</code>.
@@ -317,11 +685,11 @@ tests/selfhost/asan_selfhost.sh         # the self-host under AddressSanitizer o
 <p><code>eskiuc-esk</code> serves as a full self-hosting validation engine and bootstrap compiler:</p>
 <ul>
 <li><strong>Backend mechanism:</strong> It emits structured textual LLVM IR (<code>.ll</code>) directly from Eskiu and invokes an external C toolchain (<code>clang</code> via <code>$CLANG</code>) to assemble machine code and link system libraries. With <code>--backend=eir</code> it builds through EIR instead: its C99 emitter (<code>selfhost/eir_c.esk</code>, a port of <code>eir/eir_c.cpp</code> whose <code>--emit-c</code> output is byte-identical over every run test, <code>tests/selfhost/eir_c_parity.sh</code>) writes C that any C compiler builds (<code>$CC</code>, then <code>$CLANG</code>, then <code>cc</code>), on every target; <code>tests/eir/check.sh driver</code> runs the run tests that way.</li>
-<li><strong>Runtime prerequisites:</strong> <code>clang</code> is required on <code>$PATH</code> to produce executable binaries through LLVM IR; <code>--backend=eir</code> needs only a C99 compiler. CMake automatically detects <code>clang</code> and gracefully skips the self-hosted build target when clang is unavailable (such as under MSVC).</li>
+<li><strong>Default driver prerequisites:</strong> <code>clang</code> is required on <code>$PATH</code> to produce executable binaries through LLVM IR; <code>--backend=eir</code> needs only a C99 compiler. CMake automatically detects <code>clang</code> and gracefully skips the self-hosted build target when clang is unavailable (such as under MSVC).</li>
 <li><strong>Distribution:</strong> the released binary is the C++ <code>eskiuc</code>. The plan for shipping <code>eskiuc-esk</code> instead (driving LLVM through its C API) is in <a href="roadmap.html#next-10"><code>roadmap.md</code></a>.</li>
 </ul>
     </main>
-    <nav class="toc" aria-label="On this page"><span class="grp">On this page</span><a href="#how-agreement-is-checked">How agreement is checked</a><a href="#the-bootstrap-fixpoint">The bootstrap fixpoint</a><a href="#running-the-checks">Running the checks</a><a href="#back-ends-and-distribution">Back ends and distribution</a></nav>
+    <nav class="toc" aria-label="On this page"><span class="grp">On this page</span><a href="#how-agreement-is-checked">How agreement is checked</a><a href="#experimental-llvm-c-api-driver">Experimental LLVM C API driver</a><a href="#the-bootstrap-fixpoint">The bootstrap fixpoint</a><a href="#running-the-checks">Running the checks</a><a href="#back-ends-and-distribution">Back ends and distribution</a></nav>
   </div>
   <footer class="foot">
     <div class="bar foot-in">
