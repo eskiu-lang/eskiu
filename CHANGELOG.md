@@ -17,6 +17,8 @@ project follows the compatibility rules in [docs/lang/stability.md](docs/lang/st
   for every request for it.
 - `eskiuc add NAME` finds a package in the index and adds its latest version. `eskiuc update`,
   `remove` and `deps` move to newer releases, take a dependency out and print the tree.
+- `-g` adds debug information (DWARF, or CodeView for MSVC targets), so lldb, gdb and
+  profilers show Eskiu functions, lines, variables and types.
 - `eskiu = "0.19"` in `[package]` states the oldest compiler a package needs.
 - The Unix and Windows installers support compiler-only installation from
   `ESKIU_ARCHIVE` and verify its local checksum before updating the prefix.
@@ -64,6 +66,12 @@ project follows the compatibility rules in [docs/lang/stability.md](docs/lang/st
 
 ### Fixed
 
+- Functions keep a frame record on ARM64, as clang's do, so backtraces, profilers and
+  AddressSanitizer reports no longer skip callers.
+- The self-hosted compiler passes a record that holds an instance of a generic enum the same
+  way at the definition and at the call.
+- A program that declares `strcmp` with a result other than `int` and catches an exception
+  compiles.
 - The self-hosted parser rejects bounds on enum parameters and missing
   separators in function types. Both parsers preserve NUL bytes in AST dumps.
 - Both compilers now agree on the diagnostic corpus, including generic

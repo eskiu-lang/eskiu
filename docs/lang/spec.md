@@ -3864,6 +3864,7 @@ This section lists the compiler flags. The package commands, the object cache, `
 | `eskiuc fmt file.esk …` | Reformat files in place (one statement per line, spacing, indentation; preserves tokens and comments) |
 | `eskiuc fmt --check file.esk …` | Report files that are not formatted (exit non-zero); write nothing |
 | `eskiuc fmt --width N file.esk …` | Also break code lines longer than N bytes (see Formatting) |
+| `eskiuc file.esk -g -o prog` | Add debug information (DWARF, or CodeView for MSVC targets) |
 | `eskiuc file.esk --asan -o prog` | Instrument with AddressSanitizer (memory errors) and link its runtime |
 | `eskiuc file.esk --ubsan -o prog` | Insert trapping bounds checks (traps on out-of-bounds; no runtime) |
 | `eskiuc file.esk --safe -o prog` | Run-time safety checks that stop the program instead of continuing: every array and slice index is bounds-checked, a signed `+`, `-` or `*` on `int`/`int64` that overflows fails (instead of wrapping), and dereferencing a null pointer (`*p`, `p.f`, `p[i]`) fails; off by default. A failed check prints `FILE:LINE:COL: message` on stderr (`index 7 out of bounds for length 4`, `integer overflow in '+'`, `null pointer dereference`) and aborts (SIGABRT); under `--freestanding` it traps with no message |

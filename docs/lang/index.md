@@ -104,6 +104,7 @@ postfix     f() a[i] a.b ++ -- ?
 | `--diagnostics=json`        | Errors and warnings as JSON lines on stderr, with stable ids |
 | `--asan` / `--ubsan`        | AddressSanitizer / trapping bounds checks       |
 | `--safe[=LIST]`             | Run-time checks that report the location and abort: `bounds`, `overflow`, `null` (all without a list) |
+| `-g`                        | Debug information for debuggers and profilers |
 | `--dev`                     | Development profile: `--safe` and `-Wall` (at the default `-O0`) |
 | `--target TRIPLE`           | Cross-compile for the given target triple        |
 | `--mcpu` / `--mattr` / `--reloc` | Target CPU, feature string, relocation model |

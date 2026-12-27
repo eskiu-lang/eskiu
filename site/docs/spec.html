@@ -4233,6 +4233,10 @@ asm(&quot;addq $1, $0&quot; : &quot;+r&quot;(acc) : &quot;r&quot;(b));          
 <td>Also break code lines longer than N bytes (see Formatting)</td>
 </tr>
 <tr>
+<td><code>eskiuc file.esk -g -o prog</code></td>
+<td>Add debug information (DWARF, or CodeView for MSVC targets)</td>
+</tr>
+<tr>
 <td><code>eskiuc file.esk --asan -o prog</code></td>
 <td>Instrument with AddressSanitizer (memory errors) and link its runtime</td>
 </tr>

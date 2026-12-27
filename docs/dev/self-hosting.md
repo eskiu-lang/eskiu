@@ -428,6 +428,7 @@ tests/selfhost/fmt_parity.sh            # eskiuc-esk fmt
 tests/selfhost/cabi_parity.sh           # C ABI lowering per target
 tests/selfhost/safe_parity.sh           # --safe run-time checks
 tests/selfhost/nullable_parity.sh       # ?*T checks
+tests/selfhost/debug_parity.py          # -g: functions, lines, variables and types
 tests/selfhost/lsp_parity.sh            # editor modes (definition, hover, completion)
 tests/selfhost/eir_parity.sh            # --test-eir, byte for byte
 tests/selfhost/eir_c_parity.sh          # --emit-c, byte for byte

@@ -2059,8 +2059,7 @@ default**, so a build without `--safe` carries no overhead.
 
 `--dev` is the profile to develop and test with: every `--safe` check and the `-Wall`
 lints, at the default `-O0`. An explicit `--safe=LIST` picks the checks instead, and an
-explicit `-O2` keeps the checks on in an optimized build. The compiler does not emit debug
-information yet, so `--dev` adds none.
+explicit `-O2` keeps the checks on in an optimized build. Add `-g` to run it in a debugger.
 
 ```bash
 eskiuc app.esk --dev -o app      # while developing
@@ -2075,11 +2074,52 @@ The sanitizers are not part of `--dev`. `--asan` (AddressSanitizer) finds what `
 cannot, such as a use after free or an overflow through a raw pointer, but it needs its
 runtime library on the target and makes a program use about twice the time and memory;
 reach for it when chasing memory corruption. `--ubsan` is LLVM's trapping bounds check,
-which mostly overlaps the `bounds` check and reports nothing.
+which mostly overlaps the `bounds` check and reports nothing. With `-g`, an AddressSanitizer
+report names the function, file and line of each address.
 
 For production, build without `--dev` (usually with `-O2`). A program that would rather
 stop with a message than run on with corrupted memory can ship with `--safe` (or only
 `--safe=bounds`) and pay for the checks.
+
+### Debugging and profiling: `-g`
+
+`-g` adds debug information: functions, source lines, parameters, variables and their types.
+Debuggers for C read it, since a program is ordinary machine code with C names.
+
+```bash
+eskiuc app.esk -g -o app
+lldb ./app                       # or: gdb ./app
+```
+
+```
+(lldb) b app.esk:12
+(lldb) run
+(lldb) bt
+(lldb) frame variable
+(lldb) p list.data[0]
+```
+
+- A breakpoint takes a file and line, or a function name. A method is `Type_method`, and an
+  instance of a generic function has the type in its name, such as `max_int`.
+- A slice shows as `data` and `len`, a closure as `code` and `env`, and an enum with a payload
+  as a `tag` and one member per variant. Only the member the tag names is meaningful.
+- Expressions typed in the debugger are C: write `p->x` and `list.data[0]`.
+- In an `async` function the parameters and locals are fields of `*__fr`: `frame variable *__fr`.
+- Without `-O` every variable can be read. With `-O2` some are gone and the steps jump, but
+  the backtraces and the line numbers stay useful.
+
+On macOS the compiler runs `dsymutil`, which writes `app.dSYM` next to the program. A target
+with the MSVC ABI gets CodeView instead of DWARF. `-g` changes no code and works with
+`--dev`, `--safe` and `--asan`. The EIR back end does not support it.
+
+To profile, build with `-O2 -g`, so that the profiler sees the program you ship and can name
+its lines:
+
+```bash
+eskiuc app.esk -O2 -g -o app
+perf record --call-graph dwarf ./app && perf report                  # Linux
+xcrun xctrace record --template "Time Profiler" --launch -- ./app    # macOS
+```
 
 ---
 

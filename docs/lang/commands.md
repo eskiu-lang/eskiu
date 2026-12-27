@@ -21,6 +21,7 @@ command's: one after it is the program's argument.
 | `eskiuc repl [file.esk ...]` | An interactive session: each input is compiled and run as you type it ([spec, REPL](spec.md#163-the-repl)) |
 | `eskiuc fmt [--check] [--width N] file.esk ...` | Format files in place, or report the ones that would change |
 | `eskiuc doctor` | List what this machine has for native, package and cross builds, and what to install for the rest |
+| `eskiuc file.esk -g -o prog` | With debug information, for [lldb, gdb and profilers](getting-started.md#debugging-and-profiling--g) |
 | `eskiuc file.esk --dev -o prog` | The development profile: every `--safe` check and the `-Wall` lints |
 
 ## Timing a build
