@@ -4,7 +4,8 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
 candidate=${1:?usage: upgrade.sh CANDIDATE [OLD_ARCHIVE ...]}
 shift
-work=$(mktemp -d)
+# The installer resolves its prefix; on macOS the temporary directory is behind a link.
+work=$(cd "$(mktemp -d)" && pwd -P)
 trap 'rm -rf "$work"' EXIT
 export HOME="$work/new home" TMPDIR="$work/temp" ESKIU_PREFIX="$work/new home/Eskiu SDK"
 unset ESKIU_ROOT ESKIU_WITH_UI ESKIU_VERSION ESKIU_TARGET_CC LD_LIBRARY_PATH DYLD_LIBRARY_PATH ESKIU_ROLLBACK ESKIU_RECOVER

@@ -18,8 +18,11 @@ cp "${LLVM_COPYRIGHT:-$llvm/LICENSE.TXT}" "$prefix/share/licenses/LLVM"
 unset ESKIU_ROOT DYLD_LIBRARY_PATH
 (
     cd "$prefix"
-    dylibbundler -cd -of -b -x bin/eskiuc -d lib/deps -p '@executable_path/../lib/deps/' -r "$llvm/lib"
-    install_name_tool -delete_rpath "$llvm/lib" bin/eskiuc
+    dylibbundler -cd -of -b -x bin/eskiuc -d lib/deps -p '@executable_path/../lib/deps/' -s "$llvm/lib"
+    # Some versions of dylibbundler have already replaced it.
+    if otool -l bin/eskiuc | grep -Fq "path $llvm/lib "; then
+        install_name_tool -delete_rpath "$llvm/lib" bin/eskiuc
+    fi
     # Finish all install-name edits before signing, from dependencies out.
     for dep in lib/deps/*; do
         [[ -L "$dep" ]] || codesign --force --sign - "$dep"

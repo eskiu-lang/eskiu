@@ -78,7 +78,8 @@ apple|macho)
             xcrun nm -gU "$out" >"$work/syms"
             grep -q ' _eskiu_sdk_probe$' "$work/syms"
             xcrun vtool -show-build "$out" >"$work/load"
-            grep -Eiq "platform[[:space:]]+$platform" "$work/load"
+            # vtool says VISIONOS for xros.
+            grep -Eiq "platform[[:space:]]+(${platform}|${platform/xros/visionos})\$" "$work/load"
             if "$driver" --target "$target" "$work/bad.esk" -o "$work/bad.dylib" 2>"$work/err"; then exit 1; fi
             grep -q absent_eskiu_symbol "$work/err"
             for mode in --asan --ubsan; do
