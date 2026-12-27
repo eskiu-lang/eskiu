@@ -50,6 +50,7 @@ Each test mode exits 0 on success and prints a human-readable dump to stdout. A 
 | [`eir-spec.md`](eir-spec.md)         | Eskiu Intermediate Representation: opcode set, lowering invariants, and text syntax |
 | [`evm.md`](evm.md)                   | Standalone EIR Virtual Machine interpreter (`--run-eir`), runtime architecture, and FFI |
 | [`eir-backends.md`](eir-backends.md) | Native EIR backends (`--emit-asm`, `--emit-c`, `--backend=eir`): value model, ABI, runtime, gate |
+| [`package-versions.md`](package-versions.md) | How the package manager chooses one version of each package, and the index |
 | [`udp-design.md`](udp-design.md) | UDP and `NetAddr` in `<net>`: the API, the per-OS differences, what is left (async calls) |
 | [`ui-error-recovery.md`](ui-error-recovery.md) | Historical design note: error recovery in the ui package (`catch (_)`, `ErrorBoundary`), shipped in Eskiu 0.14.0 and ui 0.2.0 |
 | [`glossary.md`](glossary.md) | Terms for the compiler's internals: AST nodes, passes, LLVM concepts |

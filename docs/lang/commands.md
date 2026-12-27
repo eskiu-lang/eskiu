@@ -99,11 +99,15 @@ manifest format.
 | Command | What it does |
 |---|---|
 | `eskiuc new NAME` | Create `NAME/eskiu.toml`, `NAME/src/main.esk` (hello world) and `NAME/.gitignore`. |
+| `eskiuc add NAME [--rev REV]` | Look `NAME` up in the [package index](https://github.com/eskiu-lang/index) and add its latest version (or `REV`). `ESKIU_INDEX` names another index repository. |
 | `eskiuc add NAME --git URL [--rev REV]` | Add a git dependency to `eskiu.toml`, fetch it and update the lock. `REV` is a tag, branch or commit (default: the remote's default branch). |
 | `eskiuc add NAME --path DIR` | Add a local dependency, used in place. |
 | `eskiuc build [FILE.esk] [-o OUT] [FLAGS]` | Fetch what the lock names and is missing, then compile the package's main file to `build/NAME` (or `OUT`). With a `.esk` file named, compile that file instead (an example or a tool of the package, with its dependencies) to `build/FILE`. Other flags go to the compiler. |
 | `eskiuc run [--dev] [--] [ARGS]` | Build, then run the program with `ARGS`. A leading `--dev` builds it with the development profile (`--safe` and `-Wall`). With a `.esk` file named, `eskiuc run file.esk` compiles that file as before. |
 | `eskiuc test [FILTER...] [-j N] [--timeout S] [--json] [FLAGS]` | Compile and run the package's `tests/*.esk`, several at a time; a test passes when it exits with 0. The flags go to the compiler: `eskiuc test --dev` runs the tests with the `--safe` checks on. See [Running a package's tests](#running-a-packages-tests). |
+| `eskiuc update [--check] [NAME...]` | Move the version tags in `eskiu.toml` (all, or those named) to the latest release of the same major version and rewrite the lock. `--check` only prints what would change and exits with 1 if anything would. |
+| `eskiuc remove NAME` | Take a dependency out of `eskiu.toml` and the lock. |
+| `eskiuc deps` | Print the tree of dependencies, the version used of each, and where a package asks for a lower one. |
 | `eskiuc fetch` | Resolve every dependency again (fetching the git mirrors) and rewrite `eskiu.lock`. |
 
 Git packages live in `~/.eskiu/pkgs/NAME/COMMIT`; set `ESKIU_HOME` to move that tree

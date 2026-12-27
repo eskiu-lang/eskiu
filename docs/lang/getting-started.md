@@ -1817,8 +1817,24 @@ eskiuc add util --path ../util
 A git dependency is cloned with the `git` command into `~/.eskiu/pkgs/NAME/COMMIT`
 (`$ESKIU_HOME/pkgs` when `ESKIU_HOME` is set). Without `--rev` it follows the remote's
 default branch. A path dependency is used where it is. A dependency is a directory of
-`.esk` files; when it has its own `eskiu.toml`, its dependencies are fetched too. Two
-packages that need the same dependency at different commits are an error that names both.
+`.esk` files; when it has its own `eskiu.toml`, its dependencies are fetched too.
+
+A `rev` that is a version tag (`v0.8.1`) is a minimum. When two packages ask for different
+versions of the same dependency, the build uses the highest one asked for, and says so when it is
+higher than the one in your `eskiu.toml`. Two major versions are an error that names both
+packages. Any other `rev` (a branch, a commit) is exact, and two different ones are an error. A
+`path` dependency of your own package stands for every request for it, which is how to try a
+local checkout of a library.
+
+```bash
+eskiuc add yaml          # the latest version, from the package index
+eskiuc deps              # the tree, with the version used of each package
+eskiuc update            # move eskiu.toml to the latest compatible releases
+eskiuc remove yaml
+```
+
+`eskiu = "0.19"` in `[package]` states the oldest compiler that can build the package; an older
+one says so and stops. Compilers before 0.19 do not know the key.
 
 The resolved commits go to `eskiu.lock`, which you commit next to `eskiu.toml`. Later
 builds use the locked commits and run no git command when the checkouts are already

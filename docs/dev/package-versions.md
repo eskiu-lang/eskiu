@@ -1,24 +1,24 @@
 # Package versions
 
-Status: proposed on 2026-12-27, not implemented. It covers "Packages beyond git" in the
-[roadmap](roadmap.md#next-10).
+Status: approved and implemented on 2026-12-27, for 0.19. The code is in `pkg_resolve.h` (the
+resolver) and `pkg_versions.h` (`update`, `remove`, `deps`).
 
-## The problem
+## The problem it solves
 
-A dependency names a git repository and a `rev`. When two packages of one build ask for the
-same dependency at different commits, the build stops:
+A dependency names a git repository and a `rev`. When two packages of one build asked for
+the same dependency at different commits, the build stopped:
 
 ```
 package 'gpu' is required twice with different sources: commit a1... by 'app' and commit b2... by 'scene'
 ```
 
-Nothing can choose between them, so every package has to name the same tag. When `gpu`
-releases a fix, each package that uses it needs a release of its own that only changes the
-pin, in dependency order, and an application cannot take the fix before all of them did. Most
+Nothing could choose between them, so every package had to name the same tag. When `gpu`
+released a fix, each package that used it needed a release of its own that only changes the
+pin, in dependency order, and an application could not take the fix before all of them did. Most
 of the packages in the index depend on `ui` or `gpu`.
 
-There are smaller gaps too. `eskiuc add` needs the full URL of a package the index already
-knows, and no command says which dependencies have a newer release, updates one, or removes one.
+`eskiuc add` also needed the full URL of a package the index already knows, and no command
+said which dependencies had a newer release, updated one, or removed one.
 
 ## Version tags are minimums
 
@@ -43,18 +43,21 @@ solver, and a new release changes no build until a manifest names it.
   chose over a direct dependency's `rev`, so a failure to compile points at the cause.
 - **Any other `rev`** (a branch, a commit, none) is exact, as today. Two different ones, or an
   exact one against a version tag of another commit, are an error.
-- **A `path` dependency of the root package** replaces every request for that package. Today
-  it is a conflict, and testing a local `ui` under an app needs every package edited.
+- **A `path` dependency of the root package** replaces every request for that package. Before,
+  it was a conflict, and testing a local `ui` under an app needed every package edited.
 - **A pre-release tag** (`v1.2.0-rc1`) is exact.
 
 The dependencies of a version that loses are not used. Raising one package can raise others,
-so resolution repeats until nothing changes. Versions only go up, so it ends.
+so the resolver walks the tree again until each package is at the highest version asked for
+in that walk. It starts from the locked versions, so an unchanged manifest settles in one
+walk without running git. Packages that drop each other's requirement in a cycle would never
+settle, so after eight walks versions only go up.
 
 ## The lock
 
 `eskiu.lock` keeps its format. The `rev` column has the chosen tag, which can be higher than
-the one in `eskiu.toml`. The check that decides whether the lock is stale accepts a higher
-compatible tag. Both compilers read the lock as today, and only the C++ `eskiuc` resolves.
+the one in `eskiu.toml`. A build that finds a direct dependency at another tag
+resolves again, offline, and keeps the lock when the answer is the same. Both compilers read the lock as today, and only the C++ `eskiuc` resolves.
 
 A 0.18 compiler reads the same manifests. It still reports the conflict where 0.19 chooses.
 
@@ -89,7 +92,7 @@ they need 0.19 anyway.
 
 ## Tests
 
-`tests/pkg/` builds local git repositories, so nothing uses the network: a diamond with two
-minors, a raise that brings another raise, a major conflict, an exact commit against a tag, a
-root `path` over tags, a lock with a raised direct dependency that is not resolved again, and
-each new command.
+`tests/pkg/check.sh` builds local git repositories, so nothing uses the network: a diamond
+with two minors, a raise that brings another raise, a major conflict, an exact commit against a tag, a
+root `path` over tags, a lock with a raised direct dependency that is reused without git, a
+cycle, and each new command.

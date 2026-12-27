@@ -59,7 +59,8 @@ first-class in the language without giving up general systems use.
 
 - **On `develop`, not released.** The first part of the [1.0 checklist](1.0-checklist.md):
   installers that recover and roll back, the same diagnostics from both compilers, the
-  experimental LLVM C API driver and its packages. Two forms accepted by mistake become
+  experimental LLVM C API driver and its packages. Packages choose
+  [the highest version asked for](package-versions.md). Two forms accepted by mistake become
   errors, listed under "Changed" in the changelog, so this is a minor release.
 - **Build times.** Measured on `examples/scripts/organize.esk` (11 stdlib imports, the
   file `tests/editor_timing.sh` budgets): lexing all the imported text is about 5% of an
@@ -83,10 +84,6 @@ first-class in the language without giving up general systems use.
 
 ## Next: 1.0
 
-- **Packages beyond git.** Today the package manager resolves git and path dependencies pinned
-  in `eskiu.lock`.
-  A registry and version ranges would let packages depend on "1.2 or later" instead of a
-  commit.
 - **Shipping the self-hosted compiler.** The [experimental LLVM C API driver](self-hosting.md#experimental-llvm-c-api-driver)
   emits objects directly from in-memory IR at O0 through O3. GCC links its
   Linux executables. The [candidate checks](self-hosting.md#candidate-acceptance)

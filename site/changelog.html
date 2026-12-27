@@ -245,6 +245,13 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
 <summary>Details</summary>
 <h3 id="added">Added</h3>
 <ul>
+<li>Version tags in <code>eskiu.toml</code> are minimums: when packages ask for different versions of the
+  same dependency, the highest one asked for is used instead of stopping the build
+  (<a href="https://github.com/eskiu-lang/eskiu/blob/main/docs/dev/package-versions.md">design</a>). A <code>path</code> dependency of the root package stands
+  for every request for it.</li>
+<li><code>eskiuc add NAME</code> finds a package in the index and adds its latest version. <code>eskiuc update</code>,
+  <code>remove</code> and <code>deps</code> move to newer releases, take a dependency out and print the tree.</li>
+<li><code>eskiu = "0.19"</code> in <code>[package]</code> states the oldest compiler a package needs.</li>
 <li>The Unix and Windows installers support compiler-only installation from
   <code>ESKIU_ARCHIVE</code> and verify its local checksum before updating the prefix.
   Both archive installers recover interrupted updates, retain one rollback

@@ -294,7 +294,8 @@ first-class in the language without giving up general systems use.</p>
 <ul>
 <li><strong>On <code>develop</code>, not released.</strong> The first part of the <a href="https://github.com/eskiu-lang/eskiu/blob/main/docs/dev/1.0-checklist.md">1.0 checklist</a>:
   installers that recover and roll back, the same diagnostics from both compilers, the
-  experimental LLVM C API driver and its packages. Two forms accepted by mistake become
+  experimental LLVM C API driver and its packages. Packages choose
+  <a href="https://github.com/eskiu-lang/eskiu/blob/main/docs/dev/package-versions.md">the highest version asked for</a>. Two forms accepted by mistake become
   errors, listed under "Changed" in the changelog, so this is a minor release.</li>
 <li><strong>Build times.</strong> Measured on <code>examples/scripts/organize.esk</code> (11 stdlib imports, the
   file <code>tests/editor_timing.sh</code> budgets): lexing all the imported text is about 5% of an
@@ -318,10 +319,6 @@ first-class in the language without giving up general systems use.</p>
 </ul>
 <h2 id="next-10">Next: 1.0</h2>
 <ul>
-<li><strong>Packages beyond git.</strong> Today the package manager resolves git and path dependencies pinned
-  in <code>eskiu.lock</code>.
-  A registry and version ranges would let packages depend on "1.2 or later" instead of a
-  commit.</li>
 <li><strong>Shipping the self-hosted compiler.</strong> The <a href="self-hosting.html#experimental-llvm-c-api-driver">experimental LLVM C API driver</a>
   emits objects directly from in-memory IR at O0 through O3. GCC links its
   Linux executables. The <a href="self-hosting.html#candidate-acceptance">candidate checks</a>

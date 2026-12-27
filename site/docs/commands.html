@@ -387,6 +387,10 @@ manifest format.</p>
 <td>Create <code>NAME/eskiu.toml</code>, <code>NAME/src/main.esk</code> (hello world) and <code>NAME/.gitignore</code>.</td>
 </tr>
 <tr>
+<td><code>eskiuc add NAME [--rev REV]</code></td>
+<td>Look <code>NAME</code> up in the <a href="https://github.com/eskiu-lang/index">package index</a> and add its latest version (or <code>REV</code>). <code>ESKIU_INDEX</code> names another index repository.</td>
+</tr>
+<tr>
 <td><code>eskiuc add NAME --git URL [--rev REV]</code></td>
 <td>Add a git dependency to <code>eskiu.toml</code>, fetch it and update the lock. <code>REV</code> is a tag, branch or commit (default: the remote's default branch).</td>
 </tr>
@@ -405,6 +409,18 @@ manifest format.</p>
 <tr>
 <td><code>eskiuc test [FILTER...] [-j N] [--timeout S] [--json] [FLAGS]</code></td>
 <td>Compile and run the package's <code>tests/*.esk</code>, several at a time; a test passes when it exits with 0. The flags go to the compiler: <code>eskiuc test --dev</code> runs the tests with the <code>--safe</code> checks on. See <a href="#running-a-packages-tests">Running a package's tests</a>.</td>
+</tr>
+<tr>
+<td><code>eskiuc update [--check] [NAME...]</code></td>
+<td>Move the version tags in <code>eskiu.toml</code> (all, or those named) to the latest release of the same major version and rewrite the lock. <code>--check</code> only prints what would change and exits with 1 if anything would.</td>
+</tr>
+<tr>
+<td><code>eskiuc remove NAME</code></td>
+<td>Take a dependency out of <code>eskiu.toml</code> and the lock.</td>
+</tr>
+<tr>
+<td><code>eskiuc deps</code></td>
+<td>Print the tree of dependencies, the version used of each, and where a package asks for a lower one.</td>
 </tr>
 <tr>
 <td><code>eskiuc fetch</code></td>
