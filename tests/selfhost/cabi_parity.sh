@@ -49,7 +49,7 @@ sigs() {
     ex="$(grep -oE '^define internal [^@]*@[A-Za-z0-9_]+\.esk\(' "$1" | sed -E 's/.*@([A-Za-z0-9_]+)\.esk\(/\1/' | paste -sd'|' -)"
     { grep -E '^(declare .*@|define internal .*@__cabi_)' "$1" | grep -v '@llvm\.'
       if [ -n "$ex" ]; then grep -E "^define (dso_local )?[^@]*@($ex)\\(" "$1"; fi; } \
-        | sed -E 's/ %[A-Za-z0-9_.]+([,)])/\1/g; s/ *\{$//; s/^define (internal|dso_local) /define /; s/(%[A-Za-z0-9_]+)\.union/\1/g; s/ #[0-9]+//; s/noundef //g' \
+        | sed -E 's/ %[A-Za-z0-9_.]+([,)])/\1/g; s/ *\{$//; s/^define (internal|dso_local) /define /; s/(%[A-Za-z0-9_]+)\.union/\1/g; s/ #[0-9]+//; s/ "frame-pointer"="non-leaf"//; s/noundef //g' \
         | sed -E "s/^([a-z]+ [^@]*@)([A-Za-z0-9_.]+)(\\(.*)$/\\2$TAB\\1\\2\\3/" \
         | sort
 }
@@ -91,7 +91,7 @@ done
 CLANG="${CLANG:-clang}"
 clang_sigs() {
     grep -E '^define .*@' "$1" \
-        | sed -E 's/^define //; s/ #[0-9]+//; s/ *\{$//; s/(dso_local|hidden|noundef|dead_on_unwind|dead_on_return|noalias|writable|local_unnamed_addr) //g' \
+        | sed -E 's/^define //; s/ #[0-9]+//; s/ "frame-pointer"="non-leaf"//; s/ *\{$//; s/(dso_local|hidden|noundef|dead_on_unwind|dead_on_return|noalias|writable|local_unnamed_addr) //g' \
         | sed -E 's/ %[A-Za-z0-9_.]+([,)])/\1/g; s/%(struct|union)\./%/g' \
         | sed -E "s/^([^@]*@)([A-Za-z0-9_.]+)(\\(.*)$/\\2$TAB\\1\\2\\3/" | sort
 }
