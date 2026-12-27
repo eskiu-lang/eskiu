@@ -14,6 +14,7 @@ in the grammar matrix. The shell parity suites rebuild their own candidate.
 ```sh
 cmake --build build --target eskiuc-selfhost
 python3 -B tests/selfhost/grammar.py
+python3 -B tests/selfhost/grammar_values.py
 tests/selfhost/lex_parity.sh
 tests/selfhost/lex_parity.sh --full
 tests/selfhost/pp_parity.sh --full
@@ -54,10 +55,18 @@ malformed lexer inputs. Failed positive parses fail the suite.
 
 ## Before freezing the specification
 
-Both parsers can share an error. Add independent expected semantics for
-combinations of modifiers, empty declarations, nested nullable function
-pointers, target-specific assembly constraints and macro expansion across
-module boundaries. Extend the grouping checks to execution with typed values and side effects. Retain minimized
-counterexamples as fixtures and route changes to accepted syntax through the
+Both parsers can share an error, so these checks have expectations of their own:
+
+| Subject | Expected result from | Check |
+| --- | --- | --- |
+| Operator pairs with typed values and counted operands | a C compiler | `tests/selfhost/grammar_values.py` |
+| Order of `static`, `volatile` and `const` | written by hand | `qualifier_combinations`, `errors/qualifier_*` |
+| Empty declarations and blocks | written by hand | `empty_declarations`, `errors/stray_semicolon` |
+| Nullable pointers inside function types | written by hand | `fn_nullable_nested`, `errors/fn_nullable_*` |
+| Macros across modules | written by hand | `macro_across_modules` |
+| Asm constraints of x86-64 and AArch64 | the target | `codegen/asm-target-constraints` in `tests/run.sh` |
+
+One result differs from C on purpose: a `?:` whose arms have the same narrow type keeps
+that type ([specification](../lang/spec.md)). Retain minimized counterexamples as fixtures and route changes to accepted syntax through the
 [proposal process](contributing.md). The [checklist](1.0-checklist.md) records
 the measured corpus and the separate distribution requirements.

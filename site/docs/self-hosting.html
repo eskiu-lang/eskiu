@@ -402,7 +402,7 @@ ESKIU_TEST_AARCH64=1 python3 tests/selfhost/llvm_sanitizers.py
 </code></pre>
 <p>The optional directory changes only the ASan guest's library search path.
 Without it QEMU uses the target sysroot. The runtime is a test dependency
-and is excluded from the compiler package. Native ARM64 results are pending.</p>
+and is excluded from the compiler package. On a native ARM64 host the system runtime works.</p>
 <h3 id="platform-validation-commands">Platform validation commands</h3>
 <p>Set <code>ESKIUC_LLVM_C</code> to the installed candidate. The Linux and macOS native
 runner uses <code>python3 tests/selfhost/llvm_sanitizers.py</code>. For macOS without
@@ -432,7 +432,7 @@ symbols. It inspects linked ASan and bounds-check executables without
 running them. The second command uses LLD to link self-contained Mach-O
 libraries and checks the deployment metadata. The last command requires
 Xcode with iPhoneOS and visionOS SDKs, checks libSystem and exported
-symbols, and links sanitizer executables. It remains unverified here.</p>
+symbols, and links sanitizer executables. It passes with Xcode 27.3.</p>
 <h3 id="offline-signing-rehearsal">Offline signing rehearsal</h3>
 <p><code>tests/selfhost/signing.sh ARCHIVE...</code> makes private temporary copies,
 generates disposable Ed25519 keys and verifies detached signatures over
@@ -474,7 +474,7 @@ not exercise a target's C ABI or certify native execution.</p>
 <td>Linux AArch64</td>
 <td>Cross object and CPU selection verified</td>
 <td>GCC, QEMU, ASan and bounds traps</td>
-<td>Native CI configured, awaiting a runner result</td>
+<td>Relocation, install, sanitizers and corpus verified on Ubuntu 26.04</td>
 </tr>
 <tr>
 <td>Linux i686</td>
@@ -492,7 +492,7 @@ not exercise a target's C ABI or certify native execution.</p>
 <td>macOS arm64, x86-64</td>
 <td>Mach-O compiler objects verified</td>
 <td>System cc requires Apple developer tools</td>
-<td>Bundling and relocation checks configured, awaiting runner results</td>
+<td>arm64: relocation, install, upgrades and sanitizers verified. x86-64: not run</td>
 </tr>
 <tr>
 <td>Windows x86-64</td>
@@ -591,7 +591,7 @@ and upgrade on a clean Mac. Generate final hashes only after stapling.
 The portable unit tests use fixture metadata and cannot certify Apple trust.</p>
 <h3 id="candidate-acceptance">Candidate acceptance</h3>
 <p>The <a href="https://github.com/eskiu-lang/eskiu/blob/main/.github/workflows/selfhost-candidate.yml">candidate workflow</a>
-runs manually, as a reusable workflow or on relevant changes to main.
+runs manually or as a reusable workflow.
 The <code>candidate-ready</code> job requires the Windows job and every Linux and macOS matrix job to
 succeed. Cancellation, failure or a skipped dependency blocks approval.
 The clean-install matrix downloads each artifact on a separate matching

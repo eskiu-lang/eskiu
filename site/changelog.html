@@ -249,68 +249,56 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
   <code>ESKIU_ARCHIVE</code> and verify its local checksum before updating the prefix.
   Both archive installers recover interrupted updates, retain one rollback
   and remove obsolete files only when their recorded SHA-256 still matches.</li>
-<li>
-<p>Candidate tests check native installation on separate runners. macOS
-  packaging includes an offline rehearsal for installer preparation.</p>
-</li>
-<li>
-<p>Local candidate checks cover Android NDK links, Apple Mach-O metadata,
+<li>Candidate tests check native installation on separate runners. macOS
+  packaging includes an offline rehearsal for installer preparation.</li>
+<li>Local candidate checks cover Android NDK links, Apple Mach-O metadata,
   heap and stack sanitizer probes, and offline signature rehearsals for
-  archives and Windows executables.</p>
-</li>
-<li>
-<p>The LLVM candidate supports ARM ROPI and RWPI, Darwin dynamic-no-pic
+  archives and Windows executables.</li>
+<li>The LLVM candidate supports ARM ROPI and RWPI, Darwin dynamic-no-pic
   objects, stdout object streams and EIR compilation with cross GCC.
   Set <code>ESKIU_TARGET_CC</code> for external target drivers and <code>AR</code> for archives.
-  Unsupported combinations now produce diagnostics without invoking Clang.</p>
-</li>
-<li>
-<p>ARM64 sanitizer tests under QEMU accept a guest-only runtime directory
-  through <code>ESKIU_ARM64_ASAN_DIR</code>.</p>
-</li>
-<li>
-<p>The experimental self-hosted LLVM driver emits Mach-O and MinGW COFF
-  objects. The Windows candidate bundles LLVM and its runtime DLLs.</p>
-</li>
-<li>
-<p>The LLVM driver runs bounds traps for <code>--ubsan</code> and uses LLVM instrumentation
-  with GCC libasan for <code>--asan</code> on hosted Linux x86-64 and AArch64.</p>
-</li>
-<li>
-<p>The optional Linux <code>eskiuc-selfhost-llvm</code> driver emits objects with LLVM 22
+  Unsupported combinations now produce diagnostics without invoking Clang.</li>
+<li>ARM64 sanitizer tests under QEMU accept a guest-only runtime directory
+  through <code>ESKIU_ARM64_ASAN_DIR</code>.</li>
+<li>The experimental self-hosted LLVM driver emits Mach-O and MinGW COFF
+  objects. The Windows candidate bundles LLVM and its runtime DLLs.</li>
+<li>The LLVM driver runs bounds traps for <code>--ubsan</code> and uses LLVM instrumentation
+  with GCC libasan for <code>--asan</code> on hosted Linux x86-64 and AArch64.</li>
+<li>The optional Linux <code>eskiuc-selfhost-llvm</code> driver emits objects with LLVM 22
   at <code>-O0</code> through <code>-O3</code>, links executables and shared libraries with GCC and
   builds static archives. It supports x86-64 and AArch64 Linux links and
-  i686 Linux, wasm32 and WASI object emission.</p>
-</li>
+  i686 Linux, wasm32 and WASI object emission.</li>
 <li>Linux candidate builds compare two independent bootstrap trees and
   normalized archives. The candidate workflow also stages macOS packages.</li>
 <li>The self-hosted driver supports <code>--c-abi=gcc</code> for unnamed bitfields passed
   by value on Linux x86-64. Existing projects keep the clang convention.</li>
 <li>Common CPU and feature overrides now use the LLVM C API directly.</li>
 </ul>
+<h3 id="changed">Changed</h3>
+<ul>
+<li>Two forms the compiler accepted by mistake are errors now. <code>?fn()-&gt;int</code> is not a type:
+  only a pointer can be nullable, so use <code>?*fn()-&gt;int</code> or a separate flag. A struct pointer
+  does not convert to a pointer to interface storage (<code>A*</code> for an interface <code>A</code>): declare
+  an interface value first and pass its address.</li>
+</ul>
 <h3 id="fixed">Fixed</h3>
 <ul>
 <li>The self-hosted parser rejects bounds on enum parameters and missing
   separators in function types. Both parsers preserve NUL bytes in AST dumps.</li>
-<li>The C++ checker rejects a struct pointer passed as a pointer to interface
-  storage and reports the invalid nullable function type <code>?fn()-&gt;int</code>.</li>
-<li>
-<p>Both compilers now agree on the diagnostic corpus, including generic
-  instantiation context, pointer spellings and standard library paths.</p>
-</li>
-<li>
-<p>The self-hosted checker rejects postfix <code>?</code> on enum values such as <code>Option&lt;int&gt;</code>
-  even when the function returns the same enum. Use <code>match</code> to handle absence.</p>
-</li>
-<li>
-<p>The self-hosted LLVM driver now gives its IR a stable source name. Repeated builds
-  on Linux previously embedded a different temporary filename in each object.</p>
-</li>
-<li>
-<p>A correct program could fail to compile once in a while with "Undefined variable or
+<li>Both compilers now agree on the diagnostic corpus, including generic
+  instantiation context, pointer spellings and standard library paths.</li>
+<li>The self-hosted checker rejects postfix <code>?</code> on enum values such as <code>Option&lt;int&gt;</code>
+  even when the function returns the same enum. Use <code>match</code> to handle absence.</li>
+<li>The self-hosted LLVM driver now gives its IR a stable source name. Repeated builds
+  on Linux previously embedded a different temporary filename in each object.</li>
+<li>A correct program could fail to compile once in a while with "Undefined variable or
   function: List_free" (or another generic function): a node the type checker replaced left its
-  type behind, and one that codegen made later at the same address took it.</p>
-</li>
+  type behind, and one that codegen made later at the same address took it.</li>
+<li>An asm constraint that LLVM cannot read is an error; it was accepted without a message.</li>
+<li>The self-hosted compiler rejects <code>null</code> for a function type with a nullable pointer in
+  its signature, such as <code>fn()-&gt;?*int</code>.</li>
+<li>The self-hosted LLVM driver links <code>--asan</code> programs with the system's C compiler on
+  macOS, and its objects name the version of macOS they were built on.</li>
 </ul>
 </details>
 <h2 id="0180-2026-12-25">[0.18.0] - 2026-12-25</h2>
@@ -422,7 +410,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
   and <code>net_set_recv_timeout</code> and <code>net_set_send_timeout</code> set a different option.</p>
 </li>
 </ul>
-<h3 id="changed">Changed</h3>
+<h3 id="changed_1">Changed</h3>
 <ul>
 <li>
 <p>A program built for <code>wasm32-unknown-emscripten</code> gets a heap that grows on demand and a
@@ -495,7 +483,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
   does not, 2 for a wrong command line.</p>
 </li>
 </ul>
-<h3 id="changed_1">Changed</h3>
+<h3 id="changed_2">Changed</h3>
 <ul>
 <li>
 <p>A redefinition (struct, union, enum, function, global, type alias, interface, extern) is
@@ -672,7 +660,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
 <h2 id="0162">[0.16.2]</h2>
 <details class="cl-full">
 <summary>Details</summary>
-<h3 id="changed_2">Changed</h3>
+<h3 id="changed_3">Changed</h3>
 <ul>
 <li>
 <p>A struct, union or array parameter over 16 bytes passes between Eskiu functions as a
@@ -755,7 +743,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
   large POST).</p>
 </li>
 </ul>
-<h3 id="changed_3">Changed</h3>
+<h3 id="changed_4">Changed</h3>
 <ul>
 <li>The compiler's sources (C++ and the self-hosted compiler) are split into files of about
   600 lines by topic, and the stdlib's larger modules keep their parts in private
@@ -795,7 +783,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
 <li><code>eskiuc build FILE.esk</code> builds that file of the package (an example, a tool) with the
   package's dependencies, to <code>build/FILE</code>, in place of the package's main.</li>
 </ul>
-<h3 id="changed_4">Changed</h3>
+<h3 id="changed_5">Changed</h3>
 <ul>
 <li><code>eskiuc doctor</code> reports SDL3 the way a build gets it: the <code>[native.SDL3]</code> archive of a
   package (the current one or one already fetched), cached or still to download, else the
@@ -897,7 +885,7 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
 <li><code>tests/index.sh</code> prints the test catalog from each test's first comment, and <code>run.sh</code>
   fails on a test without one.</li>
 </ul>
-<h3 id="changed_5">Changed</h3>
+<h3 id="changed_6">Changed</h3>
 <ul>
 <li>The compiler is faster: the <code>ui</code> kit gallery's <code>-O0</code> object (about 47,000 lines of IR,
   nearly all of it the <code>ui</code> library and the stdlib) builds in 0.29 s instead of 0.47 s, and

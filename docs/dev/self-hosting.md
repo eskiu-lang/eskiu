@@ -129,7 +129,7 @@ ESKIU_TEST_AARCH64=1 python3 tests/selfhost/llvm_sanitizers.py
 
 The optional directory changes only the ASan guest's library search path.
 Without it QEMU uses the target sysroot. The runtime is a test dependency
-and is excluded from the compiler package. Native ARM64 results are pending.
+and is excluded from the compiler package. On a native ARM64 host the system runtime works.
 
 ### Platform validation commands
 
@@ -169,7 +169,7 @@ symbols. It inspects linked ASan and bounds-check executables without
 running them. The second command uses LLD to link self-contained Mach-O
 libraries and checks the deployment metadata. The last command requires
 Xcode with iPhoneOS and visionOS SDKs, checks libSystem and exported
-symbols, and links sanitizer executables. It remains unverified here.
+symbols, and links sanitizer executables. It passes with Xcode 27.3.
 
 ### Offline signing rehearsal
 
@@ -203,10 +203,10 @@ not exercise a target's C ABI or certify native execution.
 | Platform | Object generation | Link and execution | Package evidence |
 | --- | --- | --- | --- |
 | Linux x86-64 | LLVM 22, O0–O3, PIC and static | GCC, both [ABI profiles](abi.md#unnamed-bitfields-on-linux-x86-64) | Relocation, corpus and deterministic rebuilds verified locally |
-| Linux AArch64 | Cross object and CPU selection verified | GCC, QEMU, ASan and bounds traps | Native CI configured, awaiting a runner result |
+| Linux AArch64 | Cross object and CPU selection verified | GCC, QEMU, ASan and bounds traps | Relocation, install, sanitizers and corpus verified on Ubuntu 26.04 |
 | Linux i686 | ELF32 verified | External toolchain | No native candidate |
 | wasm32, wasm32-wasi | Wasm object headers verified separately | External toolchain | No runtime certification |
-| macOS arm64, x86-64 | Mach-O compiler objects verified | System cc requires Apple developer tools | Bundling and relocation checks configured, awaiting runner results |
+| macOS arm64, x86-64 | Mach-O compiler objects verified | System cc requires Apple developer tools | arm64: relocation, install, upgrades and sanitizers verified. x86-64: not run |
 | Windows x86-64 | MinGW COFF and self-rebuild verified under Wine | GCC from MSYS2 | Relocated ZIP tested under Wine, native run pending |
 
 ### Offline installation and upgrades
