@@ -10,10 +10,7 @@
 #
 # Usage: tests/selfhost/lex_parity.sh [file.esk ...]
 #   no args   -> the synthetic corpus under tests/selfhost/inputs/
-#   --full    -> the whole real corpus tests/*.esk, minus the preprocessor-
-#                dependent files (the C++ lexer runs preprocess() first, so files
-#                that #define/#ifdef/#include, use __LINE__/__FILE__, or carry a
-#                shebang would diverge — #pragma passes through and IS compared).
+#   --full    -> synthetic corpus and every tests/*.esk, including preprocessed files
 # Green (exit 0) = byte-identical token streams for every file.
 
 set -u
@@ -38,53 +35,12 @@ if ! "$BIN" "$DRIVER" -o "$LEXBIN" >/dev/null 2>/tmp/lexbuild.$$; then
 fi
 rm -f /tmp/lexbuild.$$
 
-# The C++ --test-lexer wraps the token lines in a banner; strip those three
-# format-only lines (anchored at column 0 — real token lines start with "  Line"
-# and value-continuation lines start with value content, so neither is touched).
-strip_banner() {
-    LC_ALL=C sed -E '/^Tokenizing: /d; /^=+$/d; /^Total tokens: /d'
-}
-
-# A file is preprocessor-dependent (excluded from --full) if a directive that
-# rewrites the token stream appears, or a built-in macro is used. #pragma is NOT
-# excluded — it survives preprocessing and lexes identically on both sides.
-PP_RE='(^[[:space:]]*#[[:space:]]*(define|undef|ifdef|ifndef|if|elif|else|endif|include)\b)|(^#!)|__LINE__|__FILE__'
-
-if [ "$#" -eq 1 ] && [ "$1" = "--full" ]; then
-    files=()
-    excluded=()
-    for f in tests/*.esk; do
-        if grep -qE "$PP_RE" "$f"; then excluded+=("$f"); else files+=("$f"); fi
-    done
-    echo "corpus: ${#files[@]} files (excluded ${#excluded[@]} preprocessor-dependent)"
-    for e in "${excluded[@]}"; do echo "  skip  ${e#tests/}  (preprocessor)"; done
-    echo "----"
+if [ "${1:-}" = "--full" ]; then
+    files=(tests/selfhost/inputs/*.esk tests/*.esk)
 elif [ "$#" -gt 0 ]; then
     files=("$@")
 else
     files=(tests/selfhost/inputs/*.esk)
 fi
 
-fail=0
-total=0
-for f in "${files[@]}"; do
-    [ -f "$f" ] || { echo "MISS  $f (no such file)"; fail=1; continue; }
-    total=$((total + 1))
-    ref=$("$BIN" --test-lexer "$f" 2>/dev/null | strip_banner)
-    got=$(ESKIU_ROOT="$(pwd)" "$LEXBIN" --test-lexer "$f" 2>/dev/null)
-    if [ "$ref" = "$got" ]; then
-        echo "ok    $f"
-    else
-        echo "FAIL  $f"
-        diff <(printf '%s\n' "$ref") <(printf '%s\n' "$got") | sed 's/^/      /'
-        fail=1
-    fi
-done
-
-echo "----"
-if [ "$fail" -eq 0 ]; then
-    echo "parity: $total/$total files match"
-else
-    echo "parity: MISMATCH"
-fi
-exit "$fail"
+python3 tests/selfhost/compare_dumps.py "$BIN" "$LEXBIN" --test-lexer "${files[@]}"

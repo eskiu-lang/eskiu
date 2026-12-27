@@ -1,0 +1,9 @@
+// EXPECT-ERROR: requires a Result-like value
+import <either>;
+import <result>;
+
+Result<int, string> convert(Option<int> choice) {
+    int value = choice?;
+    return Ok<int, string>(value);
+}
+int main() { return 0; }

@@ -1,0 +1,6 @@
+// EXPECT-ERROR: argument 1 type mismatch
+// A pointer to a struct cannot stand in for the address of a boxed interface.
+interface Sink { void put(int n); }
+struct Counter { int value; void put(int n) { self.value = n; } }
+void send(*Sink sink) { sink.put(3); }
+int main() { Counter c; send(&c); return c.value; }

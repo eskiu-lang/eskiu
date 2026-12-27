@@ -254,6 +254,15 @@ int sema_in_list(List<string>* l, string name) {
     return 0;
 }
 
+// Attach the concrete instance to the primary diagnostic instead of a second note.
+string sema_inst_suffix(Sema* s) {
+    if (s.in_inst == 0 || s.inst_suffix == null) {
+        return "";
+    }
+    s.inst_reported = 1;
+    return s.inst_suffix;
+}
+
 // Emit a semantic error with a fixed message at the position of the node being checked
 // (`s.line:s.col`, 0:0 when unknown) and mark the check failed.
 void sema_error(Sema* s, string msg) {

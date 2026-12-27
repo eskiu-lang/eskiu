@@ -1,3 +1,7 @@
+struct A {}
+struct B {}
+struct T {}
+struct List<U> { U v; }
 int tcall() { return make<int>(a, b); }
 int tmulti() { return f<int>(x) + g<A, B>(y); }
 int tnest() { return List_get<List<int>>(&xs, 0); }

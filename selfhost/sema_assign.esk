@@ -417,6 +417,14 @@ int sema_ptr_compat(Sema* s, string a0, string b0) {
     return 0;
 }
 
+// The C++ checker displays a concrete generic pointee by its instance name.
+string sema_diag_instance(string t) {
+    if (t[0] == 42 && sema_has_lt(t) == 1) {
+        return sema_cat("*", sema_flat_name(sema_sub_str(t, 1, sema_slen(t))));
+    }
+    return t;
+}
+
 string sema_assign_strict(Sema* s, string t0, string src0) {
     string ct = sema_canon(s, t0);
     string cs = sema_canon(s, src0);
@@ -465,10 +473,19 @@ string sema_assign_strict(Sema* s, string t0, string src0) {
             return "";
         }
         if (why[0] != 0) {
-            return sema_cat(sema_cat(sema_cat(sema_cat(sema_cat("'", src0), "' does not satisfy interface '"), t0), "': "), why);
+            return sema_cat(sema_cat(sema_cat(sema_cat(sema_cat("'", sema_diag_instance(src0)), "' does not satisfy interface '"), t0), "': "), why);
         }
     }
     return conv;
+}
+
+void sema_initializer_error(Sema* s, string name, string target, *ExprNode e, string reason) {
+    if (sema_has_star(target) == 1 && sema_starts_with(reason, "conversion discards a const qualifier") == 1) {
+        dprintf(2, "error: %s:%d:%d: cannot initialize '%s' from '%s': conversion discards a const qualifier\n",
+                s.filename, s.line, s.col, target, sema_infer_type(s, e));
+    } else {
+        dprintf(2, "error: %s:%d:%d: initializing '%s': %s\n", s.filename, s.line, s.col, name, reason);
+    }
 }
 
 // Conservative assignability of expression `e` to declared type `t` (mirrors the error
@@ -482,13 +499,9 @@ string sema_assign_err(Sema* s, string ta0, *ExprNode e) {
     string t = sema_strip_const(t0);
     string tc = sema_canon(s, t0);
     if (sema_find_iface(s, t) != null) {   // nullable / pointer-depth / const boxing rules
-        int had0 = s.had_error;
-        s.had_error = 0;
-        sema_check_iface_value(s, t, e);
-        int hit = s.had_error;
-        s.had_error = had0 | hit;
-        if (hit == 1) {
-            return "";
+        string reason = sema_iface_value_error(s, t, e);
+        if (reason[0] != 0) {
+            return reason;
         }
     }
     if (sema_is_int_ty(tc) == 1 && e.kind == EK_LITERAL && e.lit_kind == LIT_INT

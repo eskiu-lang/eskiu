@@ -358,7 +358,8 @@ void Parser::parseTypeInto(std::string& out) {
     }
 
     Token typeToken = peek();
-    // Function pointer type: fn(T,U,...)->R (no `?` prefix, no trailing pointers).
+    // Preserve the nullable marker for semantic validation, including on fn types.
+    if (nullable) out += "?";
     if (match(TokenType::FN)) {
         if (baseIsConst) out += "const ";
         out += leading;
@@ -376,7 +377,6 @@ void Parser::parseTypeInto(std::string& out) {
         parseTypeInto(out);
         return;
     }
-    if (nullable) out += "?";
     if (baseIsConst) out += "const ";
     size_t leadPos = out.size();
     out += leading;

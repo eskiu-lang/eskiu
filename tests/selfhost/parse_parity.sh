@@ -8,13 +8,7 @@
 #
 # Usage: tests/selfhost/parse_parity.sh [file.esk ...]
 #   no args   -> the synthetic corpus under tests/selfhost/parse_inputs/
-#   --full    -> the real corpus tests/*.esk. The self-hosted parser now follows
-#                `import` (resolving <stdlib> + relative paths, recursively), so the
-#                only files it can't match are those whose transitive import closure
-#                touches a stream-rewriting preprocessor directive / built-in macro /
-#                shebang — the preprocessor isn't self-hosted yet, so the C++ token
-#                stream would differ. A file is excluded iff ANY file in its closure
-#                (itself + everything it imports) has such a directive.
+#   --full    -> synthetic corpus and every tests/*.esk, including preprocessed files
 # Green (exit 0) = byte-identical AST dumps for every file.
 
 set -u
@@ -39,72 +33,12 @@ if ! "$BIN" "$DRIVER" -o "$PBIN" >/dev/null 2>/tmp/parsebuild.$$; then
 fi
 rm -f /tmp/parsebuild.$$
 
-# The C++ --test-parser wraps the AST dump in a banner: `Parsing: FILE` and a rule of
-# `=` before it, a rule and `Parse succeeded!` after it. Strip only those lines, so a
-# string literal whose text has a line of `=` inside the dump is kept.
-strip_banner() {
-    LC_ALL=C awk '{ l[NR] = $0 } END {
-        s = 1; e = NR
-        if (s <= e && l[s] ~ /^Parsing: /) s++
-        if (s <= e && l[s] ~ /^=+$/) s++
-        if (e >= s && l[e] == "Parse succeeded!") e--
-        if (e >= s && l[e] ~ /^=+$/) e--
-        for (i = s; i <= e; i++) print l[i]
-    }'
-}
-
-
-if [ "$#" -eq 1 ] && [ "$1" = "--full" ]; then
-    # parse_main preprocesses the top-level file (like --test-parser folds
-    # preprocessing into the lexer), so the WHOLE corpus is comparable now — no
-    # preprocessor-closure exclusion. Files where the C++ ASTPrinter itself crashes
-    # (body-less top-level prototype) are still skipped per-file below.
-    # tests/escapes.esk holds a string with an embedded NUL: the C++ std::string
-    # AST printer preserves the NUL while the self-host C-string printer truncates
-    # at it, so the dumps differ on a printer quirk, not a parse divergence. The
-    # escape decoding itself is gated by lex_parity + the escapes.esk runtime golden.
-    files=()
-    for _f in tests/*.esk; do
-        [ "$_f" = "tests/escapes.esk" ] && continue
-        files+=("$_f")
-    done
-    echo "corpus: ${#files[@]} files (full tests/*.esk)"
-    echo "----"
+if [ "${1:-}" = "--full" ]; then
+    files=(tests/selfhost/parse_inputs/*.esk tests/*.esk)
 elif [ "$#" -gt 0 ]; then
     files=("$@")
 else
     files=(tests/selfhost/parse_inputs/*.esk)
 fi
 
-fail=0
-total=0
-skipped=0
-for f in "${files[@]}"; do
-    [ -f "$f" ] || { echo "MISS  $f (no such file)"; fail=1; continue; }
-    # The reference oracle itself must parse cleanly. The C++ ASTPrinter crashes on
-    # a body-less FunctionDecl (top-level prototype), so skip files where
-    # --test-parser doesn't reach "Parse succeeded!" — they can't be compared.
-    rawref=$("$BIN" --test-parser "$f" 2>/dev/null)
-    case "$rawref" in
-        *"Parse succeeded!"*) ;;
-        *) echo "skip  ${f#tests/}  (C++ --test-parser did not succeed)"; skipped=$((skipped + 1)); continue ;;
-    esac
-    total=$((total + 1))
-    ref=$(printf '%s' "$rawref" | strip_banner)
-    got=$(ESKIU_ROOT="$(pwd)" "$PBIN" --test-parser "$f" 2>/dev/null)
-    if [ "$ref" = "$got" ]; then
-        echo "ok    $f"
-    else
-        echo "FAIL  $f"
-        diff <(printf '%s\n' "$ref") <(printf '%s\n' "$got") | sed 's/^/      /'
-        fail=1
-    fi
-done
-
-echo "----"
-if [ "$fail" -eq 0 ]; then
-    echo "parity: $total/$total files match"
-else
-    echo "parity: MISMATCH"
-fi
-exit "$fail"
+python3 tests/selfhost/compare_dumps.py "$BIN" "$PBIN" --test-parser "${files[@]}"

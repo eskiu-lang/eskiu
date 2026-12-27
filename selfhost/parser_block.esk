@@ -180,7 +180,7 @@
     p.no_struct_lit = 1;                   // subject `Name { ... }` is the match body, not a literal
     *ExprNode subj = parse_expr(p);
     p.no_struct_lit = saved;
-    p_expect(p, LBRACE, "Expected '{'");
+    p_expect(p, LBRACE, "Expected '{' after match subject");
     *StmtNode s = p_spos(ast_new_stmt(), mt);
     s.kind = SK_MATCH;
     s.expr = subj;
@@ -195,27 +195,27 @@
             label = tok_text(p.src, p_expect_ident(p, "Expected variant name or '_'"));        // variant name
             if (p_at(p) == LPAREN) {                  // payload bindings
                 p_adv(p);
-                label = str_concat(label, "(");
                 if (p_at(p) != RPAREN) {
+                    label = str_concat(label, "(");
                     label = str_concat(label, tok_text(p.src, p_expect_ident(p, "Expected binding name")));
                     while (p_at(p) == COMMA) {
                         p_adv(p);
                         label = str_concat(label, ", ");
                         label = str_concat(label, tok_text(p.src, p_expect_ident(p, "Expected binding name")));
                     }
+                    label = str_concat(label, ")");
                 }
-                p_expect(p, RPAREN, "Expected ')'");
-                label = str_concat(label, ")");
+                p_expect(p, RPAREN, "Expected ')' after match bindings");
             }
         }
-        p_expect(p, ARROW, "Expected '->'");
+        p_expect(p, ARROW, "Expected '->' after match pattern");
         *StmtNode arm = ast_new_stmt();
         arm.kind = SK_ARM;
         arm.name = label;
         arm.s1 = parse_stmt(p);
         List_push<*StmtNode>(&s.items, arm);
     }
-    p_expect(p, RBRACE, "Expected '}'");
+    p_expect(p, RBRACE, "Expected '}' to close match");
     return s;
 }
 

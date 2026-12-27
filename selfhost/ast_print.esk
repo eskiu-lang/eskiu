@@ -30,7 +30,17 @@ void pline(int d, string s) {
 void print_expr(*ExprNode e, int d) {
     if (e.kind == EK_LITERAL) {
         pind(d);
-        printf("LiteralExpr(%s): %s\n", lit_name(e.lit_kind), e.sval);
+        // String and character literals can contain an embedded zero byte.
+        if (e.lit_kind == LIT_STRING || e.lit_kind == LIT_CHAR) {
+            printf("LiteralExpr(%s): ", lit_name(e.lit_kind));
+            int n = e.lit_kind == LIT_CHAR ? 1 : e.slen;
+            for (int i = 0; i < n; i++) {
+                printf("%c", (int)e.sval[i]);
+            }
+            printf("\n");
+        } else {
+            printf("LiteralExpr(%s): %s\n", lit_name(e.lit_kind), e.sval);
+        }
         return;
     }
     if (e.kind == EK_IDENT) {

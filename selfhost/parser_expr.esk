@@ -1,15 +1,15 @@
 // parser_expr.esk: AST node constructors and the expression precedence chain (part of parser.esk, imported in order)
 
 string parse_type_inner(Parser* p) {
-    int is_const = 0;
-    if (p_at(p) == CONST) {
-        p_adv(p);
-        is_const = 1;
-    }
     int nullable = 0;
     if (p_at(p) == QUESTION) {   // `?*T`: checked nullable pointer
         p_adv(p);
         nullable = 1;
+    }
+    int is_const = 0;
+    if (p_at(p) == CONST) {
+        p_adv(p);
+        is_const = 1;
     }
     // A `?` between two leading stars makes the pointer after it nullable: `*?*T` is a
     // pointer to a nullable pointer to T.
@@ -26,20 +26,20 @@ string parse_type_inner(Parser* p) {
 
     if (p_at(p) == FN) {
         p_adv(p);                          // 'fn'
-        p_expect(p, LPAREN, "Expected '('");
+        p_expect(p, LPAREN, "Expected '(' in fn type");
         string ft = "fn(";
         int first = 1;
         while (p_at(p) != RPAREN && p_at(p) != EOF_TOKEN) {
             if (first == 0) {
-                p_adv(p);
+                p_expect(p, COMMA, "Expected ',' between fn parameter types");
                 ft = str_concat(ft, ",");
             }
             first = 0;
             ft = str_concat(ft, parse_type(p));
         }
-        p_expect(p, RPAREN, "Expected ')'");
+        p_expect(p, RPAREN, "Expected ')' in fn type");
         ft = str_concat(ft, ")->");
-        p_expect(p, ARROW, "Expected '->'");
+        p_expect(p, ARROW, "Expected '->' in fn type");
         ft = str_concat(ft, parse_type(p));
         ft = str_concat(lead, ft);
         if (is_const == 1) {
@@ -71,6 +71,9 @@ string parse_type_inner(Parser* p) {
             p_adv(p);
             ty = str_concat(ty, ",");
             ty = str_concat(ty, parse_type(p));
+        }
+        if (p_at(p) != GT && p_at(p) != RSHIFT) {
+            p_fail(p, "Expected '>' after template arguments");
         }
         consume_tclose(p);
         ty = str_concat(ty, ">");

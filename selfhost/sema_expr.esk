@@ -394,7 +394,7 @@ void sema_binary_checks(Sema* s, *ExprNode e, string lt0, string rt0) {
     }
     if (verdict == 0 && sema_find_binop(s, e.sval, lt0, rt0) == null) {
         s.had_error = 1;
-        dprintf(2, "error: %s:%d:%d: invalid operands for operator: %s and %s\n", s.filename, s.line, s.col, lt0, rt0);
+        dprintf(2, "error: %s:%d:%d: invalid operands for operator: %s and %s%s\n", s.filename, s.line, s.col, lt0, rt0, sema_inst_suffix(s));
     }
     if (e.a != null && e.b != null && verdict == -1) {
         // Operand kinds the built-in operators reject (a user operator overload aside).
@@ -432,7 +432,7 @@ void sema_binary_checks(Sema* s, *ExprNode e, string lt0, string rt0) {
         }
         if (bad == 1) {
             s.had_error = 1;
-            dprintf(2, "error: %s:%d:%d: invalid operands for operator: %s and %s\n", s.filename, s.line, s.col, olt, ort);
+            dprintf(2, "error: %s:%d:%d: invalid operands for operator: %s and %s%s\n", s.filename, s.line, s.col, olt, ort, sema_inst_suffix(s));
         }
     }
     // A constant shift count must be below the (promoted) left operand's width and not
@@ -458,7 +458,7 @@ void sema_binary_checks(Sema* s, *ExprNode e, string lt0, string rt0) {
         && ((sema_is_aggregate(s, lt0) == 1 && sema_is_iface_val(s, lt0) == 0)
             || (sema_is_aggregate(s, rt0) == 1 && sema_is_iface_val(s, rt0) == 0))) {
         s.had_error = 1;
-        dprintf(2, "error: %s:%d:%d: invalid operands for operator: %s and %s\n", s.filename, s.line, s.col, lt0, rt0);
+        dprintf(2, "error: %s:%d:%d: invalid operands for operator: %s and %s%s\n", s.filename, s.line, s.col, lt0, rt0, sema_inst_suffix(s));
     }
     // -Wextra: a signed operand compared with an unsigned one is converted to unsigned.
     if (s.wextra == 1 && sema_is_cmp_op(e.sval) == 1 && lt0[0] != 0 && rt0[0] != 0

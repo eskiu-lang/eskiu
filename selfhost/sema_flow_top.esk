@@ -483,7 +483,7 @@ void sema_check_fn(Sema* s, *DeclNode f, string self_type) {
             string iperr = sema_void_type_err(s, sema_isub(s, pm.ty));
             if (iperr[0] != 0) {
                 s.had_error = 1;
-                dprintf(2, "error: %s:%d:%d: parameter '%s' %s\n", s.filename, s.line, s.col, pm.name, iperr);
+                dprintf(2, "error: %s:%d:%d: parameter '%s' %s%s\n", s.filename, s.line, s.col, pm.name, iperr, sema_inst_suffix(s));
             }
         }
         j = j + 1;
@@ -514,7 +514,7 @@ void sema_check_fn(Sema* s, *DeclNode f, string self_type) {
     }
     if (f.is_async == 1 && s.await_seen == 0) {
         s.had_error = 1;
-        dprintf(2, "error: %s:%d:%d: async function '%s' has no `await`\n", s.filename, s.line, s.col, f.name);
+        dprintf(2, "error: %s:%d:%d: async function '%s' has no `await`; remove `async` or add an `await`\n", s.filename, s.line, s.col, f.name);
     }
     sema_stack_envs(s);
     int ci = 0;

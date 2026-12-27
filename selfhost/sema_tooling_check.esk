@@ -107,6 +107,8 @@ void sema_check_insts(Sema* s, string primary) {
         s.had_error = 0;
         s.in_inst = 1;
         s.inst_depth = p.depth;
+        s.inst_suffix = sema_cat(sema_cat(" (in instantiation of ", p.display), ")");
+        s.inst_reported = 0;
         if (p.owner == null) {
             s.cur_tmpl = p.func;
         }
@@ -114,7 +116,8 @@ void sema_check_insts(Sema* s, string primary) {
         s.cur_tmpl = null;
         s.in_inst = 0;
         s.inst_depth = 0;
-        if (s.had_error == 1) {
+        s.inst_suffix = null;
+        if (s.had_error == 1 && s.inst_reported == 0) {
             dprintf(2, "note: %s:%d:%d: (in instantiation of %s)\n", s.filename, p.func.line, p.func.col, p.display);
         }
         if (saved == 1) {
@@ -263,7 +266,7 @@ int sema_check(Sema* s, *Program prog) {
         if (d.kind == DK_INTRINSIC) {
             if (ast_atomic_op(d.name)[0] == 0) {
                 s.had_error = 1;
-                dprintf(2, "error: %s:%d:%d: unknown intrinsic '%s'\n", s.filename, s.line, s.col, d.name);
+                dprintf(2, "error: %s:%d:%d: unknown intrinsic '%s': the compiler provides no lowering for it. `intrinsic` cannot declare new operations — use `extern` for an external C symbol.\n", s.filename, s.line, s.col, d.name);
             }
         }
         if ((d.kind == DK_FUNCTION && List_len<TypeParam>(&d.type_params) == 0) || d.kind == DK_EXTERN) {
@@ -461,7 +464,7 @@ int sema_check(Sema* s, *Program prog) {
             string gerr = sema_assign_err(s, d.ret_type, d.init);
             if (gerr[0] != 0) {
                 s.had_error = 1;
-                dprintf(2, "error: %s:%d:%d: initializing '%s': %s\n", s.filename, s.line, s.col, d.name, gerr);
+                sema_initializer_error(s, d.name, d.ret_type, d.init, gerr);
             }
         }
         if (d.kind == DK_VARDECL) {

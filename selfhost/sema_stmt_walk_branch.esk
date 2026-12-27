@@ -101,6 +101,7 @@ void sema_stmt_switch_match(Sema* s, *StmtNode st, int k) {
             ci = ci + 1;
         }
     }
+    int invalid_subject = 0;
     if (k == SK_MATCH) {
         // Collect arm variants (label is "Variant(binds)" or "_"), catching dups
         // and noting a `_` wildcard, then check exhaustiveness.
@@ -130,6 +131,7 @@ void sema_stmt_switch_match(Sema* s, *StmtNode st, int k) {
             menum = 1;
         }
         if (mraw[0] != 0 && menum == 0) {
+            invalid_subject = 1;
             s.had_error = 1;
             dprintf(2, "error: %s:%d:%d: match subject must be an enum, got %s\n", s.filename, s.line, s.col, mraw);
         }
@@ -141,9 +143,6 @@ void sema_stmt_switch_match(Sema* s, *StmtNode st, int k) {
             if (arm.kind == SK_ARM) {
                 string v = sema_base_name(arm.name);
                 if (sema_streq(v, "_") == 1) {
-                    if (has_wild == 1) {
-                        sema_error(s, "duplicate match arm for variant '_'");
-                    }
                     has_wild = 1;
                     if (ai + 1 < an) {   // they can never match
                         sema_lint(s, s.line, s.col, "match arms after the `_` default are unreachable");
@@ -249,7 +248,7 @@ void sema_stmt_switch_match(Sema* s, *StmtNode st, int k) {
     int saved_ml = s.match_line;
     int saved_mc = s.match_col;
     if (k == SK_MATCH) {
-        s.match_ty = sema_infer_type(s, st.expr);
+        s.match_ty = invalid_subject == 1 ? null : sema_infer_type(s, st.expr);
         if (s.stamp_all == 1 && s.in_inst == 0) {
             st.type = s.match_ty;      // the EIR builder's enum name (C++ MatchStmt::enumName)
         }
@@ -319,7 +318,10 @@ void sema_stmt_arm(Sema* s, *StmtNode st, int k) {
     sema_push(s);
     List<string> binds;
     List_init<string>(&binds, 2);
-    sema_arm_binds(st.name, &binds);
+    // An invalid match subject has no payload from which to bind names.
+    if (s.match_ty != null) {
+        sema_arm_binds(st.name, &binds);
+    }
     string v = sema_base_name(st.name);
     string mty = s.match_ty;
     if (mty == null) {

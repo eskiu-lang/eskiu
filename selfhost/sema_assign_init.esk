@@ -169,7 +169,7 @@ int sema_is_const_init(Sema* s, *ExprNode e) {
             if (sema_find_fn(s, e.a.sval) >= 0) {
                 return 0;
             }
-            if (sema_sym_depth(s, e.a.sval) == 0) {
+            if (sema_sym_depth(s, e.a.sval) == 0 && StrTab_has(&s.late_globals, e.a.sval) == 0) {
                 return 1;
             }
             return 0;

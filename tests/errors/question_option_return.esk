@@ -1,0 +1,9 @@
+// EXPECT-ERROR: requires a Result-like value
+// Even when both types are identical, an enum cannot use Result propagation.
+import <either>;
+
+Option<int> passthrough(Option<int> choice) {
+    int value = choice?;
+    return Some<int>(value);
+}
+int main() { return 0; }

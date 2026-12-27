@@ -46,7 +46,7 @@ void sema_expr_unary_cast(Sema* s, *ExprNode e, int k) {
             }
             if (ok == 0) {
                 s.had_error = 1;
-                dprintf(2, "error: %s:%d:%d: invalid operand for unary operator: %s\n", s.filename, s.line, s.col, ut);
+                dprintf(2, "error: %s:%d:%d: invalid operand for unary operator: %s%s\n", s.filename, s.line, s.col, ut, sema_inst_suffix(s));
             }
         }
     }
@@ -109,7 +109,7 @@ void sema_expr_unary_cast(Sema* s, *ExprNode e, int k) {
         }
         if (bad == 1) {
             s.had_error = 1;
-            dprintf(2, "error: %s:%d:%d: cannot cast '%s' to '%s'\n", s.filename, s.line, s.col, cfrom, e.sval);
+            dprintf(2, "error: %s:%d:%d: cannot cast '%s' to '%s'%s\n", s.filename, s.line, s.col, cfrom, e.sval, sema_inst_suffix(s));
         }
         // A floating constant cast to an integer type must fit it (mirrors the C++).
         *ExprNode fsrc = e.a;
@@ -256,7 +256,8 @@ void sema_expr_index(Sema* s, *ExprNode e, int k) {
         int hi_ok = sema_fold_int(s, hiE, &hi);
         if (sema_is_arr_ty(abt) == 1 && sema_is_readonly_lvalue(s, e.a) == 1) {
             s.had_error = 1;             // a slice lets its elements be written
-            dprintf(2, "error: %s:%d:%d: cannot slice read-only array: a slice allows writing its elements\n", s.filename, s.line, s.col);
+            string label = e.a.kind == EK_IDENT ? sema_cat(sema_cat(" '", e.a.sval), "'") : "";
+            dprintf(2, "error: %s:%d:%d: cannot slice read-only array%s: a slice allows writing its elements\n", s.filename, s.line, s.col, label);
         } else if (sema_is_arr_ty(abt) == 1 && sbr > 0 && (int)sbc[sbr + 1] != 93 && (int)sbc[0] != 42 && (int)sbc[sbn - 1] != 42
                    && sema_is_lvalue(s, e.a) == 0) {
             sema_error(s, "cannot slice a temporary array: store it in a variable first");

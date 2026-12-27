@@ -1,0 +1,3 @@
+// EXPECT-ERROR: a nullable type must be a pointer ('?*T'), got '?fn()->int'
+// A function value is not a checked pointer. Preserve '?' until type checking.
+int main() { let callback: ?fn()->int; return 0; }

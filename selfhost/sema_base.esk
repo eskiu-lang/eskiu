@@ -129,6 +129,8 @@ struct Sema {
     List<string> isub_p;
     List<string> isub_a;
     int in_inst;
+    string inst_suffix;
+    int inst_reported;
     int inst_depth;
     // Generic bodies are checked per instance, so a lambda in one, or one passed to a
     // generic callee, gets its env decided once every instance is checked

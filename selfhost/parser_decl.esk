@@ -16,11 +16,7 @@
     return d;
 }
 
-// Parse an optional generic `<T, U: A + B>` list into `out` (captures names + their
-// constraints; was previously skipped). `with_constraints` mirrors the C++ AST: fn/
-// struct store constraints, but EnumDecl has no constraints field, so a generic enum
-// CONSUMES `: A + B` without storing it (keeps the printers byte-identical). Empty if
-// there's no `<`.
+// Only functions and structs allow bounds. Enum parameters are names only.
 void parse_type_params(Parser* p, List<TypeParam>* out, int with_constraints) {
     if (p_at(p) != LT) {
         return;
@@ -30,22 +26,18 @@ void parse_type_params(Parser* p, List<TypeParam>* out, int with_constraints) {
         let tp: TypeParam;
         tp.name = tok_text(p.src, p_expect_ident(p, "Expected type parameter name"));       // type-param name
         List_init<string>(&tp.constraints, 2);
-        if (p_at(p) == COLON) {            // constraints `: A + B`
+        if (with_constraints == 1 && p_at(p) == COLON) {  // constraints `: A + B`
             p_adv(p);
             Token c0t = p_expect_ident(p, "Expected constraint interface name");
             string c0 = tok_text(p.src, c0t);                  // first
             p_note_type(p, c0t.line, c0t.col, c0);
-            if (with_constraints == 1) {
-                List_push<string>(&tp.constraints, c0);
-            }
+            List_push<string>(&tp.constraints, c0);
             while (p_at(p) == PLUS) {
                 p_adv(p);
                 Token ckt = p_expect_ident(p, "Expected constraint interface name");
                 string ck = tok_text(p.src, ckt);
                 p_note_type(p, ckt.line, ckt.col, ck);
-                if (with_constraints == 1) {
-                    List_push<string>(&tp.constraints, ck);
-                }
+                List_push<string>(&tp.constraints, ck);
             }
         }
         List_push<TypeParam>(out, tp);
@@ -55,7 +47,7 @@ void parse_type_params(Parser* p, List<TypeParam>* out, int with_constraints) {
             break;
         }
     }
-    consume_tclose(p);                     // '>' (or split '>>')
+    p_expect(p, GT, with_constraints == 1 ? "Expected '>'" : "Expected '>' after enum type parameters");
 }
 
 // Parameter list (mirror parseParameterList): `[escaping] Type name`, comma-
@@ -561,7 +553,7 @@ void parse_unnamed_bitfield(Parser* p, *DeclNode d, string ty) {
                     List_push<string>(&pl, parse_type(p));
                 }
             }
-            p_expect(p, RPAREN, "Expected ')'");
+            p_expect(p, RPAREN, "Expected ')' after variant payload");
         } else if (p_at(p) == EQ) {        // explicit value: a literal, or a constant expression
             p_adv(p);
             int lit = 0;

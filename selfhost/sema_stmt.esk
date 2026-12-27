@@ -258,7 +258,11 @@ void sema_asm_output(Sema* s, string c, *ExprNode e) {
         return;
     }
     if (sema_is_readonly_lvalue(s, e) == 1) {
-        sema_error(s, "asm output operand is read-only");
+        if (e.kind == EK_IDENT) {
+            sema_error(s, sema_cat(sema_cat("asm output operand is read-only ('", e.sval), "')"));
+        } else {
+            sema_error(s, "asm output operand is read-only");
+        }
     }
     sema_check_captured_write(s, e);
     if (e.kind == EK_MEMBER) {

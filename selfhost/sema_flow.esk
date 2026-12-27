@@ -313,7 +313,7 @@ void sema_uninit_scan(Sema* s, *ExprNode e, List<string>* uninit) {
                 ul = e.line;
                 uc = e.col;
             }
-            dprintf(2, "error: %s:%d:%d: use of uninitialized variable '%s'\n", s.filename, ul, uc, e.sval);
+            dprintf(2, "error: %s:%d:%d: use of uninitialized variable '%s'%s\n", s.filename, ul, uc, e.sval, sema_inst_suffix(s));
             sema_list_erase(uninit, e.sval);       // report once
         }
         return;

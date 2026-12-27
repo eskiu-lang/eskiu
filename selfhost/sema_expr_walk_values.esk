@@ -290,7 +290,7 @@ void sema_expr_ternary(Sema* s, *ExprNode e, int k) {
             ok = 1;
         }
         if (ok == 0) {
-            sema_error(s, "ternary branches have incompatible types");
+            sema_error(s, sema_cat(sema_cat(sema_cat(sema_cat("ternary branches have incompatible types '", tt), "' and '"), et), "'"));
         }
     }
     return;
@@ -417,14 +417,17 @@ void sema_expr_question(Sema* s, *ExprNode e, int k) {
         dprintf(2, "error: %s:%d:%d: '?' is not allowed inside a finally block (it would return from the function)\n", s.filename, s.line, s.col);
     }
     sema_expr(s, e.a);
-    // The enclosing function must return the SAME Result-like type as the operand
-    // (a struct with `ok`/`value` fields; the type name, not a literal "Result"). The
-    // self-host tracks struct names but not fields, so it compares the struct names and
-    // skips when either is unknown (matching C++'s ret == operand-type check).
+    // Validate the operand before comparing return types. An enum such as
+    // Option<T> is not a Result even when the function returns that same enum.
     string qt = sema_infer_type(s, e.a);
     string opn = sema_struct_of_type(qt);
     string retn = sema_struct_of_type(s.cur_ret);
     if (qt[0] != 0) {                  // the operand must be Result-like (`ok` + `value` fields)
+        if (sema_is_enum(s, opn) == 1 && sema_pointee(qt)[0] == 0) {
+            s.had_error = 1;
+            dprintf(2, "error: %s:%d:%d: `?` operator requires a Result-like value (with `ok` and `value` fields), got %s\n", s.filename, s.line, s.col, sema_flat_name(qt));
+            return;
+        }
         *DeclNode qd = sema_find_struct(s, opn);
         int okf = 0;
         int valf = 0;
@@ -462,9 +465,8 @@ void sema_expr_question(Sema* s, *ExprNode e, int k) {
             }
         }
     }
-    // Same base name but different type args (`Result<int,string>` in a function
-    // returning `Result<int64,string>`) is also a mismatch: compare the full spellings.
-    string opt = sema_nospace(sema_infer_type(s, e.a));
+    // Different success types need compatible error and flag fields below.
+    string opt = sema_nospace(qt);
     string rett = sema_nospace(s.cur_ret);
     int mismatch = 0;
     if (opn[0] != 0 && retn[0] != 0 && sema_streq(opn, retn) == 0) {
@@ -477,10 +479,10 @@ void sema_expr_question(Sema* s, *ExprNode e, int k) {
     // A Result with the same error (and `ok`) type takes the error too: `Result<String, E>?`
     // in a `Result<int, E>` function (mirrors the C++).
     if (mismatch == 1) {
-        string oe = sema_q_field(s, sema_infer_type(s, e.a), "error");
+        string oe = sema_q_field(s, qt, "error");
         string re = sema_q_field(s, s.cur_ret, "error");
         if (oe[0] != 0 && sema_streq(oe, re) == 1
-            && sema_streq(sema_q_field(s, sema_infer_type(s, e.a), "ok"), sema_q_field(s, s.cur_ret, "ok")) == 1
+            && sema_streq(sema_q_field(s, qt, "ok"), sema_q_field(s, s.cur_ret, "ok")) == 1
             && sema_q_field(s, s.cur_ret, "value")[0] != 0) {
             mismatch = 0;
         }
@@ -488,7 +490,7 @@ void sema_expr_question(Sema* s, *ExprNode e, int k) {
     if (mismatch == 1 && s.in_trailing == 1) {
         sema_error(s, "`?` is not allowed in a trailing block (the block is a closure)");
     } else if (mismatch == 1) {
-        sema_error(s, "`?` can only be used in a function returning a Result with the same error type");
+        sema_error(s, sema_cat(sema_cat("`?` can only be used in a function returning a Result with the same error type; this function returns '", rett), "'"));
     }
     return;
 }

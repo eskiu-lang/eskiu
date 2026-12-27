@@ -207,10 +207,13 @@ string sema_infer_type_raw(Sema* s, *ExprNode e) {
             if ((int)bt[0] == 63) {
                 return sema_cat("*", bt);
             }
+            // A leading star on an array would change the element type.
+            string base = sema_strip_const(bt);
+            string addr = sema_is_arr_ty(base) == 1 ? sema_cat(base, "*") : sema_cat("*", base);
             if (sema_is_readonly_lvalue(s, e.a) == 1) {
-                return sema_cat("const ", sema_cat(sema_strip_const(bt), "*"));
+                return sema_cat("const ", addr);
             }
-            return sema_cat(bt, "*");
+            return addr;
         }
         if (sema_streq(e.sval, "!") == 1) {
             return "bool";
@@ -222,6 +225,11 @@ string sema_infer_type_raw(Sema* s, *ExprNode e) {
         if (sema_streq(e.sval, "*") == 1) {
             string pt = sema_pointee(ot);
             if (sema_streq(sema_canon(s, ot), "string") == 1) {
+                return "";
+            }
+            // Invalid dereference was already diagnosed. Do not report a second
+            // conversion error for a value which does not exist.
+            if (sema_streq(pt, "void") == 1) {
                 return "";
             }
             return pt;
@@ -434,43 +442,24 @@ string sema_range_bound_type(Sema* s, *ExprNode e) {
     return sema_resolve_scalar(s, t);
 }
 
-// An interface value refers to a struct through a pointer; converting a struct VALUE to
-// an interface-typed slot (param, variable, return) is an error, as in the C++ checker.
-void sema_check_iface_value(Sema* s, string tety, *ExprNode e) {
-    if (e == null || tety[0] == 0) {
-        return;
-    }
-    int isif = 0;
-    int i = 0;
-    while (i < List_len<*DeclNode>(&s.ifaces)) {
-        if (sema_streq(List_get<*DeclNode>(&s.ifaces, i).name, tety) == 1) {
-            isif = 1;
-        }
-        i = i + 1;
-    }
-    if (isif == 0) {
-        return;
-    }
+// Return the boxing failure so each caller can add its argument or initializer context.
+string sema_iface_value_error(Sema* s, string tety, *ExprNode e) {
     string src = sema_infer_type(s, e);
     if (src[0] == 0) {
-        return;
+        return "";
     }
     // An interface value refers to its target through a non-null pointer: a `?*T` needs a
     // null-check first (mirrors the C++ nullable assignability rule).
     if (src[0] == 63) {
-        s.had_error = 1;
-        dprintf(2, "error: %s:%d:%d: assigning a nullable pointer '%s' to non-null '%s' requires a null-check (e.g. `if (x != null)`)\n",
-               s.filename, s.line, s.col, src, tety);
-        return;
+        return sema_cat(sema_cat(sema_cat(sema_cat("assigning a nullable pointer '", src), "' to non-null '"), tety),
+                        "' requires a null-check (e.g. `if (x != null)`)");
     }
     string bare = sema_strip_const(src);
     string sn = sema_struct_of_type(bare);
     if (sema_has_star(bare) == 1 && NameIdx_first(&s.sdecls_ix, sn) >= 0) {
         if (sema_ptr_depth(bare) != 1) {
-            s.had_error = 1;
-            dprintf(2, "error: %s:%d:%d: cannot convert '%s' to interface '%s': only a pointer to a struct (a single '*') converts to an interface\n",
-                   s.filename, s.line, s.col, src, tety);
-            return;
+            return sema_cat(sema_cat(sema_cat(sema_cat("cannot convert '", src), "' to interface '"), tety),
+                        "': only a pointer to a struct (a single '*') converts to an interface");
         }
         // Boxing a pointer to const: every implementing method must take a const self.
         if (sema_pointee_const(src) == 1) {
@@ -495,20 +484,19 @@ void sema_check_iface_value(Sema* s, string tety, *ExprNode e) {
                     mutable_self = 1;
                 }
                 if (mutable_self == 1) {
-                    s.had_error = 1;
-                    dprintf(2, "error: %s:%d:%d: conversion discards a const qualifier ('%s' to '%s'): method '%s' of '%s' takes a mutable self\n",
-                           s.filename, s.line, s.col, src, tety, mname, sn);
-                    return;
+                    string types = sema_cat(sema_cat(src, "' to '"), tety);
+                    string method = sema_cat(sema_cat(mname, "' of '"), sn);
+                    string reason = sema_cat(sema_cat(types, "'): method '"), method);
+                    return sema_cat(sema_cat("conversion discards a const qualifier ('", reason),
+                                    "' takes a mutable self");
                 }
                 mi = mi + 1;
             }
         }
-        return;
+        return "";
     }
     if (NameIdx_first(&s.sdecls_ix, src) < 0) {
-        return;
+        return "";
     }
-    s.had_error = 1;
-    dprintf(2, "error: %s:%d:%d: cannot convert struct '%s' to interface '%s' by value; pass a pointer (&x)\n",
-           s.filename, s.line, s.col, src, tety);
+    return sema_cat(sema_cat(sema_cat(sema_cat("cannot convert struct '", src), "' to interface '"), tety), "' by value; pass a pointer (&x)");
 }

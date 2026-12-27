@@ -139,13 +139,13 @@ void sema_stmt_vardecl(Sema* s, *StmtNode st, int k) {
             }
             if (same == 0) {
                 s.had_error = 1;
-                dprintf(2, "error: %s:%d:%d: initializing '%s': incompatible function type '%s' for '%s'\n", s.filename, s.line, s.col, st.name, st.expr.sval, vty);
+                dprintf(2, "error: %s:%d:%d: initializing '%s': incompatible function type '%s' for '%s'\n", s.filename, s.line, s.col, st.name, sema_lambda_fn_type(st.expr.sval), vty);
             }
         } else {
             string aerr = sema_assign_err(s, vty, st.expr);
             if (aerr[0] != 0) {
                 s.had_error = 1;
-                dprintf(2, "error: %s:%d:%d: initializing '%s': %s\n", s.filename, s.line, s.col, st.name, aerr);
+                sema_initializer_error(s, st.name, vty, st.expr, aerr);
             }
         }
     }
@@ -221,7 +221,7 @@ void sema_stmt_return(Sema* s, *StmtNode st, int k) {
             sema_error(s, "a trailing block returns nothing: `return` here leaves the block, not the function");
         } else if (rvt[0] != 0 && sema_streq(rvt, "void") == 0) {
             s.had_error = 1;
-            dprintf(2, "error: %s:%d:%d: return type mismatch: expected void, got %s\n", s.filename, s.line, s.col, rvt);
+            dprintf(2, "error: %s:%d:%d: return type mismatch: expected void, got %s (cannot convert '%s' to 'void')\n", s.filename, s.line, s.col, rvt, rvt);
         }
     } else if (st.expr == null && s.cur_ret[0] != 0 && sema_streq(s.cur_ret, "void") == 0) {
         s.had_error = 1;                           // a bare `return;` in a non-void function

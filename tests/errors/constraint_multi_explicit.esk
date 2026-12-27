@@ -1,0 +1,7 @@
+// EXPECT-ERROR: does not satisfy constraint 'B'
+// Explicit counterpart of constraint_multi_one_missing.esk.
+interface A { int a(); }
+interface B { int b(); }
+struct X { int v; int a() { return 1; } }
+int pick<T: A + B>(T x) { return x.a(); }
+int main() { X x = X{v: 1}; return pick<X>(x); }

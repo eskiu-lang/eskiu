@@ -45,7 +45,10 @@ void sema_check_dims(Sema* s, string t) {
             }
             if (known == 1 && v <= (int64)0 && sema_dim_sized_later(s, dim) == 0) {
                 s.had_error = 1;
-                dprintf(2, "error: %s:%d:%d: array size must be positive, got %lld\n", s.filename, s.line, s.col, v);
+                uint8[32] value;
+                sprintf((string)&value[0], "%lld", v);
+                string suffix = sema_streq((string)&value[0], dim) == 1 ? "" : sema_cat(sema_cat(" ('", dim), "')");
+                dprintf(2, "error: %s:%d:%d: array size must be positive, got %lld%s\n", s.filename, s.line, s.col, v, suffix);
             }
             if (known == 0 && dim[0] != 0) {             // no variable-length arrays
                 s.had_error = 1;
