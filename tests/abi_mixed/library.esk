@@ -1,0 +1,89 @@
+// The library half of the mixed-version ABI check (tests/release_compat.sh): it is compiled
+// by one compiler version and client.esk by another, then both are linked and run. Only
+// the C ABI (export, extern and raw callbacks through shim.c) crosses the boundary.
+struct Pair { int x; int y; }
+struct Sm { int x; int8 c; }
+struct F2 { float x; float y; }
+struct F4 { float a; float b; float c; float d; }
+struct D3 { double x; double y; double z; }
+struct Mix { float f; int i; }
+struct DL { double d; int64 l; }
+struct C3 { char a; char b; char c; }
+struct Big { int64 a; int64 b; int64 c; int64 d; int64 e; }
+struct PS { string s; int n; }
+struct Nest { Pair p; F2 f; }
+struct Arr { int[3] v; int16 t; }
+union Num { int i; float f; int64 l; }
+
+extern int shim_pair(*void cb, Pair p);
+extern double shim_mixed(*void cb, Big b, F4 f, DL v);
+extern Big shim_big(*void cb, int64 k);
+
+export Pair ab_pair(Pair p, int k) { return Pair{x: p.y + k, y: p.x - k}; }
+export Sm ab_sm(Sm s) { return Sm{x: s.x * 2, c: (int8)((int)s.c + 1)}; }
+export F2 ab_f2(F2 f, float k) { return F2{x: f.y * k, y: f.x + k}; }
+export F4 ab_f4(F4 f) { return F4{a: f.d, b: f.c, c: f.b, d: f.a}; }
+export D3 ab_d3(D3 d, int k) { return D3{x: d.z, y: d.y + (double)k, z: d.x}; }
+export Mix ab_mix(Mix m) { return Mix{f: m.f * 2.0, i: m.i + 1}; }
+export DL ab_dl(DL v) { return DL{d: v.d + 1.5, l: v.l * 3}; }
+export C3 ab_c3(C3 c) { return C3{a: c.c, b: c.b, c: c.a}; }
+export Big ab_big(int k, Big b) { return Big{a: b.e + (int64)k, b: b.d, c: b.c, d: b.b, e: b.a}; }
+export PS ab_ps(PS p) { return PS{s: p.s, n: p.n + (int)p.s[1]}; }
+export Nest ab_nest(Nest n) { return Nest{p: Pair{x: n.p.y, y: n.p.x}, f: F2{x: n.f.y, y: n.f.x}}; }
+
+export Arr ab_arr(Arr a) {
+    let r: Arr;
+    r.v[0] = a.v[2];
+    r.v[1] = a.v[1];
+    r.v[2] = a.v[0];
+    r.t = (int16)((int)a.t + 1);
+    return r;
+}
+
+export Num ab_num(Num n) {
+    let r: Num;
+    r.l = n.l + 1;
+    return r;
+}
+
+export int64 ab_scalars(int8 a, uint8 b, int16 c, uint16 d, int e, uint f, int64 g, bool h, char i) {
+    return (int64)a + (int64)b + (int64)c + (int64)d + (int64)e + (int64)f + g + (h ? 1 : 0) + (int64)i;
+}
+
+export int8 ab_i8(int k) { return (int8)k; }
+export uint8 ab_u8(int k) { return (uint8)k; }
+export int16 ab_i16(int k) { return (int16)k; }
+export bool ab_bool(int k) { return k > 3; }
+
+// More arguments than the registers hold, records among them.
+export double ab_many(int a, Pair p, double d, F2 f, Big b, int z, DL v, Sm s, Sm t, C3 c, float w) {
+    return (double)(a + p.x * 10 + p.y) + d + (double)f.x + (double)f.y + (double)(b.a + b.e) + (double)z
+         + v.d + (double)v.l + (double)(s.x + (int)s.c + t.x + (int)t.c) + (double)(int)c.b + (double)w;
+}
+
+export void ab_fill(Pair* p, int n) {
+    for (i in 0..n) {
+        p[i].x = i;
+        p[i].y = i * i;
+    }
+}
+
+export int ab_sizes() {
+    return (int)(sizeof(Pair) + sizeof(Sm) * 2 + sizeof(DL) * 3 + sizeof(C3) * 5 + sizeof(Big) * 7
+                 + sizeof(PS) * 11 + sizeof(Nest) * 13 + sizeof(Arr) * 17 + sizeof(Num) * 19);
+}
+
+// Callbacks: the library calls the client's through C ...
+export int ab_apply_pair(*void cb, Pair p) { return shim_pair(cb, p); }
+export double ab_apply_mixed(*void cb) {
+    return shim_mixed(cb, Big{a: 1, b: 2, c: 3, d: 4, e: 5}, F4{a: 0.5, b: 1.5, c: 2.5, d: 3.5}, DL{d: 0.25, l: 9});
+}
+export Big ab_apply_big(*void cb, int64 k) { return shim_big(cb, k); }
+
+// ... and hands out its own.
+int lib_on_pair(Pair p) { return p.x * 100 + p.y; }
+double lib_on_mixed(Big b, F4 f, DL v) { return (double)(b.a * b.e) + (double)(f.a + f.d) + v.d * (double)v.l; }
+Big lib_mk_big(int64 k) { return Big{a: k, b: k * 2, c: k * 3, d: k * 4, e: k * 5}; }
+export *void ab_cb_pair() { return (*void)lib_on_pair; }
+export *void ab_cb_mixed() { return (*void)lib_on_mixed; }
+export *void ab_cb_big() { return (*void)lib_mk_big; }

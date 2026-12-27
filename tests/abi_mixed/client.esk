@@ -1,0 +1,113 @@
+// The client half of the mixed-version ABI check; see library.esk. It prints one line per
+// boundary, compared with client.expected.
+extern int printf(string fmt, ...);
+
+struct Pair { int x; int y; }
+struct Sm { int x; int8 c; }
+struct F2 { float x; float y; }
+struct F4 { float a; float b; float c; float d; }
+struct D3 { double x; double y; double z; }
+struct Mix { float f; int i; }
+struct DL { double d; int64 l; }
+struct C3 { char a; char b; char c; }
+struct Big { int64 a; int64 b; int64 c; int64 d; int64 e; }
+struct PS { string s; int n; }
+struct Nest { Pair p; F2 f; }
+struct Arr { int[3] v; int16 t; }
+union Num { int i; float f; int64 l; }
+
+extern Pair ab_pair(Pair p, int k);
+extern Sm ab_sm(Sm s);
+extern F2 ab_f2(F2 f, float k);
+extern F4 ab_f4(F4 f);
+extern D3 ab_d3(D3 d, int k);
+extern Mix ab_mix(Mix m);
+extern DL ab_dl(DL v);
+extern C3 ab_c3(C3 c);
+extern Big ab_big(int k, Big b);
+extern PS ab_ps(PS p);
+extern Nest ab_nest(Nest n);
+extern Arr ab_arr(Arr a);
+extern Num ab_num(Num n);
+extern int64 ab_scalars(int8 a, uint8 b, int16 c, uint16 d, int e, uint f, int64 g, bool h, char i);
+extern int8 ab_i8(int k);
+extern uint8 ab_u8(int k);
+extern int16 ab_i16(int k);
+extern bool ab_bool(int k);
+extern double ab_many(int a, Pair p, double d, F2 f, Big b, int z, DL v, Sm s, Sm t, C3 c, float w);
+extern void ab_fill(Pair* p, int n);
+extern int ab_sizes();
+extern int ab_apply_pair(*void cb, Pair p);
+extern double ab_apply_mixed(*void cb);
+extern Big ab_apply_big(*void cb, int64 k);
+extern *void ab_cb_pair();
+extern *void ab_cb_mixed();
+extern *void ab_cb_big();
+extern int shim_pair(*void cb, Pair p);
+extern double shim_mixed(*void cb, Big b, F4 f, DL v);
+extern Big shim_big(*void cb, int64 k);
+
+int on_pair(Pair p) { return p.x * 1000 + p.y; }
+double on_mixed(Big b, F4 f, DL v) { return (double)(b.b * b.d) + (double)(f.b + f.c) + v.d + (double)v.l; }
+Big mk_big(int64 k) { return Big{a: k + 1, b: k + 2, c: k + 3, d: k + 4, e: k + 5}; }
+
+int sizes() {
+    return (int)(sizeof(Pair) + sizeof(Sm) * 2 + sizeof(DL) * 3 + sizeof(C3) * 5 + sizeof(Big) * 7
+                 + sizeof(PS) * 11 + sizeof(Nest) * 13 + sizeof(Arr) * 17 + sizeof(Num) * 19);
+}
+
+int main() {
+    Pair p = ab_pair(Pair{x: 3, y: 7}, 2);
+    printf("pair %d %d\n", p.x, p.y);
+    Sm s = ab_sm(Sm{x: -21, c: (int8)-5});
+    printf("sm %d %d\n", s.x, (int)s.c);
+    F2 f = ab_f2(F2{x: 1.5, y: 2.5}, 2.0);
+    printf("f2 %.2f %.2f\n", (double)f.x, (double)f.y);
+    F4 q = ab_f4(F4{a: 1.0, b: 2.0, c: 3.0, d: 4.0});
+    printf("f4 %.1f %.1f %.1f %.1f\n", (double)q.a, (double)q.b, (double)q.c, (double)q.d);
+    D3 d = ab_d3(D3{x: 1.25, y: 2.25, z: 3.25}, 4);
+    printf("d3 %.2f %.2f %.2f\n", d.x, d.y, d.z);
+    Mix m = ab_mix(Mix{f: 0.75, i: 41});
+    printf("mix %.2f %d\n", (double)m.f, m.i);
+    DL v = ab_dl(DL{d: 0.5, l: 14});
+    printf("dl %.2f %lld\n", v.d, v.l);
+    C3 c = ab_c3(C3{a: 'a', b: 'b', c: 'c'});
+    printf("c3 %c%c%c\n", (int)c.a, (int)c.b, (int)c.c);
+    Big b = ab_big(100, Big{a: 1, b: 2, c: 3, d: 4, e: 5});
+    printf("big %lld %lld %lld %lld %lld\n", b.a, b.b, b.c, b.d, b.e);
+    PS ps = ab_ps(PS{s: "abc", n: 2});
+    printf("ps %s %d\n", ps.s, ps.n);
+    Nest n = ab_nest(Nest{p: Pair{x: 1, y: 2}, f: F2{x: 3.0, y: 4.0}});
+    printf("nest %d %d %.1f %.1f\n", n.p.x, n.p.y, (double)n.f.x, (double)n.f.y);
+    let a: Arr;
+    a.v[0] = 10;
+    a.v[1] = 20;
+    a.v[2] = 30;
+    a.t = (int16)-8;
+    Arr a2 = ab_arr(a);
+    printf("arr %d %d %d %d\n", a2.v[0], a2.v[1], a2.v[2], (int)a2.t);
+    let u: Num;
+    u.l = 1099511627776;
+    Num u2 = ab_num(u);
+    printf("num %lld\n", u2.l);
+    printf("scalars %lld\n", ab_scalars((int8)-1, (uint8)255, (int16)-300, (uint16)65535, -7, (uint)4000000000,
+                                        5000000000, true, 'A'));
+    printf("narrow %d %d %d %d %d\n", (int)ab_i8(200), (int)ab_u8(300), (int)ab_i16(40000), ab_bool(4) ? 1 : 0,
+           ab_bool(3) ? 1 : 0);
+    printf("many %.2f\n", ab_many(1, Pair{x: 2, y: 3}, 0.5, F2{x: 1.0, y: 2.0}, Big{a: 1, b: 0, c: 0, d: 0, e: 6}, 9,
+                                 DL{d: 0.25, l: 11}, Sm{x: 4, c: (int8)5}, Sm{x: 6, c: (int8)7},
+                                 C3{a: (char)1, b: (char)2, c: (char)3}, 8.0));
+    let ps3: Pair[4];
+    ab_fill(&ps3[0], 4);
+    printf("fill %d %d %d %d\n", ps3[1].y, ps3[2].y, ps3[3].x, ps3[3].y);
+    printf("sizes %s\n", ab_sizes() == sizes() ? "agree" : "differ");
+    printf("their call %d %.2f\n", ab_apply_pair((*void)on_pair, Pair{x: 4, y: 5}), ab_apply_mixed((*void)on_mixed));
+    Big b2 = ab_apply_big((*void)mk_big, 10);
+    printf("their big %lld %lld\n", b2.a, b2.e);
+    printf("their callback %d %.2f\n", shim_pair(ab_cb_pair(), Pair{x: 6, y: 7}),
+           shim_mixed(ab_cb_mixed(), Big{a: 2, b: 0, c: 0, d: 0, e: 8}, F4{a: 1.0, b: 0.0, c: 0.0, d: 2.0},
+                      DL{d: 0.5, l: 3}));
+    Big b3 = shim_big(ab_cb_big(), 3);
+    printf("their callback big %lld %lld\n", b3.a, b3.e);
+    return 0;
+}

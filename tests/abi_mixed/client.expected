@@ -1,0 +1,22 @@
+pair 9 1
+sm -42 -4
+f2 5.00 3.50
+f4 4.0 3.0 2.0 1.0
+d3 3.25 6.25 1.25
+mix 1.50 42
+dl 2.00 42
+c3 cba
+big 105 4 3 2 1
+ps abc 100
+nest 2 1 4.0 3.0
+arr 30 20 10 -7
+num 1099511627777
+scalars 9000065548
+narrow -56 44 -25536 1 0
+many 86.75
+fill 1 4 3 9
+sizes agree
+their call 4005 21.25
+their big 11 15
+their callback 607 20.50
+their callback big 3 15

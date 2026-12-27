@@ -321,6 +321,8 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0  # immutable source fixtures for tests/release_compat.sh
 
       - name: Install LLVM 22
         run: |
@@ -336,6 +338,9 @@ jobs:
 
       - name: Tests
         run: CC=$CLANG tests/run.sh
+
+      - name: Verify historical programs and mixed-version objects
+        run: CC=$CLANG tests/release_baselines.sh
 
       - name: Self-host parity (smoke)
         run: |

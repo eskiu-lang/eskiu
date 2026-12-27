@@ -61,7 +61,6 @@ jobs:
             ESKIU_TEST_INSTALLED_CORPUS=1 ESKIU_C_COMPILER=gcc ESKIU_C_ABI=gcc tests/selfhost/llvm_distribution.sh "$ARCHIVE"
           fi
       - name: Compare installed candidate with historical Linux releases
-        if: matrix.arch == 'x86_64'
         run: |
           ESKIU_KEEP_BASELINES=build/baselines CC=gcc CLANG=/missing ESKIUC="$PWD/build/installed/bin/eskiuc" CANDIDATE_ROOT="$PWD/build/installed/lib/eskiu" tests/release_baselines.sh
       - name: Verify native Linux installation and reinstall

@@ -56,27 +56,17 @@ for obj in old new; do
 done
 echo 'compatible  C exports'
 
-# Cross-link the two compiler versions through stable extern/export symbols.
-cat > "$work/library.esk" <<'SRC'
-struct Pair { int x; int y; }
-export Pair flip(Pair p) { return Pair{x: p.y, y: p.x}; }
-SRC
-cat > "$work/client.esk" <<'SRC'
-struct Pair { int x; int y; }
-extern Pair flip(Pair p);
-int main() {
-    Pair q = flip(Pair{x: 3, y: 7});
-    if (q.x != 7 || q.y != 3) { return 1; }
-    return 0;
-}
-SRC
+# Cross-link the two compiler versions through the C ABI: records of each class, narrow
+# scalars, stack arguments, pointers, and callbacks in both directions.
+"${CC:-clang}" -c tests/abi_mixed/shim.c -o "$work/shim.o"
 for side in library client; do
-    "$old" -c "$work/$side.esk" -o "$work/$side-old.o"
-    candidate -c "$work/$side.esk" -o "$work/$side-new.o"
+    "$old" -c "tests/abi_mixed/$side.esk" -o "$work/$side-old.o"
+    candidate -c "tests/abi_mixed/$side.esk" -o "$work/$side-new.o"
 done
 for pair in 'old new' 'new old'; do
     read -r lib client <<< "$pair"
-    "${CC:-clang}" "$work/library-$lib.o" "$work/client-$client.o" -o "$work/mixed"
-    "$work/mixed"
+    "${CC:-clang}" "$work/library-$lib.o" "$work/client-$client.o" "$work/shim.o" -o "$work/mixed"
+    "$work/mixed" > "$work/out"
+    diff -u tests/abi_mixed/client.expected "$work/out"
     echo "compatible  $lib library + $client client"
 done
