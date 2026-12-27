@@ -1,7 +1,7 @@
 # Stability
 
-The current rules apply to 0.x. The [proposed 1.x contract](#proposed-1x-contract)
-requires release approval before it takes effect.
+The current rules apply to 0.x. The [1.x contract](#the-1x-contract) is approved and
+takes effect with 1.0.0.
 
 Eskiu is stable since 0.13: code that compiles with a 0.N.0 release keeps compiling in every
 0.N.x release. Before 1.0 a minor release (0.18 to 0.19) can still change the language or the
@@ -65,11 +65,25 @@ These can change in any release, without a deprecation period:
 - The LLVM IR the compiler generates, and the names of compiler-generated symbols.
 - Names that start with `_`, in the standard library and in packages.
 
-## Proposed 1.x contract
+## Official packages
 
-**Draft for review.** The following rules would take effect with 1.0.0. They do
-not change the 0.x promises above. The implementation distributed as `eskiuc`
-would carry the contract regardless of the language used to build it.
+The packages of [eskiu-packages](https://github.com/eskiu-packages) have versions of their
+own, and each follows these rules for its public names:
+
+- A name to be renamed or removed is first marked `deprecated("use NEW")` in a release, and
+  the changelog names its replacement.
+- Before the package's 1.0, the name stays for at least that minor release and its patches.
+  A later minor release may remove it.
+- From the package's 1.0 on, only a major release removes it.
+- Every release compares its public API with the previous one
+  ([`packaging/package_api.py`](https://github.com/eskiu-lang/eskiu/blob/main/packaging/package_api.py))
+  and stops when a name is gone against these rules.
+
+## The 1.x contract
+
+**Approved on 2026-12-27, in force from 1.0.0.** It does not change the 0.x promises
+above. The implementation distributed as `eskiuc` carries the contract regardless of
+the language used to build it.
 
 ### Source and behavior
 
@@ -98,14 +112,15 @@ flags and syntax, with a diagnostic when the old form is detectable.
 
 Warnings may be added. Builds that promote warnings to errors may need flag
 changes. Exact diagnostic text, diagnostic IDs, editor protocols and phase dumps
-remain outside this proposal unless a separate versioned schema is published.
+remain outside this contract unless a separate versioned schema is published.
 Internal names starting with `_`, explicitly experimental features such as EIR,
 preview targets and separately versioned packages have no implicit 1.x guarantee.
 
 A program that relies on undefined behavior, an invalid construct accepted in
 error or an unspecified choice cannot rely on that outcome. Document corrections
 with a specification reference, a reduced example, a regression test and migration
-instructions. A security fix that must break a stable guarantee requires an explicit
+instructions. A construct the compiler accepted by mistake starts to be rejected only
+in a minor release, never in a patch. A security fix that must break a stable guarantee requires an explicit
 maintainer decision recording affected versions, why a compatible fix is infeasible,
 the smallest necessary change and a migration path. Disclose the exception with
 the coordinated advisory. Ordinary behavior changes cannot use this exception.
@@ -123,7 +138,16 @@ by-value struct breaks this contract. Introduce a new type or versioned entry po
 
 A configuration fixes the target triple, data model, ABI and calling convention,
 packing, object format, compatible linker and runtime family, minimum OS or SDK
-and required CPU features. The release manifest must name supported combinations
+and required CPU features. The guarantee is for the platforms with a released
+compiler, each from the release in which it passes the mixed-version checks:
+
+| Platform | Mixed-version checks |
+| --- | --- |
+| Linux x86-64 | in CI |
+| Linux ARM64, macOS arm64, macOS x86-64, Windows x86-64 | to be added before their guarantee |
+| iOS, visionOS, Android, WebAssembly | no binary guarantee: an app is rebuilt whole |
+
+The release manifest must name supported combinations
 and runtime dependencies. See the [ABI reference](../dev/abi.md) for layouts.
 
 | Boundary | Required action |

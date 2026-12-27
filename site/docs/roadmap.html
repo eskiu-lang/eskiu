@@ -292,6 +292,10 @@ first-class in the language without giving up general systems use.</p>
 </ul>
 <h2 id="next-019">Next: 0.19</h2>
 <ul>
+<li><strong>On <code>develop</code>, not released.</strong> The first part of the <a href="https://github.com/eskiu-lang/eskiu/blob/main/docs/dev/1.0-checklist.md">1.0 checklist</a>:
+  installers that recover and roll back, the same diagnostics from both compilers, the
+  experimental LLVM C API driver and its packages. Two forms accepted by mistake become
+  errors, listed under "Changed" in the changelog, so this is a minor release.</li>
 <li><strong>Build times.</strong> Measured on <code>examples/scripts/organize.esk</code> (11 stdlib imports, the
   file <code>tests/editor_timing.sh</code> budgets): lexing all the imported text is about 5% of an
   <code>-O0</code> build, parsing about 20%, type checking about 15%, code generation about 45% and
@@ -322,9 +326,9 @@ first-class in the language without giving up general systems use.</p>
   emits objects directly from in-memory IR at O0 through O3. GCC links its
   Linux executables. The <a href="self-hosting.html#candidate-acceptance">candidate checks</a>
   cover reproducible Linux packages, GCC and clang ABI profiles, AArch64
-  execution under QEMU, macOS relocation and a Windows ZIP tested under Wine.
-  Confirm native runner results, verify SDK links and compare performance
-  before switching the official compiler. EIR remains a separate
+  execution, macOS arm64 packages and a Windows ZIP tested under Wine.
+  Native Windows and macOS x86-64 results are missing, and it takes about 2.7 times
+  the time and 3.3 times the memory of the C++ compiler, so that one stays official. EIR remains a separate
   <a href="https://github.com/eskiu-lang/eskiu/blob/main/docs/dev/eir-spec.md#8-status-and-direction">experimental backend</a>.</li>
 <li><strong>A faster front end.</strong> The parser's thrown exceptions, the second type-checker run of a
   program without <code>async</code> and the <code>dynamic_cast</code>s on AST nodes are gone, which took the

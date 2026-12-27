@@ -3,13 +3,11 @@
 ## Reporting a concern today
 
 Do not put sensitive details, affected deployments, secrets or a reproducer in a
-public issue, pull request, discussion or CI log. If **Report a vulnerability**
-is available under [Security](https://github.com/eskiu-lang/eskiu/security),
-use that private form. At the time of this review GitHub private vulnerability
-reporting was disabled. No dedicated security mailbox has been verified.
+public issue, pull request, discussion or CI log. Use
+[**Report a vulnerability**](https://github.com/eskiu-lang/eskiu/security/advisories/new),
+GitHub's private form. Only you and the maintainers can read the report.
 
-If the form is unavailable, use an existing trusted private contact with a
-maintainer. If you have none, [request a private contact](https://github.com/eskiu-lang/eskiu/issues/new)
+If you cannot use the form, [request a private contact](https://github.com/eskiu-lang/eskiu/issues/new)
 with only the text “Please provide a private security reporting channel.”
 Wait for a maintainer to confirm a private route before sharing details. Verify
 the recipient's project role. Never send credentials or personal data.
@@ -19,13 +17,12 @@ impact, relevant build flags and a minimal sanitized example if available.
 Indicate whether the issue is public, any known workaround and how to reach you.
 For ordinary non-sensitive compiler bugs use the bug report template.
 
-## Proposed support policy
+## Supported releases
 
-**Draft for maintainer approval.** This describes the proposed release process.
-It does not promise a response deadline or long-term support. The current
-[0.x compatibility policy](docs/lang/stability.md) remains in force.
+There is no promised response deadline or long-term support. See the
+[compatibility rules](docs/lang/stability.md) for what a release may change.
 
-| Release line | Proposed maintenance |
+| Release line | Maintenance |
 | --- | --- |
 | Before 1.0 | Target the newest published 0.x minor. Ship fixes in a new patch of that line. |
 | From 1.0 | Maintain the newest stable 1.x minor until its successor becomes stable. Publish the upgrade path at each transition. |
@@ -48,8 +45,9 @@ policies. Coordinate reports involving a bundled dependency with its maintainers
    active exploitation, broad exposure or serious data loss. If the issue is public,
    expedite a mitigation notice. Keep confidential details out of public automation.
 3. Prepare a minimal fix and a regression test in private. A second maintainer reviews
-   the change, compatibility implications and affected release lines. Apply it to
-   development and each supported affected line. Record why any backport is unsafe
+   the change, compatibility implications and affected release lines when the project
+   has one. Apply it to development and each supported affected line. Record why any
+   backport is unsafe
    and provide an upgrade or mitigation instead.
 4. Verify the packaged fix on affected targets. Run the relevant compiler,
    compatibility and bootstrap checks. For compiler output defects, state whether
@@ -62,9 +60,7 @@ policies. Coordinate reports involving a bundled dependency with its maintainers
    assigned. Credit the reporter only with consent. Confirm availability before
    making the regression case public and close the report with the resolution.
 
-## Activation before 1.0
+## Who handles reports
 
-Release maintainers must approve the support window, assign a primary and backup
-triage owner, enable and test a private route from a non-maintainer account,
-and publish that route here. Confirm who monitors it at every release. Until then
-the contact request above is a fallback only.
+The project's maintainers receive the private reports. A backup owner will be named
+when there is another maintainer.

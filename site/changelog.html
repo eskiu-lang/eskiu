@@ -276,6 +276,9 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
 </ul>
 <h3 id="changed">Changed</h3>
 <ul>
+<li>The rules for 1.x are approved: what stays compatible, for how long, on which platforms,
+  and how official packages retire a name (<a href="docs/stability.html">stability</a>). Security
+  reports go through GitHub's private form (<a href="https://github.com/eskiu-lang/eskiu/blob/main/SECURITY.md">SECURITY.md</a>).</li>
 <li>Two forms the compiler accepted by mistake are errors now. <code>?fn()-&gt;int</code> is not a type:
   only a pointer can be nullable, so use <code>?*fn()-&gt;int</code> or a separate flag. A struct pointer
   does not convert to a pointer to interface storage (<code>A*</code> for an interface <code>A</code>): declare

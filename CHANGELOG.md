@@ -42,6 +42,9 @@ project follows the compatibility rules in [docs/lang/stability.md](docs/lang/st
 
 ### Changed
 
+- The rules for 1.x are approved: what stays compatible, for how long, on which platforms,
+  and how official packages retire a name ([stability](docs/lang/stability.md)). Security
+  reports go through GitHub's private form ([SECURITY.md](SECURITY.md)).
 - Two forms the compiler accepted by mistake are errors now. `?fn()->int` is not a type:
   only a pointer can be nullable, so use `?*fn()->int` or a separate flag. A struct pointer
   does not convert to a pointer to interface storage (`A*` for an interface `A`): declare
