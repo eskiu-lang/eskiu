@@ -95,6 +95,7 @@ set(SOURCES
     codegen/codegen_aggcopy.cpp
     codegen/codegen_type.cpp
     codegen/codegen_scope.cpp
+    codegen/codegen_debug.cpp
     codegen/codegen_decl.cpp
     codegen/codegen_struct.cpp
     codegen/codegen_stmt.cpp

@@ -173,6 +173,9 @@ bool Repl::compileAndRun(Attempt& a, const std::string& valueSemaType,
         }
     }
     loadLibs(program->linkLibs);
+    // With frame records macOS gets only compact unwind entries, and an exception would not
+    // cross the JIT's functions.
+    for (auto& f : *mod) f.removeFnAttr("frame-pointer");
     if (auto err = jit->addIRModule(llvm::orc::ThreadSafeModule(std::move(mod), std::move(llctx)))) {
         std::cerr << "error: " << llvm::toString(std::move(err)) << std::endl;
         declEpoch = savedDecl;

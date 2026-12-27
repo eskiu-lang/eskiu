@@ -363,6 +363,7 @@ void CodeGen::visit(IdentExpr* node) {
 }
 
 llvm::Value* CodeGen::evaluateExpr(const ExprPtr& expr) {
+    DbgLoc at(this, expr.get());
     expr->accept(this);
     llvm::Value* result = exprValueStack.top();
     exprValueStack.pop();

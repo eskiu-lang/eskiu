@@ -227,7 +227,9 @@ void CodeGen::visit(TryStmt* node) {
     // ── catch clauses ─────────────────────────────────────────────────────
     llvm::Function* endCatch  = getOrDeclareFunc("__cxa_end_catch",
         llvm::Type::getVoidTy(*context), {});
-    llvm::Function* strcmpFn  = getOrDeclareFunc("strcmp", i32, {ptrTy, ptrTy});
+    // Called with C's type, whatever the program declares it as.
+    llvm::FunctionCallee strcmpFn(llvm::FunctionType::get(i32, {ptrTy, ptrTy}, false),
+                                  getOrDeclareFunc("strcmp", i32, {ptrTy, ptrTy}));
 
     for (auto& c : node->catches) {
         if (c.captureAll) {
@@ -243,6 +245,7 @@ void CodeGen::visit(TryStmt* node) {
             builder->CreateStore(copy, slot);
             defineSymbol(c.name, slot);
             defineVarType(c.name, c.type);
+            declareDebugVar(c.name, c.type);
             builder->CreateCall(endCatch, {});
             if (c.body) c.body->accept(this);
             popScope();
@@ -277,6 +280,7 @@ void CodeGen::visit(TryStmt* node) {
             builder->CreateStore(catchVal, catchAlloca);
             defineSymbol(c.name, catchAlloca);
             defineVarType(c.name, cType);
+            declareDebugVar(c.name, cType);
         }
         bool hasExText = hasExceptionText(c.body.get());
         if (hasExText) {

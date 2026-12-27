@@ -315,6 +315,7 @@ void CodeGen::visit(FunctionDecl* node) {
     scopeStack.clear();
     varTypeStack.clear();
 
+    DebugFunction debugFn(this, func, node->name, node->sourceFile, node->line);
     // Push scope for function parameters
     pushScope();
     // (Eskiu param types for interface boxing were registered by declareFunction.)
@@ -344,6 +345,7 @@ void CodeGen::visit(FunctionDecl* node) {
             if (ptype.find('<') != std::string::npos)
                 ptype = instanceSpelling(ptype);
             defineVarType(node->params[paramIdx].second, ptype);
+            declareDebugVar(node->params[paramIdx].second, ptype, (unsigned)paramIdx + 1);
             paramIdx++;
         }
         argIdx++;
@@ -448,6 +450,7 @@ void CodeGen::visit(VarDecl* node) {
         }
 
         if (constVal && !node->isVolatile) constValueOf[gv] = constVal;
+        if (!node->isExtern) declareDebugGlobal(gv, node, node->type);
         if (node->isVolatile) volatileVars.insert(node->name);
         defineSymbol(node->name, gv);
         defineVarType(node->name, node->type);
@@ -466,6 +469,7 @@ void CodeGen::visit(VarDecl* node) {
         auto* gv = new llvm::GlobalVariable(
             *module, init->getType(), /*isConstant=*/false,
             llvm::GlobalValue::PrivateLinkage, init, gname);
+        declareDebugGlobal(gv, node, node->type);
         defineSymbol(node->name, gv);
         defineVarType(node->name, node->type);
         return;
@@ -505,6 +509,7 @@ void CodeGen::visit(VarDecl* node) {
     if (constVal && !node->isVolatile) constValueOf[alloca] = constVal;
     defineSymbol(node->name, alloca);
     defineVarType(node->name, varType);
+    declareDebugVar(node->name, varType);
 }
 
 uint64_t CodeGen::cAlignOf(llvm::Type* t) const {

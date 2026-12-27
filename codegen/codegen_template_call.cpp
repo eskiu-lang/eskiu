@@ -170,6 +170,7 @@ llvm::Function* CodeGen::instantiateFnTemplate(FunctionDecl* fd, const std::stri
         typeParamOverride = subs;
         auto inst = std::make_shared<FunctionDecl>(mangledName, fd->returnType, fd->params, fd->body);
         inst->sourceFile = fd->sourceFile;
+        inst->line = fd->line;
         inst->accept(this);
         typeParamOverride = savedOverride;
 

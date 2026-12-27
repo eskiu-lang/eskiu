@@ -135,6 +135,8 @@ static int testCodegen(const std::string& filename) {
         codegen.freestanding = Freestanding;
         { unsigned m = 0; safeChecksFromFlag(m); codegen.safeChecks = m; }
         codegen.optLevel = OptLevel;
+        codegen.debugInfo = DebugInfo;
+        codegen.debugInput = std::string(InputFilename);
         codegen.fpContract = FpContract == "fast";
         codegen.strictAliasing = StrictAliasing && !NoStrictAliasing;
         llvm::Module* module = codegen.generateCode(program);
@@ -243,6 +245,7 @@ static bool checkEirOptions(unsigned safeChecks) {
         bad.push_back("-O" + std::to_string(OptLevel));
     if (safeChecks) bad.push_back("--safe");
     if (Freestanding) bad.push_back("--freestanding");
+    if (DebugInfo) bad.push_back("-g");
     if (Asan) bad.push_back("--asan");
     if (Ubsan) bad.push_back("--ubsan");
     if (!TargetCPU.empty()) bad.push_back("--mcpu");

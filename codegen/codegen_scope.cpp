@@ -12,6 +12,7 @@
 void CodeGen::pushScope() {
     scopeStack.push_back(symbolTable);
     varTypeStack.push_back({});
+    pushDebugScope();
 }
 
 void CodeGen::popScope() {
@@ -22,6 +23,7 @@ void CodeGen::popScope() {
     if (!varTypeStack.empty()) {
         varTypeStack.pop_back();
     }
+    popDebugScope();
 }
 
 void CodeGen::defineVarType(const std::string& name, const std::string& type) {

@@ -8,6 +8,15 @@
 #include "main_support.h"
 #include "build_cache.h"
 
+// macOS: gather the debug information of the objects linked into `exe` in EXE.dSYM.
+static void collectAppleDebugInfo(const std::string& exe) {
+    auto tool = llvm::sys::findProgramByName("dsymutil", {ESKIU_LLVM_BINDIR});
+    if (!tool) tool = llvm::sys::findProgramByName("dsymutil");
+    std::string err;
+    if (!tool || llvm::sys::ExecuteAndWait(*tool, {*tool, exe}, std::nullopt, {}, 0, 0, &err) != 0)
+        std::cerr << "warning: dsymutil could not collect the debug information of " << exe << std::endl;
+}
+
 // Link the program into an executable (and run it for `eskiuc run`): the object written
 // to a temporary file, the libraries given and implied, the platform's link flags.
 static int linkProgram(const std::function<bool(const std::string&)>& emitObject,
@@ -106,6 +115,9 @@ static int linkProgram(const std::function<bool(const std::string&)>& emitObject
     bool ok = linkExecutable(tmpObjPath, outFile, libs, paths, extra, /*sanitized=*/Asan,
                              std::string(TargetTriple));
     phaseMark("link");
+    // The linker leaves the debug information in the object, which goes away: collect it
+    // next to the program (NAME.dSYM), where lldb looks.
+    if (ok && DebugInfo && !g_runMode && macros.count("__APPLE__")) collectAppleDebugInfo(outFile);
     if (ok && winTarget) copyNativeDlls(nativeDirs, outFile);
     if (ok && macros.count("__EMSCRIPTEN__") && !g_runMode) pkgCopyWebAssets(outFile);
     llvm::sys::fs::remove(tmpObjPath);
@@ -313,6 +325,8 @@ try {
         codegen.asan = Asan;
         codegen.ubsan = Ubsan;
         codegen.optLevel = OptLevel;
+        codegen.debugInfo = DebugInfo;
+        codegen.debugInput = std::string(InputFilename);
         codegen.fpContract = FpContract == "fast";
         codegen.strictAliasing = StrictAliasing && !NoStrictAliasing;
         if (!codegen.generateCode(program)) {

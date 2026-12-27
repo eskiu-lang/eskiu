@@ -356,6 +356,7 @@ void CodeGen::visit(StructDecl* node) {
                 node->name + "_" + func->name,
                 func->returnType, params, func->body);
             mangled->sourceFile = func->sourceFile.empty() ? node->sourceFile : func->sourceFile;
+            mangled->line = func->line;
             mangled->accept(this);
         }
     }

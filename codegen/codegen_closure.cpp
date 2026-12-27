@@ -54,6 +54,7 @@ llvm::Function* CodeGen::emitLambdaFunction(LambdaExpr* node,
     currentSretParam = nullptr;
     // The lambda body is its own function: not the enclosing body's defers, loops or `try`.
     BodyContext bodyCtx(this);
+    DebugFunction debugFn(this, func, lambdaName, diagFile, node->line);
     pushScope();
 
     // Expose captured variables by loading from env
@@ -70,6 +71,7 @@ llvm::Function* CodeGen::emitLambdaFunction(LambdaExpr* node,
             // (`*__f_frame<T>`): its uses must see this instance's (`*__f_frame<P>`).
             defineVarType(capName, typeParamOverride.empty() ? capType
                                                              : substType(capType, typeParamOverride));
+            declareDebugVar(capName, capType);
         }
     }
 
@@ -84,6 +86,7 @@ llvm::Function* CodeGen::emitLambdaFunction(LambdaExpr* node,
         builder->CreateStore(&*argIt, slot);
         defineSymbol(node->params[i].second, slot);
         defineVarType(node->params[i].second, node->params[i].first);
+        declareDebugVar(node->params[i].second, node->params[i].first, (unsigned)i + 1);
     }
 
     if (node->body) node->body->accept(this);

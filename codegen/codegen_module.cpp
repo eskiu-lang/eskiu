@@ -389,13 +389,19 @@ llvm::Module* CodeGen::generateCode(std::shared_ptr<Program> program) {
     if (semaInstanceArgs)
         for (const auto& kv : *semaInstanceArgs) templateInstanceArgs.emplace(kv.first, kv.second);
 
+    if (debugInfo) startDebugInfo(debugInput, triple);
     program->accept(this);
     phaseMark("irgen");
     emitExportEntries();
     emitUncaughtReporter();
+    finishDebugInfo();
     if (sharedLibrary && !exportedFns.empty()) hideNonExports(triple);
     alignPackedAccesses(*module);
     inferNoUnwind(*module);
+    // As clang does: backtraces and profilers on ARM64 follow the frame records.
+    if (triple.isAArch64() && !triple.isOSWindows())
+        for (llvm::Function& f : *module)
+            if (!f.isDeclaration()) f.addFnAttr("frame-pointer", "non-leaf");
     if (strictAliasing) addTypeBasedAliasInfo(*module);
     passAggregatesByPointer(*module);
     copyAggregatesInMemory(*module);

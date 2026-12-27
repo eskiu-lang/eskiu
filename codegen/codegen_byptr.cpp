@@ -137,6 +137,7 @@ void CodeGen::passAggregatesByPointer(llvm::Module& m) {
         }
         nf->setAttributes(llvm::AttributeList::get(m.getContext(), al.getFnAttrs(), al.getRetAttrs(), pa));
         nf->takeName(f);
+        if (llvm::DISubprogram* sp = f->getSubprogram()) { f->setSubprogram(nullptr); nf->setSubprogram(sp); }
         if (!f->isDeclaration()) {
             nf->splice(nf->begin(), f);
             llvm::BasicBlock& entry = nf->getEntryBlock();

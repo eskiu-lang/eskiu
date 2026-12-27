@@ -99,6 +99,10 @@ public:
     // may be read through another member, as in C).
     llvm::Value* unionMemberPtr(llvm::Value* base);
 
+    // -g: debug information for the program whose main file is debugInput (codegen_debug.cpp).
+    bool debugInfo = false;
+    std::string debugInput;
+
     // Single-resolver table: post-AsyncTransform type checker's expressionTypeMap.
     // When set, getExprEskiuType returns these resolved types instead of re-deriving.
     const std::map<Expr*, std::string>* resolvedExprTypes = nullptr;
@@ -321,6 +325,42 @@ private:
     std::map<std::string, FunctionDecl*> funcTemplateDecls;
     // Active type param substitutions during template function instantiation
     std::map<std::string, std::string> typeParamOverride;
+
+    // Debug information (codegen_debug.cpp); dbg is null without -g.
+    struct DebugState;
+    std::shared_ptr<DebugState> dbg;
+    void startDebugInfo(const std::string& mainFile, const llvm::Triple& triple);
+    void finishDebugInfo();
+    llvm::DIFile* debugFileFor(const std::string& path);
+    void pushDebugScope();
+    void popDebugScope();
+    // Describe the variable `name` just defined in the current scope (argNo from 1 for a
+    // parameter, 0 for a local).
+    void declareDebugVar(const std::string& name, const std::string& type, unsigned argNo = 0);
+    void declareDebugGlobal(llvm::GlobalVariable* gv, const VarDecl* node, const std::string& type);
+    llvm::DIType* debugType(const std::string& spelling);
+    llvm::DIType* makeDebugType(const std::string& t);
+    llvm::DIType* makeDebugVariant(EnumDecl* ed, const std::string& name, llvm::StructType* st,
+                                   const std::map<std::string, std::string>& subs);
+    llvm::DIType* debugComposite(unsigned tag, const std::string& name, llvm::Type* ty,
+        const std::function<void(llvm::DICompositeType*, llvm::SmallVector<llvm::Metadata*, 8>&)>& members);
+    llvm::DIType* debugMember(llvm::DIScope* parent, const std::string& name, uint64_t offsetBits,
+                              llvm::DIType* type, uint64_t sizeBits);
+    // The body of `fn` is being generated: its subprogram, and the caller's state on exit.
+    struct DebugFunction {
+        CodeGen* cg;
+        std::vector<llvm::DIScope*> scopes;
+        llvm::DebugLoc saved;
+        DebugFunction(CodeGen* c, llvm::Function* fn, const std::string& name, const std::string& file, int line);
+        ~DebugFunction();
+    };
+    // Instructions made during its life are at `at`.
+    struct DbgLoc {
+        CodeGen* cg;
+        llvm::DebugLoc saved;
+        DbgLoc(CodeGen* c, const ASTNode* at);
+        ~DbgLoc();
+    };
 
     // Volatile variable tracking — names of variables declared volatile
     std::set<std::string> volatileVars;

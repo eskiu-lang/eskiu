@@ -285,6 +285,10 @@ static llvm::cl::list<std::string> LinkArgs("link-arg",
     llvm::cl::value_desc("arg"),
     llvm::cl::cat(EskiuCat));
 
+static llvm::cl::opt<bool> DebugInfo("g",
+    llvm::cl::desc("Write debug information (line tables, variables and types) for lldb or gdb"),
+    llvm::cl::cat(EskiuCat));
+
 // Sanitizers: instrument the module (real LLVM passes) and link the runtime.
 static llvm::cl::opt<bool> Asan("asan",
     llvm::cl::desc("Instrument with AddressSanitizer (detects memory errors)"),

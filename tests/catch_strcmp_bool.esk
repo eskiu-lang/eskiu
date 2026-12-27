@@ -1,0 +1,15 @@
+// A program may declare strcmp with another result type: the catch matching still calls it
+// with C's.
+extern int printf(string fmt, ...);
+extern bool strcmp(string a, string b);
+
+struct Oops { int code; }
+
+int main() {
+    try {
+        throw Oops { code: 7 };
+    } catch (Oops e) {
+        printf("caught %d %d\n", e.code, strcmp("a", "a"));
+    }
+    return 0;
+}

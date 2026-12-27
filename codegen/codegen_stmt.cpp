@@ -32,6 +32,7 @@ void CodeGen::runCleanupsToDepth(size_t depth, bool errorPath) {
             if (frame[j].types) varTypeStack = *frame[j].types;
             llvm::BasicBlock* unwind = unwindTarget;
             unwindTarget = frame[j].prevUnwind;
+            DbgLoc at(this, frame[j].body);
             frame[j].body->accept(this);
             unwindTarget = unwind;
             symbolTable = std::move(names);
@@ -104,9 +105,11 @@ void CodeGen::visit(BlockStmt* node) {
 #endif
         if (std::holds_alternative<DeclPtr>(item)) {
             auto decl = std::get<DeclPtr>(item);
+            DbgLoc at(this, decl.get());
             decl->accept(this);
         } else if (std::holds_alternative<StmtPtr>(item)) {
             auto stmt = std::get<StmtPtr>(item);
+            DbgLoc at(this, nodeCast<BlockStmt>(stmt.get()) ? nullptr : stmt.get());
             stmt->accept(this);
         }
     }
@@ -123,6 +126,7 @@ void CodeGen::emitScopedBody(const StmtPtr& body) {
     // body ends, not at the end of the enclosing function or block.
     if (!body) return;
     if (nodeCast<BlockStmt>(body.get())) { body->accept(this); return; }
+    DbgLoc at(this, body.get());
     pushScope();
     cleanupScopes.emplace_back();
     body->accept(this);
@@ -611,6 +615,7 @@ void CodeGen::visit(MatchStmt* node) {
                 builder->CreateStore(val, slot);
                 defineSymbol(arm.bindings[b], slot);
                 defineVarType(arm.bindings[b], substType(ed->payloads[vi][b], subs));
+                declareDebugVar(arm.bindings[b], substType(ed->payloads[vi][b], subs));
             }
         }
         emitScopedBody(arm.body);
@@ -688,8 +693,10 @@ void CodeGen::visit(SwitchStmt* node) {
         // body is left (by `break`, or by falling through into the next case).
         cleanupScopes.emplace_back();
         for (auto& item : node->cases[i].stmts) {
-            if (auto* st = std::get_if<StmtPtr>(&item)) (*st)->accept(this);
-            else std::get<DeclPtr>(item)->accept(this);
+            auto* st = std::get_if<StmtPtr>(&item);
+            ASTNode* n = st ? (ASTNode*)st->get() : std::get<DeclPtr>(item).get();
+            DbgLoc at(this, n);
+            n->accept(this);
             if (hasTerminator(builder->GetInsertBlock())) break;
         }
         if (!blockTerminated())
