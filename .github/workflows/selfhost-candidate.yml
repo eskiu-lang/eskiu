@@ -1,0 +1,212 @@
+name: Self-hosted candidate
+# By hand: ten jobs, four of them on macOS.
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: x86_64
+          - runner: ubuntu-24.04-arm
+            arch: aarch64
+    runs-on: ${{ matrix.runner }}
+    env:
+      ARCHIVE: build/eskiuc-candidate-linux-${{ matrix.arch }}.tar.gz
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - name: Install build and test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake build-essential libssl-dev
+          wget https://apt.llvm.org/llvm.sh
+          chmod +x llvm.sh
+          sudo ./llvm.sh 22
+          sudo apt-get install -y llvm-22-dev clang-22
+          if [[ $(uname -m) == x86_64 ]]; then
+            sudo apt-get install -y gcc-aarch64-linux-gnu qemu-user
+            echo ESKIU_TEST_AARCH64=1 >> "$GITHUB_ENV"
+          fi
+      - name: Build the seed and LLVM C API driver
+        run: |
+          test "$(uname -m)" = '${{ matrix.arch }}'
+          python3 -B tests/selfhost/platform_checks.py
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DLLVM_DIR=/usr/lib/llvm-22/lib/cmake/llvm -DCMAKE_CXX_COMPILER=clang++-22
+          cmake --build build --target eskiuc-selfhost-llvm -j"$(nproc)"
+          tests/selfhost/llvm_c.sh
+      - name: Check both x86-64 ABI profiles
+        if: matrix.arch == 'x86_64'
+        run: tests/selfhost/gcc_bitfields.sh
+      - name: Require a reproducible bootstrap and archive
+        run: tests/selfhost/candidate_bootstrap.sh "$ARCHIVE"
+      - name: Verify candidate grammar and exact diagnostics
+        run: |
+          mkdir build/installed
+          tar -C build/installed -xzf "$ARCHIVE"
+          ESKIUC_CANDIDATE="$PWD/build/installed/bin/eskiuc" tests/selfhost/diag_parity.sh
+          ESKIUC_SELFHOST="$PWD/build/installed/bin/eskiuc" python3 -B tests/selfhost/grammar.py
+      - name: Test installed compiler against the full corpus
+        run: |
+          ESKIU_TEST_INSTALLED_CORPUS=1 tests/selfhost/llvm_distribution.sh "$ARCHIVE"
+          if [[ $(uname -m) == x86_64 ]]; then
+            ESKIU_TEST_INSTALLED_CORPUS=1 ESKIU_C_COMPILER=gcc ESKIU_C_ABI=gcc tests/selfhost/llvm_distribution.sh "$ARCHIVE"
+          fi
+      - name: Compare installed candidate with historical Linux releases
+        if: matrix.arch == 'x86_64'
+        run: |
+          ESKIU_KEEP_BASELINES=build/baselines CC=gcc CLANG=/missing ESKIUC="$PWD/build/installed/bin/eskiuc" CANDIDATE_ROOT="$PWD/build/installed/lib/eskiu" tests/release_baselines.sh
+      - name: Verify native Linux installation and reinstall
+        run: |
+          args=()
+          if [[ $(uname -m) == x86_64 ]]; then
+            args+=(--previous build/baselines/0.17.1.tgz --previous build/baselines/0.18.0.tgz)
+          fi
+          python3 tests/selfhost/native_candidate.py "linux-$(uname -m)" "$ARCHIVE" "${args[@]}" --report build/native.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: candidate-linux-${{ matrix.arch }}
+          path: |
+            build/eskiuc-candidate-linux-*.tar.gz*
+            build/native.json
+          if-no-files-found: error
+
+  macos:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+          - runner: macos-15-intel
+            arch: x86_64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Build and relocate the macOS compiler
+        run: |
+          test "$(uname -m)" = '${{ matrix.arch }}'
+          test "$(sysctl -in sysctl.proc_translated)" != 1
+          brew install llvm@22 cmake dylibbundler
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DLLVM_DIR="$(brew --prefix llvm@22)/lib/cmake/llvm"
+          cmake --build build --target eskiuc-selfhost-llvm -j"$(sysctl -n hw.ncpu)"
+          packaging/selfhost-macos.sh
+      - name: Rehearse macOS package preparation without credentials
+        run: |
+          mkdir build/notary-stage
+          tar -xzf "build/eskiuc-selfhost-macos-$(uname -m).tar.gz" -C build/notary-stage
+          version=$(build/notary-stage/bin/eskiuc --version | awk '{print $2}')
+          python3 packaging/macos_notary.py build/notary-stage --rehearsal --arch "$(uname -m)" --version "$version" --output build/rehearsal.pkg
+      - name: Verify native macOS installation and reinstall
+        run: |
+          python3 tests/selfhost/native_candidate.py "macos-$(uname -m)" "build/eskiuc-selfhost-macos-$(uname -m).tar.gz" --report build/native.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: candidate-${{ matrix.runner }}
+          path: |
+            build/eskiuc-selfhost-macos-*.tar.gz*
+            build/native.json
+          if-no-files-found: error
+
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c
+        with:
+          msystem: MINGW64
+          update: true
+          install: >-
+            mingw-w64-x86_64-toolchain mingw-w64-x86_64-llvm
+            mingw-w64-x86_64-cmake mingw-w64-x86_64-ninja
+            mingw-w64-x86_64-openssl mingw-w64-x86_64-python
+            diffutils git
+      - name: Bootstrap and relocate the Windows compiler
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=g++ -DLLVM_DIR="$MINGW_PREFIX/lib/cmake/llvm"
+          cmake --build build --target eskiuc -j"$(nproc)"
+          tests/selfhost/windows_candidate.sh
+      - name: Verify native Windows installation and reinstall
+        shell: pwsh
+        run: python tests/selfhost/native_candidate.py windows-x86_64 build/eskiuc-candidate-windows-x86_64.zip --report build/native.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: candidate-windows-x86_64
+          path: |
+            build/eskiuc-candidate-windows-*.zip*
+            build/native.json
+          if-no-files-found: error
+
+  clean-install:
+    needs: [linux, macos, windows]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            target: linux-x86_64
+            artifact: candidate-linux-x86_64
+            archive: eskiuc-candidate-linux-x86_64.tar.gz
+          - runner: ubuntu-24.04-arm
+            target: linux-aarch64
+            artifact: candidate-linux-aarch64
+            archive: eskiuc-candidate-linux-aarch64.tar.gz
+          - runner: macos-15
+            target: macos-arm64
+            artifact: candidate-macos-15
+            archive: eskiuc-selfhost-macos-arm64.tar.gz
+          - runner: macos-15-intel
+            target: macos-x86_64
+            artifact: candidate-macos-15-intel
+            archive: eskiuc-selfhost-macos-x86_64.tar.gz
+          - runner: windows-latest
+            target: windows-x86_64
+            artifact: candidate-windows-x86_64
+            archive: eskiuc-candidate-windows-x86_64.zip
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ${{ matrix.artifact }}
+          path: incoming
+      - name: Install Linux runtime dependencies and GCC
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential libffi8 libedit2 libz3-4 libxml2 libzstd1
+      - name: Test extracted candidate on a separate runner
+        shell: bash
+        run: |
+          python=python3
+          if [[ "${{ runner.os }}" == Windows ]]; then python=python; fi
+          "$python" tests/selfhost/native_candidate.py "${{ matrix.target }}" "incoming/${{ matrix.archive }}" --report clean.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: install-${{ matrix.target }}
+          path: clean.json
+          if-no-files-found: error
+
+  candidate-ready:
+    runs-on: ubuntu-24.04
+    if: always()
+    needs: [linux, macos, windows, clean-install]
+    steps:
+      - name: Require every native platform
+        run: |
+          test '${{ needs.linux.result }}' = success
+          test '${{ needs.macos.result }}' = success
+          test '${{ needs.windows.result }}' = success
+          test '${{ needs.clean-install.result }}' = success
+          echo 'Candidate passed the platform checks. Publication requires separate review.' >> "$GITHUB_STEP_SUMMARY"

@@ -330,7 +330,7 @@ The portable unit tests use fixture metadata and cannot certify Apple trust.
 ### Candidate acceptance
 
 The [candidate workflow](https://github.com/eskiu-lang/eskiu/blob/main/.github/workflows/selfhost-candidate.yml)
-runs manually, as a reusable workflow or on relevant changes to main.
+runs manually or as a reusable workflow.
 The `candidate-ready` job requires the Windows job and every Linux and macOS matrix job to
 succeed. Cancellation, failure or a skipped dependency blocks approval.
 The clean-install matrix downloads each artifact on a separate matching
