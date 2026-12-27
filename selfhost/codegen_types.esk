@@ -194,7 +194,10 @@ int cg_ll_layout(Codegen* g, string s, int* pos, int* al) {
                 break;
             }
         }
-        return cg_ll_named(g, cg_sub_str(s, st, pos[0]), al);
+        string name = cg_sub_str(s, st, pos[0]);
+        int nsz = cg_ll_named(g, name, al);
+        free((*void)name);
+        return nsz;
     }
     if (c == 105) {                                                                 // 'iN'
         pos[0] = pos[0] + 1;

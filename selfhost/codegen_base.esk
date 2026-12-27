@@ -435,6 +435,7 @@ string cg_itoa(int n) {
         i = i + 1;
     }
     buf[total] = 0;
+    free((*void)tmp);
     return (string)buf;
 }
 

@@ -330,6 +330,16 @@ struct PPCtx {
     List<int> u_line;
 }
 
+void pp_ctx_uses_free(PPCtx* c) {
+    List_free<int>(&c.u_out);
+    List_free<int>(&c.u_len);
+    List_free<int>(&c.u_src);
+    List_free<string>(&c.u_name);
+    List_free<string>(&c.u_text);
+    List_free<string>(&c.u_file);
+    List_free<int>(&c.u_line);
+}
+
 void pp_ctx_uses_init(PPCtx* c) {
     List_init<int>(&c.u_out, 2);
     List_init<int>(&c.u_len, 2);
@@ -547,6 +557,7 @@ void ppx_record(PPCtx* ctx, string file, int line_no, int lead, string expanded,
             List_push<int>(&g_ppx_def_line, List_get<int>(&ctx.u_line, k));
         }
     }
+    pp_ctx_uses_free(ctx);
     pp_ctx_uses_init(ctx);
 }
 

@@ -5,7 +5,9 @@ string cg_op_try(Codegen* g, string op, string a, string b) {
     List_init<string>(&tys, 2);
     List_push<string>(&tys, a);
     List_push<string>(&tys, b);
-    return cg_op_lookup(g, op, &tys);
+    string r = cg_op_lookup(g, op, &tys);
+    List_free<string>(&tys);
+    return r;
 }
 
 // Resolve a binary/index `op` over operand types to its overload fn name, or "": an exact

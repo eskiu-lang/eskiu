@@ -196,10 +196,15 @@ string cg_subst_ids(string t, List<CgSub>* subs, int* changed) {
                 String_push(&out, '*');
                 stars = stars - 1;
             }
+            free((*void)id);
         } else {
             String_push(&out, (char)c);
             i = i + 1;
         }
+    }
+    if (changed[0] == 0) {
+        String_free(&out);
+        return t;
     }
     return (string)String_cstr(&out);
 }

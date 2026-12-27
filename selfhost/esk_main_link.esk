@@ -47,7 +47,7 @@ int esk_write_ir(EskOpts* o) {
         return 1;
     }
     let ir: String;
-    String_init(&ir, 8192);
+    String_init(&ir, String_len(&o.g.globals) + String_len(&o.g.out) + 64);
     // Otherwise LLVM records the random temporary .ll basename in the ELF FILE symbol.
     if (o.eir_csrc == null && o.eir_asm == 0) {
         String_append(&ir, "source_filename = \"eskiu\"\n");
@@ -55,6 +55,8 @@ int esk_write_ir(EskOpts* o) {
     String_append(&ir, (string)String_cstr(&o.g.globals));
     String_append(&ir, "\n");
     String_append(&ir, (string)String_cstr(&o.g.out));
+    String_free(&o.g.globals);
+    String_free(&o.g.out);
     string irtext = (string)String_cstr(&ir);
     if (o.freestanding == 1) {
         irtext = ir_no_builtins(irtext);

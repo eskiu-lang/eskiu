@@ -89,6 +89,7 @@ int load_inputs(List<string>* infiles, string primary_src, *Program prog) {
         p_init(&p, src, plen);
         p.basedir = str_dir(f);
         parse_into(&p, prog);
+        List_free<Token>(&p.toks);
         if (fi == 0) {
             prog.tr_line = p.tr_line;
             prog.tr_col = p.tr_col;

@@ -108,7 +108,9 @@ string ast_op_name(string op, List<string>* tys) {
     int n = List_len<string>(tys);
     while (i < n) {
         String_push(&out, '_');
-        String_append(&out, ast_ty_mangle(List_get<string>(tys, i)));
+        string m = ast_ty_mangle(List_get<string>(tys, i));
+        String_append(&out, m);
+        free((*void)m);
         i = i + 1;
     }
     return (string)String_cstr(&out);

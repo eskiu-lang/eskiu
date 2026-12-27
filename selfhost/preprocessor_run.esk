@@ -89,6 +89,8 @@ string pp_run(string src, int len, string filename, *int had_err) {
     int in_block = 0;                                // a /* */ comment is open at line start
     int in_str = 0;                                  // a string literal is open at line start
 
+    List<string> no_params;                          // of __LINE__, defined again on each line
+    List_init<string>(&no_params, 1);
     while (i < len) {
         // Read one physical line [start, i) excluding '\n' (getline semantics).
         String line;
@@ -380,7 +382,7 @@ string pp_run(string src, int len, string filename, *int had_err) {
             PPMacro lm;
             lm.name = "__LINE__";
             lm.is_function = 0;
-            List_init<string>(&lm.params, 1);
+            lm.params = no_params;
             lm.file = "";
             lm.line = 0;
             lm.body = (string)String_cstr(&nb);
@@ -401,7 +403,9 @@ string pp_run(string src, int len, string filename, *int had_err) {
                     e0 = e0 + 1;
                 }
                 int blk_start = in_block;
-                string expanded = pp_expand(pp_sub(ls, s0, e0 - s0), tblp, &expanding, &in_block, &ctx);
+                string piece = pp_sub(ls, s0, e0 - s0);
+                string expanded = pp_expand(piece, tblp, &expanding, &in_block, &ctx);
+                free((*void)piece);
                 // A macro call whose arguments continue on the next lines: join them
                 // (newline kept) and expand again (mirrors the C++).
                 int join = ctx.open_call;
@@ -424,6 +428,8 @@ string pp_run(string src, int len, string filename, *int had_err) {
                     joins = joins + 1;
                     ls = pp_sub((string)String_cstr(&line), lead, String_len(&line) - lead);
                     ln = String_len(&line) - lead;
+                    free((*void)expanded);
+                    pp_ctx_uses_free(&ctx);
                     pp_ctx_init(&ctx);
                     ctx.budget = &budget;
                     continue;
@@ -449,8 +455,11 @@ string pp_run(string src, int len, string filename, *int had_err) {
                     pp_scan_imports(expanded, blk_start, filename);
                     pp_define(tblp, fm);
                 }
+                free((*void)expanded);
                 s0 = e0 + 1;
             }
+            pp_ctx_uses_free(&ctx);
+            List_free<string>(&expanding);
             in_str = str_open;
             if (str_open == 0) {
                 in_str = pp_ends_in_string(ls, ln, blk_line);
@@ -484,6 +493,7 @@ string pp_run(string src, int len, string filename, *int had_err) {
             String_push(&out, (char)10);
             e = e + 1;
         }
+        String_free(&line);
     }
     int si = 0;
     while (si < List_len<PPCond>(&stack)) {

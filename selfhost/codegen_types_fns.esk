@@ -593,7 +593,11 @@ string cg_va(string fixed) {
 }
 
 string cg_tmp(Codegen* g) {
-    string r = cg_cat("%t", cg_itoa(g.next));
+    string n = cg_itoa(g.next);
+    string r = cg_cat("%t", n);
+    if (g.next != 0) {   // "0" is a literal
+        free((*void)n);
+    }
     g.next = g.next + 1;
     return r;
 }

@@ -41,6 +41,7 @@ string sema_bare(string t) {
             if (sema_streq(w, "const") == 0) {
                 String_append(&out, w);
             }
+            free((*void)w);
         } else {
             String_push(&out, (char)c);
             i = i + 1;
@@ -136,7 +137,12 @@ string sema_canon(Sema* s, string t0) {
     if (t0 == null) {
         return "";
     }
-    return sema_canon_d(s, sema_bare(t0), 0);
+    string b = sema_bare(t0);
+    string r = sema_canon_d(s, b, 0);
+    if (r != b) {
+        free((*void)b);
+    }
+    return r;
 }
 
 string sema_canon_d(Sema* s, string t, int d) {
@@ -180,10 +186,13 @@ string sema_canon_d(Sema* s, string t, int d) {
         b = b - 1;
     }
     int stars = a + (n - b);
-    string inner = sema_sub_str(t, a, b);
+    string inner = stars == 0 ? t : sema_sub_str(t, a, b);
     string ci = inner;
     if (stars > 0) {
         ci = sema_canon_d(s, inner, d + 1);
+        if (ci != inner) {
+            free((*void)inner);
+        }
     }
     else if (sema_has_lt(inner) == 1) {
         List<string> targs;

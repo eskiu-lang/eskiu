@@ -124,6 +124,8 @@ void cg_emit_fn(Codegen* g, *DeclNode d, string llname, string self_struct) {
     cg_emit(g, (string)String_cstr(&g.entry_buf));
     cg_emit(g, bodytext);
     cg_emit(g, "}\n\n");
+    free((*void)bodytext);
+    String_free(&g.entry_buf);
     g.cur_file = old_file;
 }
 

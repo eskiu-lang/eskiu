@@ -356,6 +356,7 @@ string cg_op_lookup(Codegen* g, string op, List<string>* tys) {
     if (cg_fn_exists(g, nm) == 1) {
         return nm;
     }
+    free((*void)nm);
     if (List_len<CgSub>(&g.opcanon) == 0) {
         return "";
     }
@@ -367,6 +368,8 @@ string cg_op_lookup(Codegen* g, string op, List<string>* tys) {
         i = i + 1;
     }
     string cn = ast_op_name(op, &dt);
+    List_free<string>(&dt);
+    defer free((*void)cn);
     int k = 0;
     while (k < List_len<CgSub>(&g.opcanon)) {
         CgSub sb = List_get<CgSub>(&g.opcanon, k);

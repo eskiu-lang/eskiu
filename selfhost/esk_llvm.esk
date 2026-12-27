@@ -1,7 +1,7 @@
 // LLVM 22 C API. Opaque LLVM references are pointers, LLVMBool is an int.
 extern *void LLVMContextCreate();
 extern void LLVMContextDispose(*void ctx);
-extern *void LLVMCreateMemoryBufferWithMemoryRangeCopy(string data, uint64 len, string name);
+extern *void LLVMCreateMemoryBufferWithMemoryRange(string data, uint64 len, string name, int nul);
 extern void LLVMDisposeMemoryBuffer(*void buf);
 extern int LLVMParseIRInContext2(*void ctx, *void buf, **void mod, *string msg);
 extern int LLVMVerifyModule(*void mod, int action, *string msg);
@@ -212,6 +212,7 @@ string llvm_host_triple() {
     return triple;
 }
 
+// Frees `ir` (allocated by the caller) once the module is built.
 int llvm_object(EskOpts* o, string ir, string path) {
     int level = o.optflag[0] == 0 ? 0 : (int)o.optflag[2] - 48;
     string triple = o.triple[0] == 0 ? llvm_host_triple() : o.triple;
@@ -238,12 +239,13 @@ int llvm_object(EskOpts* o, string ir, string path) {
     defer LLVMDisposeTargetMachine(tm);
     *void ctx = LLVMContextCreate();
     defer LLVMContextDispose(ctx);
-    *void buf = LLVMCreateMemoryBufferWithMemoryRangeCopy(ir, (uint64)cstr_len(ir), "eskiu");
+    *void buf = LLVMCreateMemoryBufferWithMemoryRange(ir, (uint64)cstr_len(ir), "eskiu", 1);
     defer LLVMDisposeMemoryBuffer(buf);
     *void mod = null;
     if (LLVMParseIRInContext2(ctx, buf, &mod, &msg) != 0) {
         return llvm_report(msg);
     }
+    free((*void)ir);
     defer LLVMDisposeModule(mod);
     LLVMSetTarget(mod, triple);
     *void layout = LLVMCreateTargetDataLayout(tm);
