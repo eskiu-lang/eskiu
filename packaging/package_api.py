@@ -38,8 +38,13 @@ def deprecated(repo, tag):
     return set(re.findall(r'([A-Za-z_]\w*)\s*(?:<[^>()]*>)?\s*\(', source)) - {'deprecated'}
 
 
-def may_remove(since, version):
-    old, new = ([int(n) for n in v.lstrip('v').split('.')[:2]] for v in (since, version))
+def parse_version(text):
+    """(major, minor) of X.Y or X.Y.Z, with or without a `v` and a -suffix; None otherwise."""
+    match = re.fullmatch(r'v?([0-9]+)\.([0-9]+)(\.[0-9]+)?(-[0-9A-Za-z.-]+)?', text)
+    return match and (int(match[1]), int(match[2]))
+
+
+def may_remove(old, new):
     return new[0] > old[0] or (old[0] == 0 and new[1] > old[1])
 
 
@@ -52,8 +57,9 @@ def main():
     args = parser.parse_args()
     repo = args.package.resolve()
     since = args.since or git(repo, 'describe', '--tags', '--abbrev=0').stdout.strip()
-    if args.version and not all(re.match(r'v?\d+\.\d+', v) for v in (since, args.version)):
-        sys.exit(f'{repo.name}: --version compares versions, and {since} or {args.version} is not one')
+    versions = [parse_version(v) for v in (since, args.version)] if args.version else None
+    if versions and None in versions:
+        sys.exit(f'{repo.name}: --version compares versions like 1.2.3, and {since} or {args.version} is not one')
     before = git(repo, 'show', f'{since}:docs/api.md')
     if not since or before.returncode:
         sys.exit(f'{repo.name}: no released API reference to compare with')
@@ -73,7 +79,7 @@ def main():
     for module, name in sorted(old.keys() - new.keys()):
         if name in names:
             print(f'moved    {name} (was in {module})')
-        elif args.version and not may_remove(since, args.version):
+        elif versions and not may_remove(*versions):
             print(f'REMOVED  {name} from {module}: {args.version} may not remove names')
             failed = True
         elif name in notified:
