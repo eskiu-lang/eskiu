@@ -9,6 +9,9 @@
 # 190 MB, checked against a pinned SHA-256) into %USERPROFILE%\.eskiu\toolchain, where
 # eskiuc finds it.
 #
+#   ESKIU_ARCHIVE       trusted offline ZIP with adjacent .sha256, no PATH or toolchain changes
+#   ESKIU_ROLLBACK      1 restores the previous compiler installation
+#   ESKIU_RECOVER       1 finishes recovery and exits without downloading
 #   ESKIU_VERSION       the release tag to install (default: the latest), e.g. v0.14.0
 #   ESKIU_PREFIX        where to unpack it (default: %USERPROFILE%\.eskiu)
 #   ESKIU_TOOLCHAIN     1: install llvm-mingw even with a C driver on PATH; 0: never
@@ -29,49 +32,239 @@ $base = if ($version -eq 'latest') { "https://github.com/$repo/releases/latest/d
         else { "https://github.com/$repo/releases/download/$version" }
 $prefix = if ($env:ESKIU_PREFIX) { $env:ESKIU_PREFIX } else { Join-Path $env:USERPROFILE '.eskiu' }
 
+$prefix = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($prefix)
+$state = Join-Path $prefix '.eskiu-installer'
+$pending = Join-Path $state 'pending'
+$previous = Join-Path $state 'previous'
+$retired = Join-Path $state 'retired'
+$discard = Join-Path $state 'discard'
+$build = Join-Path $state 'build'
+$current = Join-Path $state 'manifest.json'
+$replacement = Join-Path $state 'replacement'
+$spare = Join-Path $state 'spare'
+
+function Assert-NoLink([string]$Path) {
+    $item = Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
+    if ($item -and ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        throw "Unsafe link: $Path"
+    }
+}
+function Get-PackagePath([string]$Name) {
+    if ($Name -notmatch '^(bin|lib|share)/[a-z0-9_./+@-]+$' -or
+        $Name -match '(\./|\.$|//|/$)' -or $Name -eq 'bin/ui.exe') {
+        throw "Unsafe package path: $Name"
+    }
+    $target = $prefix
+    foreach ($component in $Name.Split('/')) {
+        $target = Join-Path $target $component
+        Assert-NoLink $target
+    }
+    if ([IO.Directory]::Exists($target)) { throw "Expected file: $target" }
+    return $target
+}
+function Get-Digest([string]$Path) {
+    if (![IO.File]::Exists($Path)) { return '-' }
+    return (Get-FileHash -Algorithm SHA256 -LiteralPath $Path).Hash
+}
+function Set-PackageFile([string]$Source, [string]$Target) {
+    [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($Target))
+    [IO.File]::Copy($Source, $replacement, $true)
+    if ([IO.File]::Exists($Target)) {
+        [IO.File]::Delete($spare)
+        [IO.File]::Replace($replacement, $Target, $spare)
+    } else {
+        [IO.File]::Move($replacement, $Target)
+    }
+}
+function Read-Journal([string]$Dir) {
+    return (Get-Content -Raw -LiteralPath (Join-Path $Dir 'journal.json') | ConvertFrom-Json)
+}
+function Test-Restore([string]$Dir, [bool]$Recover) {
+    foreach ($change in (Read-Journal $Dir).Changes) {
+        $actual = Get-Digest (Get-PackagePath $change.Name)
+        if ($actual -ne $change.After -and !($Recover -and $actual -eq $change.Before)) {
+            throw "Local change blocks restore: $($change.Name)"
+        }
+        $backup = Join-Path $Dir "files/$($change.Name)"
+        if ($change.Before -ne '-' -and (Get-Digest $backup) -ne $change.Before) {
+            throw "Invalid backup: $backup"
+        }
+    }
+}
+function Restore-Installation {
+    if ([IO.Directory]::Exists($pending)) {
+        Write-Host 'Restoring interrupted installation ...'
+        Test-Restore $pending $true
+        foreach ($change in (Read-Journal $pending).Changes) {
+            $dest = Get-PackagePath $change.Name
+            if ((Get-Digest $dest) -eq $change.Before) { continue }
+            if ($change.Before -eq '-') {
+                [IO.File]::Delete($dest)
+            } else {
+                Set-PackageFile (Join-Path $pending "files/$($change.Name)") $dest
+            }
+        }
+        Set-PackageFile (Join-Path $pending 'old.json') $current
+        [IO.Directory]::Move($pending, $discard)
+    }
+    if ([IO.Directory]::Exists($retired) -and ![IO.Directory]::Exists($previous)) {
+        [IO.Directory]::Move($retired, $previous)
+    }
+    foreach ($dir in $discard, $retired, $build) {
+        if ([IO.Directory]::Exists($dir)) { [IO.Directory]::Delete($dir, $true) }
+    }
+    [IO.File]::Delete($replacement)
+    [IO.File]::Delete($spare)
+}
+function Install-Compiler {
+    [void][IO.Directory]::CreateDirectory($build)
+    $old = Join-Path $build 'old.json'
+    if ([IO.File]::Exists($current)) { [IO.File]::Copy($current, $old) }
+    else { [IO.File]::WriteAllText($old, '{}') }
+    $owned = Get-Content -Raw -LiteralPath $old | ConvertFrom-Json
+    $next = @{}
+    foreach ($entry in Get-ChildItem -LiteralPath $stage -File -Force -Recurse) {
+        $name = $entry.FullName.Substring($stage.Length + 1).Replace('\','/')
+        $next[$name] = Get-Digest $entry.FullName
+    }
+    $removed = @{}
+    foreach ($property in $owned.PSObject.Properties) {
+        if (!$next.ContainsKey($property.Name)) { $removed[$property.Name] = $property.Value }
+    }
+    $changes = @(
+        foreach ($name in (@($next.Keys) + @($removed.Keys) | Sort-Object)) {
+            $target = Get-PackagePath $name
+            $before = Get-Digest $target
+            $after = $next[$name]
+            if ($removed.ContainsKey($name)) {
+                if ($before -ne $removed[$name]) {
+                    Write-Warning "Keeping local change: $name"
+                    continue
+                }
+                $after = '-'
+            }
+            if ($before -eq $after) { continue }
+            if ($before -ne '-') {
+                $backup = Join-Path $build "files/$name"
+                [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($backup))
+                [IO.File]::Copy($target, $backup)
+            }
+            @{ Name=$name; Before=$before; After=$after }
+        }
+    )
+    if (!$changes.Count -and !$removed.Count -and [IO.File]::Exists($current) -and
+        !($next.Keys | Where-Object { $owned.$_ -ne $next[$_] })) {
+        [IO.Directory]::Delete($build, $true)
+        return Read-EskiuVersion $exe
+    }
+    $journal = @{ HadCompiler=[IO.File]::Exists($exe); Changes=$changes }
+    [IO.File]::WriteAllText((Join-Path $build 'journal.json'), ($journal | ConvertTo-Json -Depth 4))
+    [IO.File]::WriteAllText((Join-Path $build 'new.json'), ($next | ConvertTo-Json))
+    # Only complete journals become visible. The last rename commits the update.
+    [IO.Directory]::Move($build, $pending)
+    try {
+        foreach ($change in $changes) {
+            $dest = Get-PackagePath $change.Name
+            if ((Get-Digest $dest) -ne $change.Before) { throw "File changed during update: $dest" }
+            if ($change.After -eq '-') { [IO.File]::Delete($dest) }
+            else { Set-PackageFile (Join-Path $stage $change.Name) $dest }
+        }
+        $result = Read-EskiuVersion $exe
+        Set-PackageFile (Join-Path $pending 'new.json') $current
+        if ([IO.Directory]::Exists($previous)) { [IO.Directory]::Move($previous, $retired) }
+        [IO.Directory]::Move($pending, $previous)
+        return $result
+    } finally {
+        Restore-Installation
+    }
+}
+
+$lock = $null
 $tmp = Join-Path ([IO.Path]::GetTempPath()) ('eskiu-' + [Guid]::NewGuid())
 New-Item -ItemType Directory -Path $tmp | Out-Null
 try {
-    $zip = Join-Path $tmp $asset
-    Write-Host "Downloading $asset ($version) ..."
-    Invoke-WebRequest -Uri "$base/$asset" -OutFile $zip -UseBasicParsing
-
-    $sums = $null
-    try { $sums = Invoke-RestMethod -Uri "$base/SHA256SUMS" -UseBasicParsing } catch { }
-    if ($sums) {
-        if ($sums -is [byte[]]) { $sums = [Text.Encoding]::UTF8.GetString($sums) }
-        $line = ($sums -split "`n") | Where-Object { $_ -match " \*?$([regex]::Escape($asset))\s*$" } | Select-Object -First 1
-        if ($line) {
-            $expected = ($line -split '\s+')[0].ToLower()
-            $actual = (Get-FileHash -Algorithm SHA256 -Path $zip).Hash.ToLower()
-            if ($expected -ne $actual) { Write-Error "Checksum mismatch for $asset (expected $expected, got $actual)." }
-            Write-Host 'Checksum verified.'
+    # Verify the compiler and standard library before modifying the existing prefix.
+    function Read-EskiuVersion([string]$Compiler) {
+        if ($IsLinux -and $env:ESKIU_ARCHIVE) {
+            $result = & wine64 $Compiler --version
         } else {
-            Write-Warning "No checksum entry for $asset in SHA256SUMS; skipping verification."
+            $result = & $Compiler --version
+        }
+        if ($LASTEXITCODE -ne 0 -or "$result" -notmatch '^Eskiu [0-9]') {
+            throw "Compiler cannot run: $Compiler"
+        }
+        return $result
+    }
+    Assert-NoLink $state
+    [void][IO.Directory]::CreateDirectory($state)
+    foreach ($reserved in $pending, $previous, $build, $discard, $retired, $current, $replacement, $spare, (Join-Path $state 'lock')) {
+        Assert-NoLink $reserved
+    }
+    $lock = [IO.File]::Open((Join-Path $state 'lock'), 'OpenOrCreate', 'ReadWrite', 'None')
+    $relativeExe = 'bin/eskiuc.exe'
+    $bin = Join-Path $prefix 'bin'
+    $exe = Join-Path $prefix $relativeExe
+    Restore-Installation
+    if ($env:ESKIU_ROLLBACK -eq '1') {
+        if (![IO.Directory]::Exists($previous) -or !(Read-Journal $previous).HadCompiler) {
+            throw 'No previous installation.'
+        }
+        Test-Restore $previous $false
+        [IO.Directory]::Move($previous, $pending)
+        Restore-Installation
+        Read-EskiuVersion $exe
+        return
+    }
+    if ($env:ESKIU_RECOVER -eq '1') { return }
+    $zip = Join-Path $tmp $asset
+    if ($env:ESKIU_ARCHIVE) {
+        if ($env:ESKIU_WITH_UI -eq '1' -or $env:ESKIU_TOOLCHAIN -eq '1') {
+            throw 'Offline installation supports the compiler only.'
+        }
+        Copy-Item -LiteralPath $env:ESKIU_ARCHIVE -Destination $zip
+        $manifest = Get-Content -Raw -LiteralPath "$env:ESKIU_ARCHIVE.sha256"
+        $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash.ToLowerInvariant()
+        $name = [IO.Path]::GetFileName($env:ESKIU_ARCHIVE)
+        if ($manifest.TrimEnd([char[]]"`r`n") -cne "$hash  $name") {
+            throw 'Invalid local archive checksum.'
         }
     } else {
-        Write-Warning "No SHA256SUMS published for $version; skipping checksum verification."
+        Write-Host "Downloading $asset ($version) ..."
+        Invoke-WebRequest -Uri "$base/$asset" -OutFile $zip -UseBasicParsing
+
+        $sums = $null
+        try { $sums = Invoke-RestMethod -Uri "$base/SHA256SUMS" -UseBasicParsing } catch { }
+        if ($sums) {
+            if ($sums -is [byte[]]) { $sums = [Text.Encoding]::UTF8.GetString($sums) }
+            $line = ($sums -split "`n") | Where-Object { $_ -match " \*?$([regex]::Escape($asset))\s*$" } | Select-Object -First 1
+            if ($line) {
+                $expected = ($line -split '\s+')[0].ToLower()
+                $actual = (Get-FileHash -Algorithm SHA256 -Path $zip).Hash.ToLower()
+                if ($expected -ne $actual) { Write-Error "Checksum mismatch for $asset (expected $expected, got $actual)." }
+                Write-Host 'Checksum verified.'
+            } else {
+                Write-Warning "No checksum entry for $asset in SHA256SUMS; skipping verification."
+            }
+        } else {
+            Write-Warning "No SHA256SUMS published for $version; skipping checksum verification."
+        }
     }
 
-    # Replace an earlier install's files, not anything else in the prefix.
-    New-Item -ItemType Directory -Force -Path $prefix | Out-Null
-    # The ui tool, when installed, is kept across an update of eskiuc.
-    $uiExe = Join-Path $prefix 'bin\ui.exe'
-    $uiKeep = Join-Path $tmp 'ui.exe'
-    if (Test-Path $uiExe) { Copy-Item $uiExe $uiKeep }
-    foreach ($dir in 'bin', 'lib') {
-        $old = Join-Path $prefix $dir
-        if (Test-Path $old) { Remove-Item -Recurse -Force $old }
+    $stage = Join-Path $tmp 'stage'
+    Expand-Archive -LiteralPath $zip -DestinationPath $stage
+    foreach ($file in $relativeExe, 'lib/eskiu/stdlib/result.esk') {
+        if (-not (Test-Path -LiteralPath (Join-Path $stage $file) -PathType Leaf)) {
+            throw "Incomplete compiler archive: $file"
+        }
     }
-    Expand-Archive -Path $zip -DestinationPath $prefix -Force
-    if (Test-Path $uiKeep) { Copy-Item $uiKeep $uiExe }
+    $null = Read-EskiuVersion (Join-Path $stage $relativeExe)
+    $installed = Install-Compiler
+    Write-Host "Installed $installed to $exe"
 } finally {
+    if ($lock) { $lock.Dispose() }
     Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
 }
-
-$bin = Join-Path $prefix 'bin'
-$exe = Join-Path $bin 'eskiuc.exe'
-if (-not (Test-Path $exe)) { Write-Error "The archive did not contain bin\eskiuc.exe." }
+if ($env:ESKIU_ARCHIVE) { return }
 
 $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
 $parts = if ($userPath) { $userPath -split ';' } else { @() }
@@ -81,8 +274,6 @@ if ($parts -notcontains $bin) {
 }
 $env:Path = "$bin;$env:Path"
 
-$installed = & $exe --version
-Write-Host "Installed $installed to $exe"
 
 # The ui tool (eskiu-packages/ui): one binary, bin\ui.exe, next to eskiuc.
 if ($env:ESKIU_WITH_UI -eq '1') {
