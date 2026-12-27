@@ -290,7 +290,11 @@ void AsyncLowering::emitDecls(std::vector<DeclPtr>& out) {
         if (ty::Type::parse(fn->params[i].first).isFn()) ctorFn->paramEscaping[i] = true;
     ctorFn->typeParams = tps;
     ctorFn->constraints = fn->constraints;
-    ctorFn->sourceFile = fn->sourceFile;
+    for (auto& f : {ctorFn, resumeFn, stepFn})
+        if (f) {
+            f->sourceFile = fn->sourceFile; f->line = fn->line; f->col = fn->col;
+            placeAt(f->body.get(), fn);
+        }
 
     // ── Emit frame struct + resume + constructor in place of the async fn ─
     auto frameDecl = std::make_shared<StructDecl>(frameName, fields);

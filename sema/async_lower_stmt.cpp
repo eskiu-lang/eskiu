@@ -25,6 +25,18 @@ void AsyncLowering::lowerBody() {
 }
 
 int AsyncLowering::lowerItem(BlockItem& it, int cur) {
+    // What it adds to the states has its position.
+    std::vector<size_t> had;
+    for (const auto& st : states) had.push_back(st.size());
+    const ASTNode* from = std::holds_alternative<DeclPtr>(it) ? (const ASTNode*)std::get<DeclPtr>(it).get()
+                                                              : std::get<StmtPtr>(it).get();
+    int next = lowerItemKind(it, cur);
+    for (size_t i = 0; i < states.size(); ++i)
+        for (size_t k = i < had.size() ? had[i] : 0; k < states[i].size(); ++k) placeItem(states[i][k], from);
+    return next;
+}
+
+int AsyncLowering::lowerItemKind(BlockItem& it, int cur) {
     if (std::holds_alternative<DeclPtr>(it)) {
         auto* vd = nodeCast<VarDecl>(std::get<DeclPtr>(it).get());
         if (!vd) return cur;

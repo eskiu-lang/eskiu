@@ -42,6 +42,9 @@ StmtPtr exprStmt(ExprPtr e);
 StmtPtr assign(ExprPtr lhs, ExprPtr rhs);
 
 StmtPtr ret(ExprPtr v);
+// A node made in place of `from` is at its position, for the errors and -g.
+void placeAt(ASTNode* made, const ASTNode* from);
+void placeItem(BlockItem& made, const ASTNode* from);
 
 // Rename frame-hoisted locals (params + body locals) to `fr.<name>` member accesses
 // throughout an expression, in place. Recurses via the shared child enumeration
@@ -430,6 +433,7 @@ private:
     StmtPtr breakUnless(ExprPtr c);
     StmtPtr withPre(std::vector<BlockItem>& pre, StmtPtr st);
     StmtPtr desugarStmt(const StmtPtr& s);
+    StmtPtr desugarStmtKind(const StmtPtr& s);
     StmtPtr desugarExpr(ExprStmt* es, const StmtPtr& s, std::vector<BlockItem>& pre);
     StmtPtr desugarReturn(ReturnStmt* rs, const StmtPtr& s, std::vector<BlockItem>& pre);
     StmtPtr desugarThrow(ThrowStmt* ts, const StmtPtr& s, std::vector<BlockItem>& pre);
@@ -463,9 +467,11 @@ private:
     void emitExit(int st, size_t downTo, int target, bool complete);
     StmtPtr initField(VarDecl* vd);
     StmtPtr rewritePlain(const StmtPtr& s);
+    StmtPtr rewritePlainKind(const StmtPtr& s);
 
     // Statements into states (async_lower_stmt.cpp).
     int lowerItem(BlockItem& it, int cur);
+    int lowerItemKind(BlockItem& it, int cur);
     int lowerSeq(const std::vector<BlockItem>& its, int entry);
     int lowerStmt(const StmtPtr& s, int cur);
     int lowerReturn(ReturnStmt* rs, int cur);

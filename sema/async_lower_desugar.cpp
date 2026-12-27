@@ -149,6 +149,12 @@ StmtPtr AsyncLowering::withPre(std::vector<BlockItem>& pre, StmtPtr st) {
 
 StmtPtr AsyncLowering::desugarStmt(const StmtPtr& s) {
     if (!s) return s;
+    StmtPtr made = desugarStmtKind(s);
+    placeAt(made.get(), s.get());
+    return made;
+}
+
+StmtPtr AsyncLowering::desugarStmtKind(const StmtPtr& s) {
     std::vector<BlockItem> pre;
     if (auto* es = nodeCast<ExprStmt>(s.get())) return desugarExpr(es, s, pre);
     if (auto* rs = nodeCast<ReturnStmt>(s.get())) return desugarReturn(rs, s, pre);

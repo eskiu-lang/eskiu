@@ -26,6 +26,19 @@ StmtPtr assign(ExprPtr lhs, ExprPtr rhs) { return exprStmt(binop(std::move(lhs),
 
 StmtPtr ret(ExprPtr v) { return std::make_shared<ReturnStmt>(std::move(v)); }
 
+void placeAt(ASTNode* made, const ASTNode* from) {
+    if (!made || !from || made->line) return;
+    made->line = from->line;
+    made->col = from->col;
+    if (auto* b = nodeCast<BlockStmt>(made))
+        for (auto& it : b->items) placeItem(it, from);
+}
+
+void placeItem(BlockItem& made, const ASTNode* from) {
+    if (std::holds_alternative<DeclPtr>(made)) placeAt(std::get<DeclPtr>(made).get(), from);
+    else placeAt(std::get<StmtPtr>(made).get(), from);
+}
+
 void rewrite(ExprPtr& e, const std::set<std::string>& vars) {
     if (!e) return;
     if (auto* id = nodeCast<IdentExpr>(e.get())) {

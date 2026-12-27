@@ -227,12 +227,18 @@ StmtPtr AsyncLowering::initField(VarDecl* vd) {
 }
 
 StmtPtr AsyncLowering::rewritePlain(const StmtPtr& s) {
+    StmtPtr made = rewritePlainKind(s);
+    placeAt(made.get(), s.get());
+    return made;
+}
+
+StmtPtr AsyncLowering::rewritePlainKind(const StmtPtr& s) {
     if (auto* b = nodeCast<BlockStmt>(s.get())) {
         std::vector<BlockItem> out2;
         for (auto& it : b->items) {
             if (std::holds_alternative<DeclPtr>(it)) {
                 auto* vd = nodeCast<VarDecl>(std::get<DeclPtr>(it).get());
-                if (vd) out2.push_back(initField(vd));
+                if (vd) { out2.push_back(initField(vd)); placeItem(out2.back(), vd); }
             } else out2.push_back(rewritePlain(std::get<StmtPtr>(it)));
         }
         return std::make_shared<BlockStmt>(out2);
@@ -293,7 +299,7 @@ StmtPtr AsyncLowering::rewritePlain(const StmtPtr& s) {
             for (auto& it : c.stmts) {
                 if (std::holds_alternative<DeclPtr>(it)) {
                     auto* vd = nodeCast<VarDecl>(std::get<DeclPtr>(it).get());
-                    if (vd) nc.stmts.push_back(initField(vd));
+                    if (vd) { nc.stmts.push_back(initField(vd)); placeItem(nc.stmts.back(), vd); }
                 } else nc.stmts.push_back(rewritePlain(std::get<StmtPtr>(it)));
             }
             out2->cases.push_back(nc);
