@@ -3,6 +3,8 @@
 Reads docs/api.md, which tools/gen_api.py writes and each package's CI keeps current, so
 nothing is built. A declaration that is gone, or whose text differs, is listed. One that is
 gone must have been `deprecated` in the released tag; otherwise the exit status is 1.
+With --version, the version about to be released, it must also be one that may remove
+names: a new minor before 1.0, a new major from then on (docs/lang/stability.md).
 Changed declarations need a person: a new optional parameter or field is compatible, a new
 required one is not.
 """
@@ -36,14 +38,22 @@ def deprecated(repo, tag):
     return set(re.findall(r'([A-Za-z_]\w*)\s*(?:<[^>()]*>)?\s*\(', source)) - {'deprecated'}
 
 
+def may_remove(since, version):
+    old, new = ([int(n) for n in v.lstrip('v').split('.')[:2]] for v in (since, version))
+    return new[0] > old[0] or (old[0] == 0 and new[1] > old[1])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     parser.add_argument('package', type=Path, help='checkout of the package')
     parser.add_argument('--since', help='released tag to compare with (default: the latest)')
     parser.add_argument('--to', help='tag or commit to check (default: the working tree)')
+    parser.add_argument('--version', help='version about to be released')
     args = parser.parse_args()
     repo = args.package.resolve()
     since = args.since or git(repo, 'describe', '--tags', '--abbrev=0').stdout.strip()
+    if args.version and not all(re.match(r'v?\d+\.\d+', v) for v in (since, args.version)):
+        sys.exit(f'{repo.name}: --version compares versions, and {since} or {args.version} is not one')
     before = git(repo, 'show', f'{since}:docs/api.md')
     if not since or before.returncode:
         sys.exit(f'{repo.name}: no released API reference to compare with')
@@ -63,6 +73,9 @@ def main():
     for module, name in sorted(old.keys() - new.keys()):
         if name in names:
             print(f'moved    {name} (was in {module})')
+        elif args.version and not may_remove(since, args.version):
+            print(f'REMOVED  {name} from {module}: {args.version} may not remove names')
+            failed = True
         elif name in notified:
             print(f'removed  {name} (deprecated in {since})')
         else:
