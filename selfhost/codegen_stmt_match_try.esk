@@ -149,6 +149,7 @@ void cg_stmt_match(Codegen* g, *StmtNode st) {
         *StmtNode arm = List_get<*StmtNode>(&st.items, i);
         string vn = cg_arm_var(arm.name);
         int lbase = List_len<CgLocal>(&g.locals);     // arm-scoped bindings
+        cg_dbg_push(g);
         CgVariant var = cg_find_variant_in(g, vn, enm);
         List<string> binds;
         List_init<string>(&binds, 2);
@@ -195,12 +196,14 @@ void cg_stmt_match(Codegen* g, *StmtNode st) {
                 cg_emit(g, slot);
                 cg_emit(g, "\n");
                 cg_add_local(g, List_get<string>(&binds, j), slot, fty, fety);
+                cg_dbg_var(g, List_get<string>(&binds, j), slot, fety, 0);
                 j = j + 1;
             }
         }
         cg_scoped_stmt(g, arm.s1);
         cg_br(g, l_end);
         cg_locals_trunc(g, lbase);
+        cg_dbg_pop(g);
         i = i + 1;
     }
     cg_label(g, l_end);
@@ -369,6 +372,7 @@ void cg_stmt_try(Codegen* g, *StmtNode st) {
             // into a fresh, unthrown exception (its size is at offset 0) for a later
             // rethrow, and release the caught one.
             int cbase = List_len<CgLocal>(&g.locals);
+            cg_dbg_push(g);
             string esz = cg_tmp(g);
             cg_emit(g, "  ");
             cg_emit(g, esz);
@@ -400,10 +404,12 @@ void cg_stmt_try(Codegen* g, *StmtNode st) {
             cg_emit(g, eslot);
             cg_emit(g, "\n");
             cg_add_local(g, cname, eslot, "ptr", ctype);
+            cg_dbg_var(g, cname, eslot, ctype, 0);
             cg_emit(g, "  call void @__cxa_end_catch()\n");
             cg_stmt(g, c.s1);
             cg_br(g, ldone);
             cg_locals_trunc(g, cbase);
+            cg_dbg_pop(g);
             cg_label(g, cg_lbl(g));
             ci = ci + 1;
             continue;
@@ -437,6 +443,7 @@ void cg_stmt_try(Codegen* g, *StmtNode st) {
             cg_label(g, hbl);
         }
         int lbase = List_len<CgLocal>(&g.locals);
+        cg_dbg_push(g);
         if (ctype[0] != 0) {
             string cty = cg_lltype(g, ctype);
             string cps = cg_tmp(g);                        // the payload, by the catch type
@@ -462,6 +469,7 @@ void cg_stmt_try(Codegen* g, *StmtNode st) {
             cg_emit(g, cslot);
             cg_emit(g, "\n");
             cg_add_local(g, cname, cslot, cty, ctype);
+            cg_dbg_var(g, cname, cslot, ctype, 0);
         }
         int has_txt = cg_has_extext_s(c.s1);
         if (has_txt == 1) {
@@ -499,6 +507,7 @@ void cg_stmt_try(Codegen* g, *StmtNode st) {
         cg_cleanups_trunc(g, cmark);
         cg_br(g, ldone);
         cg_locals_trunc(g, lbase);
+        cg_dbg_pop(g);
         cg_label(g, nbl);
         ci = ci + 1;
     }

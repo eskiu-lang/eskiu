@@ -101,6 +101,20 @@ string al_tps = "";
     return s;
 }
 
+// A statement made in place of `from` is at its position, for the errors and -g.
+*StmtNode al_place_at(*StmtNode made, *StmtNode from) {
+    if (made != null && from != null && made.line == 0) {
+        made.line = from.line;
+        made.col = from.col;
+        if (made.kind == SK_BLOCK) {
+            for (i in 0..made.items.size) {
+                al_place_at(made.items.data[i], from);
+            }
+        }
+    }
+    return made;
+}
+
 *StmtNode al_block(List<*StmtNode>* items) {
     *StmtNode s = alloc<StmtNode>(1);
     s.kind = SK_BLOCK;

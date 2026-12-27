@@ -281,6 +281,7 @@ struct Codegen {
     int wintgt;              // 1: a Windows target (mingw SEH exception personality)
     int darwin;              // 1: a Darwin target (stderr is `__stderrp`)
     int emscripten;          // 1: emscripten (its runtime hands the thrown object to a landingpad)
+    string fn_attrs;         // attributes of every function: the frame record on ARM64, as clang does
     int bigend;              // 1: a big-endian AArch64 target (aarch64_be)
     int x86ri;               // 32-bit x86: a small aggregate result comes back in registers
     int x86ws;               // 32-bit x86: MSVC's struct rules (no float/double-in-ST0 result)
@@ -290,6 +291,26 @@ struct Codegen {
     int tactive;             // the stamp of the `?:` tree being emitted (0 = none, see cg_tern_begin)
     int bactive;             // the stamp of the binary expression being emitted (0 = none)
     List<string> vols;       // names of `volatile` variables (C++ volatileVars)
+    // Debug information (-g, codegen_debug.esk)
+    int dbg;                 // on
+    int dbg_opt;             // the program is optimized
+    *Program dbg_prog;
+    int dbg_n;               // the next metadata number
+    String dbg_md;           // the metadata nodes made so far
+    String dbg_globals;      // the globals' nodes: "!7, !12"
+    List<CgSub> dbg_files;   // path -> node
+    List<CgSub> dbg_types;   // type spelling -> node
+    int dbg_unit_file;       // the main file's node
+    int dbg_fnty;            // the node every function has as its type
+    int dbg_sp;              // the subprogram of the function being emitted (0 = none) ...
+    int dbg_sp_line;         // ... its line and its file's node
+    int dbg_file;
+    List<int> dbg_scopes;    // the scopes open in it, innermost last
+    int dbg_line;            // the location of what is being emitted (0 = none)
+    int dbg_col;
+    int dbg_mline;           // the last one written to the text (cg_dbg_mark)
+    int dbg_mcol;
+    int dbg_mscope;
     // Name indexes over the lists above (NameIdx, ast.esk), kept in step with every push
     // (the cg_push_* helpers), so a lookup by name does not scan the list.
     NameIdx fns_ix;

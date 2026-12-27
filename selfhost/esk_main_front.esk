@@ -259,6 +259,9 @@ int esk_codegen(EskOpts* o) {
     }
     o.g.fp_contract = o.fp_contract;
     o.g.strict_alias = o.strict_alias;
+    if (o.debug == 1) {
+        cg_dbg_start(&o.g, o.infile, o.optflag[0] != 0 && o.optflag[2] != '0' ? 1 : 0);
+    }
     if (o.eir_csrc == null) {
         cg_program(&o.g, o.prog);
     } else {

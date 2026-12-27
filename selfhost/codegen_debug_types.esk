@@ -1,0 +1,303 @@
+// codegen_debug_types.esk: the types of -g (part of codegen_debug.esk, imported in order)
+
+// Does the instruction at text[p..e) call a function (`call`, `invoke`, with or without a result)?
+int cg_dbg_is_call(string text, int p, int e) {
+    if ((int)text[p] == 37) {                     // `%t = call ...`
+        while (p < e && (int)text[p] != 61) {
+            p = p + 1;
+        }
+        p = p + 2;
+    }
+    string s = (string)((*char)text + p);
+    return cg_has_prefix(s, "call ") == 1 || cg_has_prefix(s, "invoke ") == 1 || cg_has_prefix(s, "tail call ") == 1 ? 1 : 0;
+}
+
+int cg_dbg_basic(Codegen* g, string name, int bits, string encoding) {
+    string t = cg_cat("!DIBasicType(name: ", cg_dbg_str(name));
+    t = cg_cat(t, cg_dbg_kv("size", cg_itoa(bits)));
+    return cg_dbg_node(g, cg_cat(t, cg_cat(cg_dbg_kv("encoding", encoding), ")")));
+}
+
+int cg_dbg_pointer(Codegen* g, int to) {
+    string t = cg_cat("!DIDerivedType(tag: DW_TAG_pointer_type, baseType: ", cg_dbg_ref(to));
+    return cg_dbg_node(g, cg_cat(t, cg_cat(cg_dbg_kv("size", cg_itoa(g.ptrsz * 8)), ")")));
+}
+
+// The nodes of a struct-like type: its number is taken before its members are made, which
+// can point back to it.
+struct CgDbgRec {
+    int id;
+    String members;
+}
+
+CgDbgRec cg_dbg_rec(Codegen* g, string name) {
+    let r: CgDbgRec;
+    r.id = g.dbg_n;
+    g.dbg_n = g.dbg_n + 1;
+    String_init(&r.members, 64);
+    let s: CgSub;
+    s.param = name;
+    s.arg = cg_itoa(r.id);
+    List_push<CgSub>(&g.dbg_types, s);
+    return r;
+}
+
+void cg_dbg_member(Codegen* g, CgDbgRec* r, string name, int ty, int bits, int at, string extra) {
+    string m = cg_cat("!DIDerivedType(tag: DW_TAG_member, name: ", cg_dbg_str(name));
+    m = cg_cat(m, cg_dbg_kv("scope", cg_dbg_ref(r.id)));
+    m = cg_cat(m, cg_dbg_kv("file", cg_dbg_ref(g.dbg_unit_file)));
+    m = cg_cat(m, cg_dbg_kv("baseType", cg_dbg_ref(ty)));
+    m = cg_cat(m, cg_dbg_kv("size", cg_itoa(bits)));
+    m = cg_cat(m, cg_dbg_kv("offset", cg_itoa(at)));
+    int id = cg_dbg_node(g, cg_cat(m, cg_cat(extra, ")")));
+    if (r.members.len > 0) {
+        String_append(&r.members, ", ");
+    }
+    String_append(&r.members, cg_dbg_ref(id));
+}
+
+int cg_dbg_rec_end(Codegen* g, CgDbgRec* r, string tag, string name, int bytes) {
+    int ms = cg_dbg_node(g, cg_cat("!{", cg_cat((string)String_cstr(&r.members), "}")));
+    string t = cg_cat("!", cg_cat(cg_itoa(r.id), cg_cat(" = distinct !DICompositeType(tag: ", tag)));
+    t = cg_cat(t, cg_dbg_kv("name", cg_dbg_str(name)));
+    t = cg_cat(t, cg_dbg_kv("file", cg_dbg_ref(g.dbg_unit_file)));
+    t = cg_cat(t, cg_dbg_kv("size", cg_i64toa((int64)bytes * (int64)8)));
+    t = cg_cat(t, cg_cat(cg_dbg_kv("elements", cg_dbg_ref(ms)), ")\n"));
+    String_append(&g.dbg_md, t);
+    return r.id;
+}
+
+int cg_dbg_enum(Codegen* g, string name, int line, string members) {
+    int ms = cg_dbg_node(g, cg_cat("!{", cg_cat(members, "}")));
+    string t = cg_cat("!DICompositeType(tag: DW_TAG_enumeration_type, name: ", cg_dbg_str(name));
+    t = cg_cat(t, cg_dbg_kv("file", cg_dbg_ref(g.dbg_unit_file)));
+    t = cg_cat(t, cg_dbg_kv("line", cg_itoa(line)));
+    t = cg_cat(t, cg_dbg_kv("baseType", cg_dbg_ref(cg_dbg_type(g, "int"))));
+    return cg_dbg_node(g, cg_cat(t, cg_cat(", size: 32", cg_cat(cg_dbg_kv("elements", cg_dbg_ref(ms)), ")"))));
+}
+
+string cg_dbg_enumerator(Codegen* g, string sofar, string name, string value) {
+    int id = cg_dbg_node(g, cg_cat("!DIEnumerator(name: ", cg_cat(cg_dbg_str(name), cg_cat(cg_dbg_kv("value", value), ")"))));
+    return cg_cat(sofar, cg_cat(sofar[0] == 0 ? "" : ", ", cg_dbg_ref(id)));
+}
+
+// The byte offset of element `idx` of the struct type `body` (`{ i32, ptr }`, `<{ ... }>`).
+int cg_dbg_offset(Codegen* g, string body, int idx) {
+    int p = 0;
+    cg_ll_ws(body, &p);
+    int pk = (int)body[p] == 60 ? 1 : 0;
+    p = p + 1 + pk;
+    int bytes = 0;
+    int i = 0;
+    while (true) {
+        cg_ll_ws(body, &p);
+        if (body[p] == 0 || (int)body[p] == 125) {
+            return bytes;
+        }
+        int al = 1;
+        int sz = cg_ll_layout(g, body, &p, &al);
+        bytes = cg_align_up(bytes, pk == 1 ? 1 : al);
+        if (i == idx) {
+            return bytes;
+        }
+        bytes = bytes + sz;
+        cg_ll_ws(body, &p);
+        if ((int)body[p] == 44) {
+            p = p + 1;
+        }
+        i = i + 1;
+    }
+    return 0;
+}
+
+// An enum with payloads: { tag, payload }, the payload a union of one struct per variant.
+int cg_dbg_variant(Codegen* g, string name) {
+    CgDbgRec r = cg_dbg_rec(g, name);
+    string tags = "";
+    CgDbgRec u = cg_dbg_rec(g, cg_cat(name, ".payload"));
+    int area = 0;
+    for (i in 0..List_len<CgVariant>(&g.variants)) {
+        CgVariant v = List_get<CgVariant>(&g.variants, i);
+        if (cg_streq(v.ename, name) == 0) {
+            continue;
+        }
+        tags = cg_dbg_enumerator(g, tags, v.vname, cg_itoa(v.tag));
+        int n = List_len<string>(&v.ptys);
+        if (n == 0) {
+            continue;
+        }
+        string vn = cg_cat(name, cg_cat(".", v.vname));
+        CgDbgRec s = cg_dbg_rec(g, vn);
+        string body = cg_payload_lltype(g, &v);
+        for (k in 0..n) {
+            string ft = List_get<string>(&v.ptys, k);
+            cg_dbg_member(g, &s, cg_cat("_", cg_itoa(k)), cg_dbg_type(g, ft), cg_size(g, ft) * 8,
+                          cg_dbg_offset(g, body, k) * 8, "");
+        }
+        int bytes = cg_layout_size(g, &v.ptys);
+        area = bytes > area ? bytes : area;
+        cg_dbg_member(g, &u, v.vname, cg_dbg_rec_end(g, &s, "DW_TAG_structure_type", vn, bytes), bytes * 8, 0, "");
+    }
+    string body = cg_tydef_body(g, name);
+    int at = cg_dbg_offset(g, body, 1);
+    area = cg_ll_size_of(g, cg_cat("%", name)) - at;
+    cg_dbg_member(g, &r, "tag", cg_dbg_enum(g, cg_cat(name, ".tag"), 0, tags), 32, 0, "");
+    cg_dbg_member(g, &r, "payload", cg_dbg_rec_end(g, &u, "DW_TAG_union_type", cg_cat(name, ".payload"), area), area * 8, at * 8, "");
+    return cg_dbg_rec_end(g, &r, "DW_TAG_structure_type", name, at + area);
+}
+
+int cg_dbg_struct(Codegen* g, CgStruct st) {
+    int un = cg_is_union(g, st.name);
+    CgDbgRec r = cg_dbg_rec(g, st.name);
+    int bytes = cg_ll_size_of(g, cg_cat("%", st.name));
+    string body = cg_tydef_body(g, st.name);
+    for (i in 0..List_len<string>(&st.fnames)) {
+        string fnm = List_get<string>(&st.fnames, i);
+        string ft = List_get<string>(&st.fetys, i);
+        CgBF bf = cg_bf(g, st.name, fnm);
+        int at = 0;
+        if (un == 0) {
+            at = bf.boffs >= 0 ? bf.boffs : cg_dbg_offset(g, body, bf.fidx >= 0 ? bf.fidx : i);
+        }
+        if (bf.bw > 0) {
+            string base = cg_cat(", flags: DIFlagBitField, extraData: i64 ", cg_itoa(at * 8));
+            cg_dbg_member(g, &r, fnm, cg_dbg_type(g, ft), bf.bw, at * 8 + bf.boff, base);
+        } else {
+            cg_dbg_member(g, &r, fnm, cg_dbg_type(g, ft), cg_size(g, ft) * 8, at * 8, "");
+        }
+    }
+    return cg_dbg_rec_end(g, &r, un == 1 ? "DW_TAG_union_type" : "DW_TAG_structure_type", st.name, bytes);
+}
+
+// A pair of words: a slice, a closure or an interface value.
+int cg_dbg_pair(Codegen* g, string name, string a, string aty, string b, string bty) {
+    CgDbgRec r = cg_dbg_rec(g, name);
+    int second = cg_size(g, bty);
+    cg_dbg_member(g, &r, a, cg_dbg_type(g, aty), g.ptrsz * 8, 0, "");
+    cg_dbg_member(g, &r, b, cg_dbg_type(g, bty), second * 8, second * 8, "");
+    return cg_dbg_rec_end(g, &r, "DW_TAG_structure_type", name, second * 2);
+}
+
+string cg_dbg_pointee(string t);
+
+int cg_dbg_make(Codegen* g, string t) {
+    if (cg_is_fnty(t) == 1 && cg_arr_open(t) < 0) {
+        return cg_dbg_pair(g, t, "code", "*void", "env", "*void");
+    }
+    if (cg_is_slice(t) == 1) {
+        return cg_dbg_pair(g, t, "data", cg_cat("*", cg_array_elem(t)), "len", "int64");
+    }
+    if (cg_is_array(t) == 1) {
+        string ll = cg_lltype(g, t);
+        string elem = cg_array_elem(t);
+        int one = cg_dbg_node(g, cg_cat("!DISubrange(count: ", cg_cat(cg_dim_val(g, cg_array_count(t)), ")")));
+        int dims = cg_dbg_node(g, cg_cat("!{", cg_cat(cg_dbg_ref(one), "}")));
+        string a = cg_cat("!DICompositeType(tag: DW_TAG_array_type, baseType: ", cg_dbg_ref(cg_dbg_type(g, elem)));
+        a = cg_cat(a, cg_dbg_kv("size", cg_i64toa((int64)cg_ll_size_of(g, ll) * (int64)8)));
+        return cg_dbg_node(g, cg_cat(a, cg_cat(cg_dbg_kv("elements", cg_dbg_ref(dims)), ")")));
+    }
+    if (cg_is_ptr_ty(t) == 1) {
+        return cg_dbg_pointer(g, cg_dbg_type(g, cg_dbg_pointee(t)));
+    }
+    if (cg_streq(t, "string") == 1) {
+        int to = cg_dbg_pointer(g, cg_dbg_type(g, "char"));
+        string d = cg_cat("!DIDerivedType(tag: DW_TAG_typedef, name: \"string\"", cg_dbg_kv("file", cg_dbg_ref(g.dbg_unit_file)));
+        return cg_dbg_node(g, cg_cat(d, cg_cat(cg_dbg_kv("baseType", cg_dbg_ref(to)), ")")));
+    }
+    if (cg_streq(t, "bool") == 1) {
+        return cg_dbg_basic(g, t, 8, "DW_ATE_boolean");
+    }
+    if (cg_streq(t, "char") == 1) {
+        return cg_dbg_basic(g, t, 8, "DW_ATE_unsigned_char");
+    }
+    if (cg_streq(t, "float") == 1 || cg_streq(t, "double") == 1) {
+        return cg_dbg_basic(g, t, t[0] == 'f' ? 32 : 64, "DW_ATE_float");
+    }
+    if (cg_streq(t, "int") == 1 || cg_streq(t, "uint") == 1 || cg_has_prefix(t, "int8") == 1 || cg_has_prefix(t, "int16") == 1
+        || cg_has_prefix(t, "int32") == 1 || cg_has_prefix(t, "int64") == 1 || cg_has_prefix(t, "uint8") == 1
+        || cg_has_prefix(t, "uint16") == 1 || cg_has_prefix(t, "uint32") == 1 || cg_has_prefix(t, "uint64") == 1) {
+        return cg_dbg_basic(g, t, cg_int_w(cg_lltype(g, t)), cg_is_unsigned(t) == 1 ? "DW_ATE_unsigned" : "DW_ATE_signed");
+    }
+    if (cg_is_iface(g, t) == 1) {
+        return cg_dbg_pair(g, t, "data", "*void", "vtable", "*void");
+    }
+    for (i in 0..List_len<*DeclNode>(&g.dbg_prog.decls)) {   // a plain enum
+        *DeclNode d = List_get<*DeclNode>(&g.dbg_prog.decls, i);
+        if (d.kind == DK_ENUM && cg_streq(d.name, t) == 1 && List_len<TypeParam>(&d.type_params) == 0 && cg_enum_is_adt(d) == 0) {
+            string ms = "";
+            for (k in 0..List_len<Param>(&d.params)) {
+                Param pm = List_get<Param>(&d.params, k);
+                ms = cg_dbg_enumerator(g, ms, pm.name, pm.ty);
+            }
+            return cg_dbg_enum(g, t, d.line, ms);
+        }
+    }
+    string ll = cg_lltype(g, t);
+    if ((int)ll[0] != 37) {
+        return -1;
+    }
+    string sname = cg_sub_str(ll, 1, cg_strlen(ll));
+    if (cg_streq(sname, t) == 0) {                 // `Box<int>` is Box_int
+        return cg_dbg_type(g, sname);
+    }
+    if (cg_is_adt(g, sname) == 1) {
+        return cg_dbg_variant(g, sname);
+    }
+    CgStruct st = cg_find_struct(g, sname);
+    if (st.name[0] == 0) {
+        return -1;
+    }
+    return cg_dbg_struct(g, st);
+}
+
+// `*T` / `T*` without that one star (`**T` is a pointer to `*T`).
+string cg_dbg_pointee(string t) {
+    int a = 0;
+    while ((int)t[a] == 32) {
+        a = a + 1;
+    }
+    int b = cg_strlen(t);
+    if ((int)t[a] == 42) {
+        return cg_trim(cg_sub_str(t, a + 1, b));
+    }
+    while (b > a && (int)t[b - 1] != 42) {
+        b = b - 1;
+    }
+    return b > a ? cg_trim(cg_sub_str(t, a, b - 1)) : "void";
+}
+
+// `t` without its const qualifiers, which have no representation (C++ tyq::strip).
+string cg_dbg_unqual(string t) {
+    if (cg_has_prefix(t, "const ") == 1) {
+        t = cg_strip_lead_const(t);
+    }
+    int at = cg_ap_find(t, "*const", 0);
+    while (at >= 0) {
+        t = cg_cat(cg_sub_str(t, 0, at + 1), cg_sub_str(t, at + 6, cg_strlen(t)));
+        at = cg_ap_find(t, "*const", 0);
+    }
+    return t;
+}
+
+// The type node of an Eskiu spelling, made once; -1 for void and what has no description.
+int cg_dbg_type(Codegen* g, string ety) {
+    string t = cg_trim(cg_dbg_unqual(cg_strip_nullable(cg_dealias(g, cg_apply_sub(g, ety)))));
+    if (t[0] == 0 || cg_streq(t, "void") == 1) {
+        return -1;
+    }
+    for (i in 0..List_len<CgSub>(&g.dbg_types)) {
+        CgSub s = List_get<CgSub>(&g.dbg_types, i);
+        if (cg_streq(s.param, t) == 1) {
+            return atoi(s.arg);
+        }
+    }
+    int id = cg_dbg_make(g, t);
+    if (id < 0) {
+        id = cg_dbg_node(g, cg_cat("!DIBasicType(tag: DW_TAG_unspecified_type, name: ", cg_cat(cg_dbg_str(t), ")")));
+    }
+    let s: CgSub;
+    s.param = t;
+    s.arg = cg_itoa(id);
+    List_push<CgSub>(&g.dbg_types, s);
+    return id;
+}

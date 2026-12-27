@@ -561,4 +561,5 @@ import "codegen_cabi_calls.esk";
 import "codegen_cabi_thunks.esk";
 import "codegen_cabi_exports.esk";
 import "codegen_cabi_align.esk";
+import "codegen_debug.esk";
 import "codegen_program.esk";

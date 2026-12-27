@@ -196,6 +196,9 @@ int esk_toolchain_args(EskOpts* o) {
     if (o.optflag[0] != 0) {
         List_push<string>(&o.cargs, o.optflag);
     }
+    if (o.debug == 1) {
+        List_push<string>(&o.cargs, "-g");
+    }
     if (o.want_obj == 1) {
         List_push<string>(&o.cargs, "-c");
     }
@@ -354,6 +357,19 @@ int esk_finish(EskOpts* o) {
     int rc = 0;
     if (o.joined_obj == 0) {
         rc = spawn_wait(&o.cargs);
+#ifdef ESKIU_LLVM_C
+        // clang collects the debug information of what it compiles; of a finished object, we do.
+        if (rc == 0 && o.debug == 1 && o.llvm_native == 1 && o.g.darwin == 1 && o.want_obj == 0 && o.runmode == 0) {
+            List<string> dargs;
+            List_init<string>(&dargs, 2);
+            defer dargs.free();
+            dargs.push("dsymutil");
+            dargs.push(o.outfile);
+            if (spawn_wait(&dargs) != 0) {
+                eprint("warning: dsymutil could not collect the debug information\n");
+            }
+        }
+#endif
         remove(o.tmp);
     }
     if (rc == 0 && o.want_lib == 1) {

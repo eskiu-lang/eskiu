@@ -17,10 +17,25 @@ void cg_stmt_try(Codegen* g, *StmtNode st);
 void cg_stmt_return(Codegen* g, *StmtNode st);
 void cg_stmt_asm(Codegen* g, *StmtNode st);
 
+void cg_stmt_k(Codegen* g, *StmtNode st);
+
+// Emit a statement; under -g, what it emits is at its position (a block's is its items').
 void cg_stmt(Codegen* g, *StmtNode st) {
     if (st == null) {
         return;
     }
+    int line = g.dbg_line;
+    int col = g.dbg_col;
+    if (st.line > 0 && st.kind != SK_BLOCK) {
+        g.dbg_line = st.line;
+        g.dbg_col = st.col;
+    }
+    cg_stmt_k(g, st);
+    g.dbg_line = line;
+    g.dbg_col = col;
+}
+
+void cg_stmt_k(Codegen* g, *StmtNode st) {
     if (st.kind == SK_BLOCK) {
         cg_stmt_block(g, st);
         return;

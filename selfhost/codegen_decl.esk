@@ -63,11 +63,13 @@ void cg_emit_fn(Codegen* g, *DeclNode d, string llname, string self_struct) {
         pi = pi + 1;
     }
     cg_emit(g, ")");
+    cg_emit(g, g.fn_attrs);
     if (cg_has_try_s(d.body) == 1 || g.prog_eh == 1) {
         cg_emit(g, " personality ptr @");
         cg_emit(g, cg_eh_pers(g));
         g.uses_eh = 1;
     }
+    cg_emit(g, cg_dbg_enter(g, llname, g.cur_file, d.line));
     cg_emit(g, " {\n");
     // Emit the body into a fresh buffer while `alloca`s accumulate in entry_buf, then
     // assemble `entry:` + hoisted allocas + body. This keeps loop-body locals from
@@ -82,6 +84,7 @@ void cg_emit_fn(Codegen* g, *DeclNode d, string llname, string self_struct) {
         cg_emit(g, sslot);
         cg_emit(g, "\n");
         cg_add_local(g, "self", sslot, "ptr", cg_cat("*", self_struct));
+        cg_dbg_var(g, "self", sslot, cg_cat("*", self_struct), 1);
     }
     pi = 0;
     while (pi < np) {
@@ -93,6 +96,7 @@ void cg_emit_fn(Codegen* g, *DeclNode d, string llname, string self_struct) {
         string pty = cg_lltype(g, pm.ty);
         if (cg_byptr(g, pty) == 1) {                     // the caller's copy is the slot
             cg_add_local(g, pm.name, cg_cat("%p", cg_itoa(pi + base)), pty, cg_apply_sub(g, pm.ty));
+            cg_dbg_var(g, pm.name, cg_cat("%p", cg_itoa(pi + base)), pm.ty, pi + base + 1);
             pi = pi + 1;
             continue;
         }
@@ -105,6 +109,7 @@ void cg_emit_fn(Codegen* g, *DeclNode d, string llname, string self_struct) {
         cg_emit(g, slot);
         cg_emit(g, "\n");
         cg_add_local(g, pm.name, slot, pty, cg_apply_sub(g, pm.ty));
+        cg_dbg_var(g, pm.name, slot, pm.ty, pi + base + 1);
         pi = pi + 1;
     }
 
@@ -117,6 +122,7 @@ void cg_emit_fn(Codegen* g, *DeclNode d, string llname, string self_struct) {
             cg_emit(g, "  unreachable\n");
         }
     }
+    cg_dbg_leave(g);
     // Assemble: entry: label, hoisted allocas, then the body; restore the module buffer.
     string bodytext = (string)String_cstr(&g.out);
     g.out = saved;
@@ -182,6 +188,7 @@ void cg_emit_lambda(Codegen* g, CgLambda lam) {
         k = k + 1;
     }
     cg_emit(g, ")");
+    cg_emit(g, g.fn_attrs);
     // A `try` in the lambda body lands in a landingpad, which needs a personality here too
     // (and in a program that throws, so does any defer's landingpad).
     if (cg_has_try_s(lam.node.stmt) == 1 || g.prog_eh == 1) {
@@ -189,6 +196,7 @@ void cg_emit_lambda(Codegen* g, CgLambda lam) {
         cg_emit(g, cg_eh_pers(g));
         g.uses_eh = 1;
     }
+    cg_emit(g, cg_dbg_enter(g, lam.name, lam.file, lam.node.line));
     cg_emit(g, " {\n");
     g.cur_lbl = "entry";
     String_init(&g.entry_buf, 128);            // hoist body allocas to the entry block (see cg_emit_fn)
@@ -231,6 +239,7 @@ void cg_emit_lambda(Codegen* g, CgLambda lam) {
             cg_emit(g, slot);
             cg_emit(g, "\n");
             cg_add_local(g, List_get<string>(&lam.capn, j), slot, fty, fety);
+            cg_dbg_var(g, List_get<string>(&lam.capn, j), slot, fety, 0);
             j = j + 1;
         }
     }
@@ -242,6 +251,7 @@ void cg_emit_lambda(Codegen* g, CgLambda lam) {
         string pty = cg_lltype(g, pety);
         if (cg_byptr(g, pty) == 1) {                     // the caller's copy is the slot
             cg_add_local(g, pname, cg_cat("%p", cg_itoa(k + 1)), pty, pety);
+            cg_dbg_var(g, pname, cg_cat("%p", cg_itoa(k + 1)), pety, k + 1);
             k = k + 1;
             continue;
         }
@@ -254,6 +264,7 @@ void cg_emit_lambda(Codegen* g, CgLambda lam) {
         cg_emit(g, slot);
         cg_emit(g, "\n");
         cg_add_local(g, pname, slot, pty, pety);
+        cg_dbg_var(g, pname, slot, pety, k + 1);
         k = k + 1;
     }
     cg_stmt(g, lam.node.stmt);
@@ -264,6 +275,7 @@ void cg_emit_lambda(Codegen* g, CgLambda lam) {
             cg_emit(g, "  unreachable\n");
         }
     }
+    cg_dbg_leave(g);
     string bodytext = (string)String_cstr(&g.out);
     g.out = saved;
     cg_emit(g, "entry:\n");

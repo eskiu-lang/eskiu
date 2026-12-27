@@ -1,6 +1,10 @@
 // async_lower_desugar.esk: desugaring statements, and closure locals owning their env (part of async_lower.esk, imported in order)
 
 *StmtNode al_desugar_stmt(*AlCtx c, *StmtNode s) {
+    return al_place_at(al_desugar_stmt_k(c, s), s);
+}
+
+*StmtNode al_desugar_stmt_k(*AlCtx c, *StmtNode s) {
     if (s == null) {
         return s;
     }

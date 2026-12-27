@@ -10,6 +10,7 @@ struct EskOpts {
     List<string> infiles;
     string outfile;
     string mode;   // "" = compile; else --version / --test-{lexer,parser,typechecker,codegen}
+    int debug;   // -g
     int san;   // 0 = none, 1 = address, 2 = undefined
     int no_depr;   // -Wno-deprecated: no warning at a use of a deprecated function
     int werror;   // -Werror
@@ -338,6 +339,9 @@ int esk_parse_args(EskOpts* o, int argc, string* argv) {
         else if (cg_streq(a, "--freestanding") == 1 || cg_streq(a, "-freestanding") == 1) {
             o.freestanding = 1;
         }
+        else if (cg_streq(a, "-g") == 1 || cg_streq(a, "--g") == 1) {
+            o.debug = 1;
+        }
         else if (cg_streq(a, "--asan") == 1) {
             o.san = 1;
         }
@@ -481,7 +485,7 @@ int esk_check_args(EskOpts* o) {
         return 0;
     }
     if (List_len<string>(&o.infiles) == 0) {
-        eprint("usage: esk_main [-o <out>] [-c] [-O<n>] [--target T] [--asan|--ubsan] [--safe[=LIST]] [--dev] [--freestanding] [-l<lib>] [-L<dir>] [--link-arg A] [--no-default-libs] [--test-*] <file.esk> [more.esk ...]\n");
+        eprint("usage: esk_main [-o <out>] [-c] [-O<n>] [--target T] [-g] [--asan|--ubsan] [--safe[=LIST]] [--dev] [--freestanding] [-l<lib>] [-L<dir>] [--link-arg A] [--no-default-libs] [--test-*] <file.esk> [more.esk ...]\n");
         return 2;
     }
     o.infile = List_get<string>(&o.infiles, 0);
@@ -516,6 +520,9 @@ int esk_check_args(EskOpts* o) {
         }
         if (o.freestanding == 1) {
             List_push<string>(&bad, "--freestanding");
+        }
+        if (o.debug == 1) {
+            List_push<string>(&bad, "-g");
         }
         if (o.san == 1) {
             List_push<string>(&bad, "--asan");

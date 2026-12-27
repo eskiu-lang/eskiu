@@ -1,0 +1,15 @@
+// A record over 16 bytes only because of a generic enum field goes by pointer in the
+// definition and at every call.
+extern int printf(string fmt, ...);
+enum Ei<L, R> { Lf(L), Rt(R) }
+struct F { int64 a; Ei<int, int> b; }
+int64 first(F f) { return f.a; }
+int64 second(F f) { f.a = 9; return first(f); }
+int main() {
+    let f: F;
+    f.a = 1;
+    f.b = Rt(5);
+    let g: fn(F)->int64 = first;
+    printf("%d %d %d %d\n", (int)first(f), (int)second(f), (int)g(f), (int)f.a);
+    return 0;
+}

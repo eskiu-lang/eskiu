@@ -73,6 +73,9 @@ int al_lower_seq(*AlCtx c, List<*StmtNode>* items, int entry);
 int al_lower_stmt(*AlCtx c, *StmtNode s, int cur);
 int al_stmt_has_await_deep(*StmtNode s);
 *StmtNode al_rewrite_plain(*AlCtx c, *StmtNode s);
+*StmtNode al_rewrite_plain_k(*AlCtx c, *StmtNode s);
+*StmtNode al_desugar_stmt_k(*AlCtx c, *StmtNode s);
+int al_lower_item_k(*AlCtx c, *StmtNode s, int cur);
 *StmtNode al_desugar_stmt(*AlCtx c, *StmtNode s);
 void al_desugar_items(*AlCtx c, List<*StmtNode>* inp, List<*StmtNode>* out);
 *ExprNode al_call_on(*ExprNode callee, List<*ExprNode>* args);
@@ -495,6 +498,10 @@ int al_has_return(*StmtNode s) {
 
 // Rewrite a NO-await statement for inclusion in a state (locals→fr, return→completion).
 *StmtNode al_rewrite_plain(*AlCtx c, *StmtNode s) {
+    return al_place_at(al_rewrite_plain_k(c, s), s);
+}
+
+*StmtNode al_rewrite_plain_k(*AlCtx c, *StmtNode s) {
     if (s == null) {
         return s;
     }
@@ -506,7 +513,7 @@ int al_has_return(*StmtNode s) {
             *StmtNode it = List_get<*StmtNode>(&s.items, i);
             i = i + 1;
             if (it.kind == SK_VARDECL) {
-                List_push<*StmtNode>(&out, al_init_field(c, it));
+                List_push<*StmtNode>(&out, al_place_at(al_init_field(c, it), it));
             } else {
                 List_push<*StmtNode>(&out, al_rewrite_plain(c, it));
             }
@@ -590,7 +597,7 @@ int al_has_return(*StmtNode s) {
                 *StmtNode ci = List_get<*StmtNode>(&cs.items, j);
                 j = j + 1;
                 if (ci.kind == SK_VARDECL) {           // a case's declaration (C scoping)
-                    List_push<*StmtNode>(&nb, al_init_field(c, ci));
+                    List_push<*StmtNode>(&nb, al_place_at(al_init_field(c, ci), ci));
                 } else {
                     List_push<*StmtNode>(&nb, al_rewrite_plain(c, ci));
                 }

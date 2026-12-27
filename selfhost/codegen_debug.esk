@@ -1,0 +1,317 @@
+// Part of codegen.esk (debug information, -g), imported from it in order; compile codegen.esk, not this file alone.
+//
+// Mirrors codegen_debug.cpp. The body text carries a comment line `;L LINE COL !SCOPE` each
+// time the location changes; cg_dbg_finish, the last pass over the module, removes them and
+// writes `!dbg` on every instruction. Types, variables and scopes are metadata nodes,
+// numbered as they are made and appended to the module at the end.
+
+extern *char getcwd(*char buf, int64 size);
+
+int cg_dbg_type(Codegen* g, string ety);
+
+// A new metadata node with this text; its number.
+int cg_dbg_node(Codegen* g, string text) {
+    int id = g.dbg_n;
+    g.dbg_n = id + 1;
+    String_append(&g.dbg_md, cg_cat("!", cg_cat(cg_itoa(id), " = ")));
+    String_append(&g.dbg_md, text);
+    String_append(&g.dbg_md, "\n");
+    return id;
+}
+
+string cg_dbg_ref(int id) {
+    return id < 0 ? "null" : cg_cat("!", cg_itoa(id));
+}
+
+// `, KEY: VALUE`, for the node texts below.
+string cg_dbg_kv(string key, string value) {
+    return cg_cat(", ", cg_cat(key, cg_cat(": ", value)));
+}
+
+string cg_dbg_str(string s) {
+    let out: String;
+    String_init(&out, 32);
+    String_push(&out, '"');
+    int i = 0;
+    while (s[i] != 0) {
+        if (s[i] == '\\' || s[i] == '"') {
+            String_append(&out, s[i] == '"' ? "\\22" : "\\5C");
+        } else {
+            String_push(&out, s[i]);
+        }
+        i = i + 1;
+    }
+    String_push(&out, '"');
+    return (string)String_cstr(&out);
+}
+
+int cg_dbg_file(Codegen* g, string path) {
+    if (path == null || path[0] == 0) {
+        path = "<eskiu>";
+    }
+    for (i in 0..List_len<CgSub>(&g.dbg_files)) {
+        CgSub f = List_get<CgSub>(&g.dbg_files, i);
+        if (cg_streq(f.param, path) == 1) {
+            return atoi(f.arg);
+        }
+    }
+    char[1024] cwd;
+    cwd[0] = '\0';
+    getcwd(&cwd[0], 1024);
+    int id = cg_dbg_node(g, cg_cat("!DIFile(filename: ", cg_cat(cg_dbg_str(path),
+        cg_cat(cg_dbg_kv("directory", cg_dbg_str((string)&cwd[0])), ")"))));
+    let f: CgSub;
+    f.param = path;
+    f.arg = cg_itoa(id);
+    List_push<CgSub>(&g.dbg_files, f);
+    return id;
+}
+
+// Turn -g on for the program whose main file is `input`. !0 is the compile unit, written
+// by cg_dbg_finish, when the globals are known.
+void cg_dbg_start(Codegen* g, string input, int optimized) {
+    g.dbg = 1;
+    g.dbg_opt = optimized;
+    g.dbg_n = 1;
+    String_init(&g.dbg_md, 4096);
+    String_init(&g.dbg_globals, 64);
+    List_init<CgSub>(&g.dbg_files, 8);
+    List_init<CgSub>(&g.dbg_types, 32);
+    List_init<int>(&g.dbg_scopes, 8);
+    g.dbg_unit_file = cg_dbg_file(g, input);
+}
+
+int cg_dbg_scope(Codegen* g) {
+    return List_get<int>(&g.dbg_scopes, List_len<int>(&g.dbg_scopes) - 1);
+}
+
+// The subprogram of the function about to be written; what goes on its `define` line.
+string cg_dbg_enter(Codegen* g, string name, string file, int line) {
+    if (g.dbg == 0) {
+        return "";
+    }
+    int f = cg_dbg_file(g, file);
+    if (g.dbg_fnty == 0) {
+        g.dbg_fnty = cg_dbg_node(g, "!DISubroutineType(types: !{})");
+    }
+    string at = cg_itoa(line);
+    string sp = cg_cat("distinct !DISubprogram(name: ", cg_dbg_str(name));
+    sp = cg_cat(sp, cg_dbg_kv("scope", cg_dbg_ref(f)));
+    sp = cg_cat(sp, cg_dbg_kv("file", cg_dbg_ref(f)));
+    sp = cg_cat(sp, cg_dbg_kv("line", at));
+    sp = cg_cat(sp, cg_dbg_kv("type", cg_dbg_ref(g.dbg_fnty)));
+    sp = cg_cat(sp, cg_dbg_kv("scopeLine", at));
+    sp = cg_cat(sp, ", flags: DIFlagPrototyped, spFlags: DISPFlagDefinition");
+    if (g.dbg_opt == 1) {
+        sp = cg_cat(sp, " | DISPFlagOptimized");
+    }
+    int id = cg_dbg_node(g, cg_cat(sp, ", unit: !0)"));
+    g.dbg_sp = id;
+    g.dbg_sp_line = line;
+    g.dbg_file = f;
+    List_clear<int>(&g.dbg_scopes);
+    List_push<int>(&g.dbg_scopes, id);
+    g.dbg_line = 0;
+    g.dbg_col = 0;
+    g.dbg_mline = 0;
+    g.dbg_mcol = 0;
+    g.dbg_mscope = id;
+    return cg_cat(" !dbg ", cg_dbg_ref(id));
+}
+
+void cg_dbg_leave(Codegen* g) {
+    g.dbg_sp = 0;
+}
+
+// The location of what cg_emit writes next, as a comment, when it changed.
+void cg_dbg_mark(Codegen* g) {
+    int scope = cg_dbg_scope(g);
+    if (g.dbg_line == g.dbg_mline && g.dbg_col == g.dbg_mcol && scope == g.dbg_mscope) {
+        return;
+    }
+    if (g.out.len > 0 && (int)g.out.data[g.out.len - 1] != 10) {   // in the middle of a line
+        return;
+    }
+    g.dbg_mline = g.dbg_line;
+    g.dbg_mcol = g.dbg_col;
+    g.dbg_mscope = scope;
+    String_append(&g.out, ";L ");
+    String_append(&g.out, cg_itoa(g.dbg_line));
+    String_append(&g.out, " ");
+    String_append(&g.out, cg_itoa(g.dbg_col));
+    String_append(&g.out, " ");
+    String_append(&g.out, cg_dbg_ref(scope));
+    String_append(&g.out, "\n");
+}
+
+// A lexical block at the current location. The function's own scope, opened before its
+// first statement, is the subprogram.
+void cg_dbg_push(Codegen* g) {
+    if (g.dbg_sp == 0) {
+        return;
+    }
+    int scope = cg_dbg_scope(g);
+    if (g.dbg_line > 0) {
+        string b = cg_cat("distinct !DILexicalBlock(scope: ", cg_dbg_ref(scope));
+        b = cg_cat(b, cg_dbg_kv("file", cg_dbg_ref(g.dbg_file)));
+        b = cg_cat(b, cg_dbg_kv("line", cg_itoa(g.dbg_line)));
+        b = cg_cat(b, cg_dbg_kv("column", cg_itoa(g.dbg_col)));
+        scope = cg_dbg_node(g, cg_cat(b, ")"));
+    }
+    List_push<int>(&g.dbg_scopes, scope);
+}
+
+void cg_dbg_pop(Codegen* g) {
+    if (g.dbg_sp != 0 && List_len<int>(&g.dbg_scopes) > 1) {
+        List_remove<int>(&g.dbg_scopes, List_len<int>(&g.dbg_scopes) - 1);
+    }
+}
+
+// Describe the variable `name` just bound to `slot` (argno from 1 for a parameter, 0 for a local).
+void cg_dbg_var(Codegen* g, string name, string slot, string ety, int argno) {
+    // Of the names the compiler makes, only the frame of an async function is shown.
+    if (g.dbg_sp == 0 || name == null || name[0] == 0
+        || (cg_has_prefix(name, "__") == 1 && cg_has_prefix(name, "__fr") == 0)) {
+        return;
+    }
+    int scope = cg_dbg_scope(g);
+    int line = g.dbg_line > 0 ? g.dbg_line : g.dbg_sp_line;
+    int ty = cg_dbg_type(g, ety);
+    string v = cg_cat("!DILocalVariable(name: ", cg_dbg_str(name));
+    if (argno > 0) {
+        v = cg_cat(v, cg_dbg_kv("arg", cg_itoa(argno)));
+    }
+    v = cg_cat(v, cg_dbg_kv("scope", cg_dbg_ref(scope)));
+    v = cg_cat(v, cg_dbg_kv("file", cg_dbg_ref(g.dbg_file)));
+    v = cg_cat(v, cg_dbg_kv("line", cg_itoa(line)));
+    v = cg_cat(v, cg_dbg_kv("type", cg_dbg_ref(ty)));
+    int id = cg_dbg_node(g, cg_cat(v, ")"));
+    string at = cg_cat("!DILocation(line: ", cg_itoa(line));
+    at = cg_cat(at, cg_dbg_kv("column", cg_itoa(g.dbg_col)));
+    at = cg_cat(at, cg_cat(cg_dbg_kv("scope", cg_dbg_ref(scope)), ")"));
+    int loc = cg_dbg_node(g, at);
+    cg_emit(g, "    #dbg_declare(ptr ");
+    cg_emit(g, slot);
+    cg_emit(g, cg_cat(", ", cg_cat(cg_dbg_ref(id), cg_cat(", !DIExpression(), ", cg_cat(cg_dbg_ref(loc), ")\n")))));
+}
+
+// What goes at the end of a global's definition (`static` locals included).
+string cg_dbg_global(Codegen* g, string name, string sym, string ety, string file, int line) {
+    if (g.dbg == 0 || cg_has_prefix(name, "__") == 1) {
+        return "";
+    }
+    int scope = 0;
+    int f = g.dbg_file;
+    if (g.dbg_sp != 0) {
+        scope = g.dbg_sp;                 // a `static` belongs to its function
+    } else {
+        f = cg_dbg_file(g, file);
+    }
+    int ty = cg_dbg_type(g, ety);
+    string v = cg_cat("distinct !DIGlobalVariable(name: ", cg_dbg_str(name));
+    if (cg_streq(name, sym) == 0) {
+        v = cg_cat(v, cg_dbg_kv("linkageName", cg_dbg_str(sym)));
+    }
+    v = cg_cat(v, cg_dbg_kv("scope", cg_dbg_ref(scope)));
+    v = cg_cat(v, cg_dbg_kv("file", cg_dbg_ref(f)));
+    v = cg_cat(v, cg_dbg_kv("line", cg_itoa(line)));
+    v = cg_cat(v, cg_dbg_kv("type", cg_dbg_ref(ty)));
+    v = cg_cat(v, cg_cat(cg_dbg_kv("isLocal", scope != 0 ? "true" : "false"), ", isDefinition: true)"));
+    int id = cg_dbg_node(g, v);
+    int ex = cg_dbg_node(g, cg_cat("!DIGlobalVariableExpression(var: ", cg_cat(cg_dbg_ref(id), ", expr: !DIExpression())")));
+    if (g.dbg_globals.len > 0) {
+        String_append(&g.dbg_globals, ", ");
+    }
+    String_append(&g.dbg_globals, cg_dbg_ref(ex));
+    return cg_cat(", !dbg ", cg_dbg_ref(ex));
+}
+
+import "codegen_debug_types.esk";
+
+// The words at text[p..e) after `;L `: the location's node, or -1 for none.
+int cg_dbg_marked(Codegen* g, string text, int p) {
+    int line = atoi((string)((*char)text + p + 3));
+    int q = p + 3;
+    while ((int)text[q] != 32) {
+        q = q + 1;
+    }
+    int col = atoi((string)((*char)text + q + 1));
+    q = q + 1;
+    while ((int)text[q] != 33) {
+        q = q + 1;
+    }
+    if (line == 0) {
+        return -1;
+    }
+    string at = cg_cat("!DILocation(line: ", cg_itoa(line));
+    at = cg_cat(at, cg_dbg_kv("column", cg_itoa(col)));
+    return cg_dbg_node(g, cg_cat(at, cg_cat(cg_dbg_kv("scope", cg_dbg_ref(atoi((string)((*char)text + q + 1)))), ")")));
+}
+
+// The last pass over the module: every instruction of a function with a subprogram gets the
+// location in force; a call without one gets line 0, which LLVM requires.
+void cg_dbg_finish(Codegen* g) {
+    if (g.dbg == 0) {
+        return;
+    }
+    string text = (string)String_cstr(&g.out);
+    int used = cg_tb_max_md(text) + 1;    // -fstrict-aliasing's nodes come after the types'
+    if (used > g.dbg_n) {
+        g.dbg_n = used;
+    }
+    let res: String;
+    String_init(&res, g.out.len + g.out.len / 4 + 64);
+    int sp = 0;
+    int zero = -1;
+    int cur = -1;
+    int p = 0;
+    while (text[p] != 0) {
+        int e = p;
+        while (text[e] != 0 && (int)text[e] != 10) {
+            e = e + 1;
+        }
+        int next = (int)text[e] == 10 ? e + 1 : e;
+        if ((int)text[p] == 59 && (int)text[p + 1] == 76 && (int)text[p + 2] == 32) {   // ";L "
+            cur = cg_dbg_marked(g, text, p);
+            p = next;
+            continue;
+        }
+        String_append_bytes(&res, (*char)text + p, (int64)(e - p));
+        if ((int)text[p] == 100 && (int)text[p + 1] == 101 && (int)text[p + 2] == 102) {   // "define"
+            string line = cg_sub_str(text, p, e);
+            int d = cg_ap_find(line, " !dbg !", 0);
+            sp = d < 0 ? 0 : atoi((string)((*char)line + d + 7));
+            cur = -1;
+            zero = -1;
+        } else if (sp != 0 && e > p + 2 && (int)text[p] == 32 && (int)text[p + 1] == 32 && (int)text[p + 2] != 32
+                   && (int)text[e - 1] != 91 && ((int)text[next] != 32 || (int)text[next + 2] != 32 || (int)text[next + 4] == 35)) {
+            int at = cur;
+            if (at < 0 && cg_dbg_is_call(text, p + 2, e) == 1) {
+                if (zero < 0) {
+                    zero = cg_dbg_node(g, cg_cat("!DILocation(line: 0, scope: ", cg_cat(cg_dbg_ref(sp), ")")));
+                }
+                at = zero;
+            }
+            if (at >= 0) {
+                String_append(&res, ", !dbg !");
+                String_append(&res, cg_itoa(at));
+            }
+        }
+        if ((int)text[e] == 10) {
+            String_push(&res, '\n');
+        }
+        p = next;
+    }
+    int gl = cg_dbg_node(g, cg_cat("!{", cg_cat((string)String_cstr(&g.dbg_globals), "}")));
+    string cu = cg_cat("\n!0 = distinct !DICompileUnit(language: DW_LANG_C11, file: ", cg_dbg_ref(g.dbg_unit_file));
+    cu = cg_cat(cu, cg_cat(", producer: \"Eskiu\", isOptimized: ", g.dbg_opt == 1 ? "true" : "false"));
+    cu = cg_cat(cu, cg_cat(", runtimeVersion: 0, emissionKind: FullDebug, globals: ", cg_cat(cg_dbg_ref(gl), ")\n")));
+    int v = cg_dbg_node(g, "!{i32 2, !\"Debug Info Version\", i32 3}");
+    int w = cg_dbg_node(g, g.wintgt == 1 && g.msvc == 1 ? "!{i32 2, !\"CodeView\", i32 1}" : "!{i32 2, !\"Dwarf Version\", i32 4}");
+    String_append(&res, cu);
+    String_append(&res, (string)String_cstr(&g.dbg_md));
+    String_append(&res, "!llvm.dbg.cu = !{!0}\n!llvm.module.flags = !{");
+    String_append(&res, cg_cat(cg_dbg_ref(v), cg_cat(", ", cg_cat(cg_dbg_ref(w), "}\n"))));
+    String_free(&g.out);
+    g.out = res;
+}

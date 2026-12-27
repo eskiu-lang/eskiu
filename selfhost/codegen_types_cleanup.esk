@@ -215,12 +215,14 @@ void cg_scoped_stmt(Codegen* g, *StmtNode st) {
     }
     int mark = List_len<*StmtNode>(&g.cleanups);
     int lmark = List_len<CgLocal>(&g.locals);
+    cg_dbg_push(g);
     cg_stmt(g, st);
     if (g.terminated == 0) {
         cg_run_cleanups(g, mark, 0);
     }
     cg_cleanups_trunc(g, mark);
     cg_locals_trunc(g, lmark);
+    cg_dbg_pop(g);
 }
 
 // An expression with no side effects: evaluating it twice is the same as once.

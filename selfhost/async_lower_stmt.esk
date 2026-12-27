@@ -48,6 +48,23 @@ int al_await_index(*AlCtx c, *ExprNode aw) {
 
 // Lower a top-level item (a decl or stmt) at state `cur`; returns the continuation state.
 int al_lower_item(*AlCtx c, *StmtNode s, int cur) {
+    // What it adds to the states has its position.
+    List<int> had;
+    List_init<int>(&had, 8);
+    defer had.free();
+    for (i in 0..c.states.size) {
+        had.push(c.states.data[i].size);
+    }
+    int next = al_lower_item_k(c, s, cur);
+    for (i in 0..c.states.size) {
+        for (k in (i < had.size ? had.data[i] : 0)..c.states.data[i].size) {
+            al_place_at(c.states.data[i].data[k], s);
+        }
+    }
+    return next;
+}
+
+int al_lower_item_k(*AlCtx c, *StmtNode s, int cur) {
     if (s.kind == SK_VARDECL) {
         if (s.expr == null) {
             al_push(c, cur, al_init_field(c, s));

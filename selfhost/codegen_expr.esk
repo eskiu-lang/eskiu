@@ -293,7 +293,15 @@ CgVal cg_widen_cret(Codegen* g, CgFn* f, CgVal v) {
 
 CgVal cg_expr(Codegen* g, *ExprNode e) {
     int opened = cg_chain_begin(g, e);
+    int line = g.dbg_line;             // -g: what it emits is at its position
+    int col = g.dbg_col;
+    if (e != null && e.line > 0) {
+        g.dbg_line = e.line;
+        g.dbg_col = e.col;
+    }
     CgVal v = cg_expr_i(g, e);
+    g.dbg_line = line;
+    g.dbg_col = col;
     if (opened == 1) {
         g.mactive = 0;
     }

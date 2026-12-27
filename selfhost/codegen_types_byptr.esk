@@ -3,6 +3,13 @@
 int cg_ll_size_of(Codegen* g, string t);                              // fwd
 string cg_lltype(Codegen* g, string t);                               // fwd
 void cg_emit(Codegen* g, string s);                                   // fwd
+void cg_dbg_mark(Codegen* g);                                         // fwd: codegen_debug.esk
+void cg_dbg_push(Codegen* g);                                         // fwd
+void cg_dbg_pop(Codegen* g);                                          // fwd
+void cg_dbg_leave(Codegen* g);                                        // fwd
+string cg_dbg_enter(Codegen* g, string name, string file, int line);  // fwd
+void cg_dbg_var(Codegen* g, string name, string slot, string ety, int argno);   // fwd
+string cg_dbg_global(Codegen* g, string name, string sym, string ety, string file, int line);   // fwd
 void cg_struct_init(Codegen* g, string slot, string sname0, *ExprNode e0);   // fwd
 void cg_ensure_extern(Codegen* g, string name, string decl);          // fwd
 int cg_is_bf_struct(Codegen* g, string sname);                        // fwd

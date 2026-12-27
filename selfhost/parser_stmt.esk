@@ -396,8 +396,12 @@ string fresh_name(string base, List<string>* used) {
         List_push<*StmtNode>(&init.items, hid);
     }
     s.s1 = init;
+    // The test and the step have no position: they are at the `for`, not after its body (-g).
+    let pos_line: int = g_pos_line;
+    g_pos_line = 0;
     s.expr = mk_bin("<", mk_ident(var), mk_ident(endn));
     s.expr2 = mk_bin("=", mk_ident(var), mk_bin("+", mk_ident(var), mk_lit(LIT_INT, "1")));
+    g_pos_line = pos_line;
     s.s2 = body;
     return s;
 }

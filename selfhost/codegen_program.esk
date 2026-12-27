@@ -1,6 +1,8 @@
 // codegen_program.esk: the program entry (cg_program) (part of codegen_cabi.esk, imported in order)
 
 void cg_program(Codegen* g, *Program prog) {
+    g.dbg_prog = prog;
+    g.fn_attrs = (g.abi == 1 || g.abi == 2) && g.wintgt == 0 ? " \"frame-pointer\"=\"non-leaf\"" : "";
     // Does the program throw or catch anywhere? Only then do defers get landingpads.
     int ei = 0;
     while (ei < List_len<*DeclNode>(&prog.decls)) {
@@ -207,6 +209,8 @@ void cg_program(Codegen* g, *Program prog) {
             List_push<string>(&g.adt_names, d.name);
             NameIdx_push(&g.adt_ix, d.name);
             cg_push_tydecl(g, d);
+        } else if (d.kind == DK_ENUM && List_len<TypeParam>(&d.type_params) > 0 && cg_is_genum(g, d.name) == 0) {
+            cg_push_genum(g, d);            // generic: a struct's field makes its instance, with its size
         }
         si = si + 1;
     }
@@ -239,9 +243,8 @@ void cg_program(Codegen* g, *Program prog) {
     while (si < n) {
         *DeclNode d = List_get<*DeclNode>(&prog.decls, si);
         if (d.kind == DK_ENUM && List_len<TypeParam>(&d.type_params) > 0) {
-            // Generic ADT enum: register the decl + variant patterns; instances (and their
-            // concrete variants) are built on demand by cg_ensure_enum_inst.
-            cg_push_genum(g, d);
+            // Generic ADT enum (registered in pass 1a): its variant patterns; instances (and
+            // their concrete variants) are built on demand by cg_ensure_enum_inst.
             int gm = List_len<Param>(&d.params);
             int gj = 0;
             while (gj < gm) {
@@ -368,6 +371,7 @@ void cg_program(Codegen* g, *Program prog) {
             string initstr = cg_global_init_ty(g, ginit, d.ret_type);
             g.split_union_top = "";
             g.lam_expret = "";
+            string dbg = cg_dbg_global(g, d.name, cg_sub_str(gsym, 1, cg_strlen(gsym)), d.ret_type, d.file, d.line);
             String_append(&g.globals, gsym);
             String_append(&g.globals, " = global ");
             String_append(&g.globals, cg_tyval(llty, initstr));
@@ -375,6 +379,7 @@ void cg_program(Codegen* g, *Program prog) {
             if ((int)initstr[0] == 33) {
                 String_append(&g.globals, cg_cat(", align ", cg_itoa(cg_c_align(g, llty))));
             }
+            String_append(&g.globals, dbg);
             String_append(&g.globals, "\n");
         }
         si = si + 1;
@@ -620,4 +625,5 @@ void cg_program(Codegen* g, *Program prog) {
     if (g.shared == 1) {
         cg_hide_non_exports(g, prog);
     }
+    cg_dbg_finish(g);
 }

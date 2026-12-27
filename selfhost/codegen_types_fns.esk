@@ -322,6 +322,9 @@ void cg_ensure_extern(Codegen* g, string name, string decl) {
 }
 
 void cg_emit(Codegen* g, string s) {
+    if (g.dbg_sp != 0) {
+        cg_dbg_mark(g);
+    }
     String_append(&g.out, s);
 }
 

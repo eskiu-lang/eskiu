@@ -1,5 +1,17 @@
 // async_lower_fn.esk: lowering one async function, and the pass entry (part of async_lower.esk, imported in order)
 
+// A function made from the async function `d` is at its position.
+void al_place_as(*DeclNode made, *DeclNode d) {
+    made.file = d.file;
+    made.line = d.line;
+    made.col = d.col;
+    let at: StmtNode;
+    at.line = d.line;
+    at.col = d.col;
+    made.body.line = 0;
+    al_place_at(made.body, &at);
+}
+
 // Lower one async function into [frame struct, resume fn, ctor fn], appended to `out`.
 void al_transform(*Program prog, *DeclNode d, List<*DeclNode>* out) {
     string name = d.name;
@@ -309,6 +321,11 @@ void al_transform(*Program prog, *DeclNode d, List<*DeclNode>* out) {
         pi = pi + 1;
     }
     ctorFn.type_params = d.type_params;
+    al_place_as(ctorFn, d);
+    al_place_as(resumeFn, d);
+    if (stepFn != null) {
+        al_place_as(stepFn, d);
+    }
 
     // frame struct
     *DeclNode frameD = new_decl(DK_STRUCT);

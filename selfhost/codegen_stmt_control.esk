@@ -3,6 +3,7 @@
 void cg_stmt_block(Codegen* g, *StmtNode st) {
     int mark = List_len<*StmtNode>(&g.cleanups);   // this block's cleanup frame
     int lmark = List_len<CgLocal>(&g.locals);      // and its variable scope
+    cg_dbg_push(g);
     int i = 0;
     int n = List_len<*StmtNode>(&st.items);
     while (i < n) {
@@ -19,6 +20,7 @@ void cg_stmt_block(Codegen* g, *StmtNode st) {
     }
     cg_cleanups_trunc(g, mark);
     cg_locals_trunc(g, lmark);
+    cg_dbg_pop(g);
     return;
 }
 
@@ -143,6 +145,7 @@ void cg_stmt_for(Codegen* g, *StmtNode st) {
     // The init is scoped to the loop; its wrapping block's items are emitted in the
     // loop scope itself so the loop variable stays visible to cond/step/body.
     int lmark = List_len<CgLocal>(&g.locals);
+    cg_dbg_push(g);
     // `for (i in A..B)`: derive the bounds' common integer type here too. A generic
     // instance's shared AST carries the type sema stamped for SOME instance, and the
     // no-sema driver (cg_main) stamps none. An unknown bound keeps the sema stamp.
@@ -195,6 +198,7 @@ void cg_stmt_for(Codegen* g, *StmtNode st) {
     cg_br(g, l_cond);
     cg_label(g, l_end);
     cg_locals_trunc(g, lmark);
+    cg_dbg_pop(g);
     return;
 }
 
@@ -317,9 +321,11 @@ void cg_stmt_vardecl(Codegen* g, *StmtNode st) {
         // g.globals; that must not land mid-line — see the module-global path).
         string sinit = cg_global_init_ty(g, st.expr, st.type);
         g.lam_expret = "";
+        string dbg = cg_dbg_global(g, st.name, cg_sub_str(gname, 1, cg_strlen(gname)), st.type, "", st.line);
         String_append(&g.globals, gname);
         String_append(&g.globals, " = internal global ");
         String_append(&g.globals, cg_tyval(ty, sinit));
+        String_append(&g.globals, dbg);
         String_append(&g.globals, "\n");
         cg_add_local(g, st.name, gname, ty, cg_apply_sub(g, st.type));
         if (st.is_vol == 1) {
@@ -372,6 +378,7 @@ void cg_stmt_vardecl(Codegen* g, *StmtNode st) {
         }
     }
     cg_add_local(g, st.name, slot, ty, cg_apply_sub(g, st.type));
+    cg_dbg_var(g, st.name, slot, st.type, 0);
     if (st.is_vol == 1) {
         List_push<string>(&g.vols, st.name);
     }
@@ -432,6 +439,7 @@ void cg_stmt_switch(Codegen* g, *StmtNode st) {
     List_push<string>(&g.loop_end, l_end);
     List_push<int>(&g.loop_cldepth, List_len<*StmtNode>(&g.cleanups));            // break → end
     int clmark = List_len<CgLocal>(&g.locals);        // the switch body is one scope (C)
+    cg_dbg_push(g);
     i = 0;
     while (i < nc) {
         cg_label(g, List_get<string>(&labels, i));
@@ -463,6 +471,7 @@ void cg_stmt_switch(Codegen* g, *StmtNode st) {
         i = i + 1;
     }
     cg_locals_trunc(g, clmark);
+    cg_dbg_pop(g);
     List_remove<string>(&g.loop_end, List_len<string>(&g.loop_end) - 1);
     List_remove<int>(&g.loop_cldepth, List_len<int>(&g.loop_cldepth) - 1);
     cg_label(g, l_end);

@@ -563,6 +563,9 @@ void parse_into(Parser* p, *Program prog) {
         }
     }
     p_build_script_main(p, prog, start);
+    // The passes after the parser make nodes too: those have no position.
+    g_pos_line = 0;
+    g_pos_col = 0;
 }
 
 *Program parse_program(Parser* p) {
