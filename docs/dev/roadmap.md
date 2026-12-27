@@ -57,6 +57,10 @@ first-class in the language without giving up general systems use.
 
 ## Next: 0.19
 
+- **On `develop`, not released.** The first part of the [1.0 checklist](1.0-checklist.md):
+  installers that recover and roll back, the same diagnostics from both compilers, the
+  experimental LLVM C API driver and its packages. Two forms accepted by mistake become
+  errors, listed under "Changed" in the changelog, so this is a minor release.
 - **Build times.** Measured on `examples/scripts/organize.esk` (11 stdlib imports, the
   file `tests/editor_timing.sh` budgets): lexing all the imported text is about 5% of an
   `-O0` build, parsing about 20%, type checking about 15%, code generation about 45% and
@@ -87,9 +91,9 @@ first-class in the language without giving up general systems use.
   emits objects directly from in-memory IR at O0 through O3. GCC links its
   Linux executables. The [candidate checks](self-hosting.md#candidate-acceptance)
   cover reproducible Linux packages, GCC and clang ABI profiles, AArch64
-  execution under QEMU, macOS relocation and a Windows ZIP tested under Wine.
-  Confirm native runner results, verify SDK links and compare performance
-  before switching the official compiler. EIR remains a separate
+  execution, macOS arm64 packages and a Windows ZIP tested under Wine.
+  Native Windows and macOS x86-64 results are missing, and it takes about 2.7 times
+  the time and 3.3 times the memory of the C++ compiler, so that one stays official. EIR remains a separate
   [experimental backend](eir-spec.md#8-status-and-direction).
 - **A faster front end.** The parser's thrown exceptions, the second type-checker run of a
   program without `async` and the `dynamic_cast`s on AST nodes are gone, which took the
