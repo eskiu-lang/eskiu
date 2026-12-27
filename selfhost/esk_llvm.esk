@@ -1,0 +1,369 @@
+// LLVM 22 C API. Opaque LLVM references are pointers, LLVMBool is an int.
+extern *void LLVMContextCreate();
+extern void LLVMContextDispose(*void ctx);
+extern *void LLVMCreateMemoryBufferWithMemoryRangeCopy(string data, uint64 len, string name);
+extern void LLVMDisposeMemoryBuffer(*void buf);
+extern int LLVMParseIRInContext2(*void ctx, *void buf, **void mod, *string msg);
+extern int LLVMVerifyModule(*void mod, int action, *string msg);
+extern void LLVMDisposeModule(*void mod);
+extern void LLVMDisposeMessage(string msg);
+extern void LLVMInitializeX86TargetInfo();
+extern void LLVMInitializeX86Target();
+extern void LLVMInitializeX86TargetMC();
+extern void LLVMInitializeX86AsmPrinter();
+extern void LLVMInitializeX86AsmParser();
+extern void LLVMInitializeARMTargetInfo();
+extern void LLVMInitializeARMTarget();
+extern void LLVMInitializeARMTargetMC();
+extern void LLVMInitializeARMAsmPrinter();
+extern void LLVMInitializeARMAsmParser();
+extern void LLVMInitializeAArch64TargetInfo();
+extern void LLVMInitializeAArch64Target();
+extern void LLVMInitializeAArch64TargetMC();
+extern void LLVMInitializeAArch64AsmPrinter();
+extern void LLVMInitializeAArch64AsmParser();
+extern void LLVMInitializeWebAssemblyTargetInfo();
+extern void LLVMInitializeWebAssemblyTarget();
+extern void LLVMInitializeWebAssemblyTargetMC();
+extern void LLVMInitializeWebAssemblyAsmPrinter();
+extern void LLVMInitializeWebAssemblyAsmParser();
+extern string LLVMGetDefaultTargetTriple();
+extern string LLVMGetHostCPUName();
+extern int LLVMGetTargetFromTriple(string triple, **void target, *string msg);
+extern *void LLVMCreateTargetMachine(*void target, string triple, string cpu, string features,
+                                     int level, int reloc, int model);
+extern void LLVMDisposeTargetMachine(*void tm);
+extern void LLVMSetTarget(*void mod, string triple);
+extern *void LLVMCreateTargetDataLayout(*void tm);
+extern void LLVMSetModuleDataLayout(*void mod, *void layout);
+extern void LLVMDisposeTargetData(*void layout);
+extern *void LLVMGetFirstFunction(*void mod);
+extern *void LLVMGetNextFunction(*void func);
+extern int LLVMIsDeclaration(*void value);
+extern uint32 LLVMGetEnumAttributeKindForName(string name, uint64 length);
+extern *void LLVMCreateEnumAttribute(*void ctx, uint32 kind, uint64 value);
+extern void LLVMAddAttributeAtIndex(*void func, uint32 index, *void attr);
+extern *void LLVMCreatePassBuilderOptions();
+extern void LLVMDisposePassBuilderOptions(*void opts);
+extern *void LLVMRunPasses(*void mod, string pipeline, *void tm, *void opts);
+extern string LLVMGetErrorMessage(*void err);
+extern void LLVMDisposeErrorMessage(string msg);
+extern int LLVMTargetMachineEmitToFile(*void tm, *void mod, string path, int kind, *string msg);
+
+int llvm_report(string msg) {
+    eprint("error: LLVM: ");
+    if (msg != null) {
+        eprint(msg);
+        LLVMDisposeMessage(msg);
+    }
+    eprint("\n");
+    return 1;
+}
+
+// Explicit targets must match the ABI families selected by cg_set_target.
+// Limit this path to triples with tested relocation and calling conventions.
+// LLVM can abort on an invalid CPU. Validate CPU and feature strings
+// before creating a target machine.
+int llvm_tuning_supported(EskOpts* o) {
+    string cpu = o.mcpu;
+    string arch = g_pp_arch;
+    int x86 = str_eq(arch, "__x86_64__");
+    int arm = str_eq(arch, "__aarch64__");
+    if (cpu[0] != 0 && str_eq(cpu, "generic") == 0) {
+        if (str_eq(cpu, "native") == 1) {
+            if (str_eq(arch, cg_host_arch_macro()) == 0) {
+                return 0;
+            }
+        } else if (x86 == 1) {
+            if (str_eq(cpu, "haswell") == 0 && str_eq(cpu, "znver3") == 0
+                && str_eq(cpu, "x86-64") == 0 && str_eq(cpu, "x86-64-v2") == 0
+                && str_eq(cpu, "x86-64-v3") == 0 && str_eq(cpu, "x86-64-v4") == 0) {
+                return 0;
+            }
+        } else if (str_eq(arch, "__arm__") == 1) {
+            if (str_eq(cpu, "cortex-m4") == 0 || str_eq(o.triple, "thumbv7em-none-eabi") == 0) {
+                return 0;
+            }
+        } else if (arm == 0 || (str_eq(cpu, "cortex-a53") == 0 && str_eq(cpu, "cortex-a72") == 0
+                   && str_eq(cpu, "apple-m1") == 0)) {
+            return 0;
+        }
+    }
+    int start = 0;
+    while (o.mattr[start] != 0) {
+        if (o.mattr[start] != '+' && o.mattr[start] != '-') {
+            return 0;
+        }
+        int end = start + 1;
+        while (o.mattr[end] != 0 && o.mattr[end] != ',') {
+            end = end + 1;
+        }
+        string f = cg_sub_str(o.mattr, start + 1, end);
+        if (x86 == 1) {
+            if (str_eq(f, "sse2") == 0 && str_eq(f, "aes") == 0 && str_eq(f, "bmi2") == 0
+                && str_eq(f, "sse4.2") == 0 && str_eq(f, "avx") == 0 && str_eq(f, "avx2") == 0
+                && str_eq(f, "fma") == 0 && str_eq(f, "popcnt") == 0) {
+                return 0;
+            }
+        } else if (arm == 0 || (str_eq(f, "crc") == 0 && str_eq(f, "crypto") == 0)) {
+            return 0;
+        }
+        start = end;
+        if (o.mattr[end] == ',') {
+            start = end + 1;
+            if (o.mattr[start] == 0) { return 0; }
+        }
+    }
+    return 1;
+}
+
+// LLVMRelocMode values. ROPI/RWPI require the 32-bit ARM backend.
+int llvm_relocation(EskOpts* o) {
+    string r = o.reloc;
+    if (r[0] == 0) {
+        return str_starts(o.triple, "wasm32") == 1 || str_eq(g_pp_arch, "__arm__") == 1 ? 1 : 2;
+    }
+    if (str_eq(r, "static") == 1) { return 1; }
+    if (str_eq(r, "pic") == 1) { return 2; }
+    if (str_eq(r, "dynamic-no-pic") == 1 && str_eq(g_pp_os, "__APPLE__") == 1
+        && str_eq(g_pp_arch, "__x86_64__") == 1) { return 3; }
+    if (str_eq(g_pp_arch, "__arm__") == 1) {
+        if (str_eq(r, "ropi") == 1) { return 4; }
+        if (str_eq(r, "rwpi") == 1) { return 5; }
+        if (str_eq(r, "ropi-rwpi") == 1) { return 6; }
+    }
+    return -1;
+}
+
+int llvm_linux_target(string t) {
+    return str_eq(t, "x86_64-linux-gnu") | str_eq(t, "x86_64-unknown-linux-gnu")
+         | str_eq(t, "x86_64-pc-linux-gnu") | str_eq(t, "aarch64-linux-gnu")
+         | str_eq(t, "aarch64-unknown-linux-gnu");
+}
+
+int llvm_supported(string t) {
+    return t[0] == 0 || llvm_linux_target(t) == 1
+        || str_eq(t, "x86_64-w64-windows-gnu") == 1 || str_eq(t, "x86_64-w64-mingw32") == 1
+        || str_eq(t, "arm64-apple-macos11") == 1 || str_eq(t, "x86_64-apple-macos11") == 1
+        || str_eq(t, "wasm32-wasi") == 1 || str_eq(t, "wasm32-unknown-wasi") == 1
+        || str_eq(t, "wasm32-unknown-unknown") == 1 || str_eq(t, "i686-linux-gnu") == 1
+        || str_eq(t, "armv7-none-eabi") == 1 || str_eq(t, "thumbv7em-none-eabi") == 1
+        || str_eq(t, "wasm32-unknown-emscripten") == 1
+        || str_starts(t, "aarch64-linux-android") == 1 || str_starts(t, "x86_64-linux-android") == 1
+        || str_starts(t, "arm64-apple-ios") == 1 || str_starts(t, "x86_64-apple-ios") == 1
+        || str_starts(t, "arm64-apple-xros") == 1;
+}
+
+void llvm_init_target(string triple) {
+    if (str_starts(triple, "aarch64") == 1 || str_starts(triple, "arm64") == 1) {
+        LLVMInitializeAArch64TargetInfo();
+        LLVMInitializeAArch64Target();
+        LLVMInitializeAArch64TargetMC();
+        LLVMInitializeAArch64AsmPrinter();
+        LLVMInitializeAArch64AsmParser();
+    } else if (str_starts(triple, "arm") == 1 || str_starts(triple, "thumb") == 1) {
+        LLVMInitializeARMTargetInfo();
+        LLVMInitializeARMTarget();
+        LLVMInitializeARMTargetMC();
+        LLVMInitializeARMAsmPrinter();
+        LLVMInitializeARMAsmParser();
+    } else if (str_starts(triple, "wasm32") == 1) {
+        LLVMInitializeWebAssemblyTargetInfo();
+        LLVMInitializeWebAssemblyTarget();
+        LLVMInitializeWebAssemblyTargetMC();
+        LLVMInitializeWebAssemblyAsmPrinter();
+        LLVMInitializeWebAssemblyAsmParser();
+    } else {
+        LLVMInitializeX86TargetInfo();
+        LLVMInitializeX86Target();
+        LLVMInitializeX86TargetMC();
+        LLVMInitializeX86AsmPrinter();
+        LLVMInitializeX86AsmParser();
+    }
+}
+
+int llvm_object(EskOpts* o, string ir, string path) {
+    int level = o.optflag[0] == 0 ? 0 : (int)o.optflag[2] - 48;
+    string host = LLVMGetDefaultTargetTriple();
+    defer LLVMDisposeMessage(host);
+    string triple = o.triple[0] == 0 ? host : o.triple;
+    llvm_init_target(triple);
+    *void target = null;
+    string msg = null;
+    if (LLVMGetTargetFromTriple(triple, &target, &msg) != 0) {
+        return llvm_report(msg);
+    }
+    int reloc = llvm_relocation(o);
+    string cpu = o.mcpu[0] == 0 ? "generic" : o.mcpu;
+    int native_cpu = str_eq(cpu, "native");
+    if (native_cpu == 1) {
+        cpu = LLVMGetHostCPUName();
+    }
+    *void tm = LLVMCreateTargetMachine(target, triple, cpu, o.mattr, level, reloc, 0);
+    if (native_cpu == 1) {
+        LLVMDisposeMessage(cpu);
+    }
+    if (tm == null) {
+        eprint("error: LLVM target machine creation failed\n");
+        return 1;
+    }
+    defer LLVMDisposeTargetMachine(tm);
+    *void ctx = LLVMContextCreate();
+    defer LLVMContextDispose(ctx);
+    *void buf = LLVMCreateMemoryBufferWithMemoryRangeCopy(ir, (uint64)cstr_len(ir), "eskiu");
+    defer LLVMDisposeMemoryBuffer(buf);
+    *void mod = null;
+    if (LLVMParseIRInContext2(ctx, buf, &mod, &msg) != 0) {
+        return llvm_report(msg);
+    }
+    defer LLVMDisposeModule(mod);
+    LLVMSetTarget(mod, triple);
+    *void layout = LLVMCreateTargetDataLayout(tm);
+    LLVMSetModuleDataLayout(mod, layout);
+    LLVMDisposeTargetData(layout);
+    // LLVMReturnStatusAction. The verifier can allocate a message even on success.
+    if (LLVMVerifyModule(mod, 2, &msg) != 0) {
+        return llvm_report(msg);
+    }
+    if (msg != null) {
+        LLVMDisposeMessage(msg);
+        msg = null;
+    }
+    // Match the seed's post-optimization sanitizer passes. UBSan in
+    // Eskiu checks statically sized objects and traps without a runtime.
+    if (level > 0 || o.san != 0) {
+        *void opts = LLVMCreatePassBuilderOptions();
+        defer LLVMDisposePassBuilderOptions(opts);
+        string pipeline = level == 1 ? "default<O1>" : level == 2 ? "default<O2>" : "default<O3>";
+        if (level == 0) {
+            pipeline = "";
+        }
+        if (o.san == 1) {
+            string name = "sanitize_address";
+            uint32 kind = LLVMGetEnumAttributeKindForName(name, (uint64)cstr_len(name));
+            if (kind == 0) {
+                eprint("error: LLVM lacks sanitize_address\n");
+                return 1;
+            }
+            *void attr = LLVMCreateEnumAttribute(ctx, kind, (uint64)0);
+            *void func = LLVMGetFirstFunction(mod);
+            while (func != null) {
+                if (LLVMIsDeclaration(func) == 0) {
+                    LLVMAddAttributeAtIndex(func, (uint32)-1, attr);
+                }
+                func = LLVMGetNextFunction(func);
+            }
+        }
+        if (o.san != 0) {
+            string pass = o.san == 1 ? "asan" : "function(bounds-checking<trap>)";
+            pipeline = level == 0 ? pass : cg_cat(cg_cat(pipeline, ","), pass);
+        }
+        *void err = LLVMRunPasses(mod, pipeline, tm, opts);
+        if (err != null) {
+            string detail = LLVMGetErrorMessage(err);
+            eprint("error: LLVM: ");
+            eprint(detail);
+            eprint("\n");
+            LLVMDisposeErrorMessage(detail);
+            return 1;
+        }
+    }
+    // LLVMObjectFile.
+    if (LLVMTargetMachineEmitToFile(tm, mod, path, 1, &msg) != 0) {
+        return llvm_report(msg);
+    }
+    return 0;
+}
+
+// Use the platform compiler driver for CRT discovery, libc and libgcc. A
+// cross link needs the target driver and its sysroot, never the host CRT.
+string llvm_linker(EskOpts* o) {
+    if (o.triple[0] != 0) {
+        string cross = getenv("ESKIU_TARGET_CC");
+        if (cross != null && cross[0] != 0) { return cross; }
+#ifdef __linux__
+        if (llvm_linux_target(o.triple) == 0) { return null; }
+        if (str_eq(g_pp_arch, cg_host_arch_macro()) == 0) {
+            return str_eq(g_pp_arch, "__aarch64__") == 1 ? "aarch64-linux-gnu-gcc" : "x86_64-linux-gnu-gcc";
+        }
+#else
+#ifdef _WIN32
+        if (str_eq(g_pp_os, "_WIN32") == 0) { return null; }
+#else
+        if (str_contains(o.triple, "-macos") == 0 || str_eq(g_pp_arch, cg_host_arch_macro()) == 0) { return null; }
+#endif
+#endif
+    }
+    string cc = getenv("CC");
+#ifdef __APPLE__
+    return cc == null || cc[0] == 0 ? "cc" : cc;
+#else
+    return cc == null || cc[0] == 0 ? "gcc" : cc;
+#endif
+}
+
+int llvm_prepare(EskOpts* o, string ir) {
+    // EIR needs an assembler or a C compiler even for object output.
+    int link = o.want_obj == 0 && o.want_lib == 0 ? 1 : 0;
+    if (llvm_supported(o.triple) == 0) {
+        eprint("error: unsupported LLVM candidate target\n");
+        return 1;
+    }
+    if (link == 1 || o.backend_eir == 1) {
+        o.cc = llvm_linker(o);
+        if (o.cc == null) {
+            eprint("error: set ESKIU_TARGET_CC to the target toolchain driver\n");
+            return 1;
+        }
+    }
+    if (o.backend_eir == 1) { return ESK_GO_ON; }
+    if (llvm_tuning_supported(o) == 0) {
+        eprint("error: unsupported CPU or feature for LLVM target\n");
+        return 1;
+    }
+    if (llvm_relocation(o) < 0) {
+        eprint("error: invalid relocation model for LLVM target\n");
+        return 1;
+    }
+    if (o.san == 1 && (o.freestanding == 1 || str_starts(o.triple, "wasm") == 1
+        || str_eq(g_pp_arch, "__arm__") == 1)) {
+        eprint("error: ASan requires a hosted target with an address sanitizer runtime\n");
+        return 1;
+    }
+    if (link == 1 && str_eq(o.outfile, "-") == 1) {
+        eprint("error: use -c for binary output on stdout\n");
+        return 1;
+    }
+    o.llvm_native = 1;
+    if (o.want_obj == 1) {
+        return llvm_object(o, ir, o.outfile);
+    }
+    o.tmp = temp_file("obj", ".o");
+    if (o.tmp == null || llvm_object(o, ir, o.tmp) != 0) {
+        if (o.tmp != null) {
+            remove(o.tmp);
+        } else {
+            eprint("error: cannot create temporary object\n");
+        }
+        return 1;
+    }
+    o.cross = 0;
+    o.joined_obj = o.want_lib;
+    if (o.want_lib == 1) {
+        o.want_obj = 1;
+        o.outfile = o.tmp;
+        return ESK_GO_ON;
+    }
+    List_init<string>(&o.cargs, 8);
+    push_words(&o.cargs, o.cc);
+    if (o.san == 1) {
+        List_push<string>(&o.cargs, "-fsanitize=address");
+    }
+    if (str_eq(o.reloc, "static") == 1) {
+        List_push<string>(&o.cargs, "-no-pie");
+    }
+    List_push<string>(&o.cargs, o.tmp);
+    List_push<string>(&o.cargs, "-o");
+    List_push<string>(&o.cargs, o.outfile);
+    return ESK_GO_ON;
+}

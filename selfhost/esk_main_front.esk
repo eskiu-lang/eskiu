@@ -7,7 +7,12 @@ int esk_seed_macros(EskOpts* o) {
 #ifdef __APPLE__
         g_pp_os = "__APPLE__";
 #else
+#ifdef _WIN32
+        g_pp_os = "_WIN32";
+        List_push<string>(&g_pp_predef, "_WIN64");
+#else
         g_pp_os = "__linux__";
+#endif
 #endif
     } else if (str_contains(o.triple, "linux") == 1) {
         g_pp_os = "__linux__";
@@ -245,6 +250,7 @@ int esk_eir(EskOpts* o) {
 int esk_codegen(EskOpts* o) {
     cg_init(&o.g);
     cg_set_target(&o.g, o.triple);
+    o.g.gcc_bitfields = o.gcc_bitfields;
     o.g.safe = o.safe;
     o.g.freestanding = o.freestanding;
     if (o.outfile != null && o.runmode == 0

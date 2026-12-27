@@ -1,7 +1,13 @@
 // esk_main_util.esk: the archiver, --safe, files and fmt (part of esk_main.esk, imported in order)
 
-// The archiver for a static library: llvm-ar next to $CLANG when there is one, else ar.
+// The LLVM candidate selects the archiver independently of the C driver.
 string archiver() {
+#ifdef ESKIU_LLVM_C
+    string tool = getenv("AR");
+    if (tool != null && tool[0] != 0) {
+        return tool;
+    }
+#else
     string cl = getenv("CLANG");
     if (cl != null && str_contains(cl, "/") == 1) {
         int n = (int)strlen(cl);
@@ -13,6 +19,7 @@ string archiver() {
             return ar;
         }
     }
+#endif
     return "ar";
 }
 
@@ -82,6 +89,9 @@ int file_exists(string path) {
 // layout next to this binary (<prefix>/bin/eskiuc-esk → <prefix>/lib/eskiu, or the
 // dev tree build/eskiuc-esk → build/..). null when none is found (imports then
 // resolve against the current directory).
+#ifdef _WIN32
+extern int esk_win_exe(string buf, int size);
+#endif
 string find_stdlib_root() {
     string env = getenv("ESKIU_ROOT");
     if (env != null) {
@@ -97,11 +107,15 @@ string find_stdlib_root() {
         got = 1;
     }
 #else
+#ifdef _WIN32
+    got = esk_win_exe((string)&buf[0], 4096);
+#else
     int64 rn = readlink("/proc/self/exe", (string)&buf[0], 4095);
     if (rn > 0) {
         buf[rn] = 0;
         got = 1;
     }
+#endif
 #endif
     if (got == 0) {
         return null;
@@ -116,7 +130,7 @@ string find_stdlib_root() {
     if (file_exists(cg_cat(inst, "/stdlib/result.esk")) == 1) {
         return inst;
     }
-    string dev = cg_cat(bindir, "/..");
+    string dev = prefix;
     if (file_exists(cg_cat(dev, "/stdlib/result.esk")) == 1) {
         return dev;
     }
@@ -196,10 +210,12 @@ int eir_run_cc(string cc, string triple, List<string>* args, string what) {
     List<string> argv;
     List_init<string>(&argv, 12);
     push_words(&argv, cc);
+#ifndef ESKIU_LLVM_C
     if (triple[0] != 0) {
         List_push<string>(&argv, "-target");
         List_push<string>(&argv, triple);
     }
+#endif
     for (i in 0..List_len<string>(args)) {
         List_push<string>(&argv, List_get<string>(args, i));
     }

@@ -1,62 +1,18 @@
 // esk_main_link.esk: the driver's output: the IR file, the clang command line, the link
 // and `run` (part of esk_main.esk, imported in order)
 
-// The IR (or C, or assembly) written to a temporary file.
-int esk_write_ir(EskOpts* o) {
-    let ir: String;
-    String_init(&ir, 8192);
-    String_append(&ir, (string)String_cstr(&o.g.globals));
-    String_append(&ir, "\n");
-    String_append(&ir, (string)String_cstr(&o.g.out));
-    string irtext = (string)String_cstr(&ir);
-    if (o.freestanding == 1) {
-        irtext = ir_no_builtins(irtext);
-    }
-    if (o.eir_csrc != null) {
-        irtext = o.eir_csrc;
-    }
-    o.tmp = temp_file("ir", o.eir_asm == 1 ? ".s" : o.eir_csrc != null ? ".c" : ".ll");
-    int64 irlen = 0;
-    while (irtext[irlen] != 0) {
-        irlen = irlen + 1;
-    }
-    if (o.tmp == null || fs_write_all(o.tmp, (*uint8)irtext, irlen) == 0) {
-        eprint("error: cannot write temporary IR\n");
-        return 1;
-    }
+#ifdef ESKIU_LLVM_C
+import "esk_llvm.esk";
+#endif
+
+// Both backends must interpret output suffixes and run mode identically.
+int esk_plan_output(EskOpts* o) {
     if (o.runmode == 1) {
         o.outfile = temp_exe_path();
         if (o.outfile == null) {
-            remove(o.tmp);
             eprint("error: could not create a temporary executable\n");
             return 1;
         }
-    }
-    o.cc = getenv("CLANG");
-    if (o.cc == null) {
-        o.cc = "clang";
-    }
-    if (o.eir_csrc != null) {
-        // C needs no clang: $CC, then $CLANG, then cc (the C++ driver's findCDriver order).
-        string ecc = getenv("CC");
-        if (ecc != null && ecc[0] != 0) {
-            o.cc = ecc;
-        } else if (getenv("CLANG") == null) {
-            o.cc = "cc";
-        }
-    }
-    return ESK_GO_ON;
-}
-
-// The clang command line: target, CPU, features, relocation, level and the output.
-int esk_clang_args(EskOpts* o) {
-    List_init<string>(&o.cargs, 8);
-    push_words(&o.cargs, o.cc);
-    if (o.san == 1) {
-        List_push<string>(&o.cargs, "-fsanitize=address");
-    }
-    else if (o.san == 2) {
-        List_push<string>(&o.cargs, "-fsanitize=undefined");
     }
     int olen = 0;
     while (o.outfile[olen] != 0) {
@@ -82,15 +38,110 @@ int esk_clang_args(EskOpts* o) {
         && (str_ends(o.outfile, ".a") == 1 || str_ends(o.outfile, ".lib") == 1)) {
         o.want_lib = 1;
     }
+    return ESK_GO_ON;
+}
+
+// The LLVM C API consumes the IR in memory. Other paths need a temporary file.
+int esk_write_ir(EskOpts* o) {
+    if (esk_plan_output(o) != ESK_GO_ON) {
+        return 1;
+    }
+    let ir: String;
+    String_init(&ir, 8192);
+    // Otherwise LLVM records the random temporary .ll basename in the ELF FILE symbol.
+    if (o.eir_csrc == null && o.eir_asm == 0) {
+        String_append(&ir, "source_filename = \"eskiu\"\n");
+    }
+    String_append(&ir, (string)String_cstr(&o.g.globals));
+    String_append(&ir, "\n");
+    String_append(&ir, (string)String_cstr(&o.g.out));
+    string irtext = (string)String_cstr(&ir);
+    if (o.freestanding == 1) {
+        irtext = ir_no_builtins(irtext);
+    }
+    if (o.eir_csrc != null) {
+        irtext = o.eir_csrc;
+    }
+#ifdef ESKIU_LLVM_C
+    int status = llvm_prepare(o, irtext);
+    if (status != ESK_GO_ON || o.llvm_native == 1) {
+        if (status != 0 && status != ESK_GO_ON && o.runmode == 1) {
+            remove(o.outfile);
+        }
+        return status;
+    }
+#endif
+    o.tmp = temp_file("ir", o.eir_asm == 1 ? ".s" : o.eir_csrc != null ? ".c" : ".ll");
+    int64 irlen = 0;
+    while (irtext[irlen] != 0) {
+        irlen = irlen + 1;
+    }
+    if (o.tmp == null || fs_write_all(o.tmp, (*uint8)irtext, irlen) == 0) {
+        eprint("error: cannot write temporary IR\n");
+        return 1;
+    }
+#ifndef ESKIU_LLVM_C
+    o.cc = getenv("CLANG");
+    if (o.cc == null) {
+        o.cc = "clang";
+    }
+    if (o.eir_csrc != null) {
+        // C needs no clang: $CC, then $CLANG, then cc (the C++ driver's findCDriver order).
+        string ecc = getenv("CC");
+        if (ecc != null && ecc[0] != 0) {
+            o.cc = ecc;
+        } else if (getenv("CLANG") == null) {
+            o.cc = "cc";
+        }
+    }
+#endif
+    return ESK_GO_ON;
+}
+
+int esk_link_tail(EskOpts* o) {
+    List_init<string>(&o.tail, 8);
+    if (str_ends(o.final_out, ".so") == 1 || str_ends(o.final_out, ".dylib") == 1 || str_ends(o.final_out, ".dll") == 1) {
+        List_push<string>(&o.tail, "-shared");
+    }
+    if (cg_streq(o.subsystem, "windows") == 1 && cg_streq(g_pp_os, "_WIN32") == 1) {
+        if (str_contains(o.triple, "msvc") == 1) {
+            List_push<string>(&o.tail, "-Wl,/subsystem:windows");
+            List_push<string>(&o.tail, "-Wl,/entry:mainCRTStartup");
+        }
+        else {
+            List_push<string>(&o.tail, "-mwindows");
+        }
+    }
+    return ESK_GO_ON;
+}
+
+// LLVM objects already have their link command. EIR uses the selected C driver.
+int esk_toolchain_args(EskOpts* o) {
+#ifdef ESKIU_LLVM_C
+    if (o.llvm_native == 1) {
+        return esk_link_tail(o);
+    }
+#endif
+    List_init<string>(&o.cargs, 8);
+    push_words(&o.cargs, o.cc);
+    if (o.san == 1) {
+        List_push<string>(&o.cargs, "-fsanitize=address");
+    }
+    else if (o.san == 2) {
+        List_push<string>(&o.cargs, "-fsanitize=undefined");
+    }
     List_init<string>(&o.xdrv, 6);
     o.cross = 0;
+#ifndef ESKIU_LLVM_C
     if (o.want_obj == 0 && o.want_lib == 0) {
         o.cross = cross_driver(o.triple, &o.xdrv);
     }
+#endif
     if (o.want_lib == 1 || o.cross == 1) {
         o.want_obj = 1;
         o.outfile = temp_file("obj", ".o");
     }
+#ifndef ESKIU_LLVM_C
     List_push<string>(&o.cargs, "-Wno-override-module");
     if (o.triple[0] != 0) {
         List_push<string>(&o.cargs, "-target");
@@ -139,6 +190,7 @@ int esk_clang_args(EskOpts* o) {
         List_push<string>(&o.cargs, "-fropi");
         List_push<string>(&o.cargs, "-frwpi");
     }
+#endif
     if (o.optflag[0] != 0) {
         List_push<string>(&o.cargs, o.optflag);
     }
@@ -165,20 +217,7 @@ int esk_clang_args(EskOpts* o) {
     List_push<string>(&o.cargs, o.tmp);
     List_push<string>(&o.cargs, "-o");
     List_push<string>(&o.cargs, o.outfile);
-    List_init<string>(&o.tail, 8);
-    if (str_ends(o.final_out, ".so") == 1 || str_ends(o.final_out, ".dylib") == 1 || str_ends(o.final_out, ".dll") == 1) {
-        List_push<string>(&o.tail, "-shared");
-    }
-    if (cg_streq(o.subsystem, "windows") == 1 && cg_streq(g_pp_os, "_WIN32") == 1) {
-        if (str_contains(o.triple, "msvc") == 1) {
-            List_push<string>(&o.tail, "-Wl,/subsystem:windows");
-            List_push<string>(&o.tail, "-Wl,/entry:mainCRTStartup");
-        }
-        else {
-            List_push<string>(&o.tail, "-mwindows");
-        }
-    }
-    return ESK_GO_ON;
+    return esk_link_tail(o);
 }
 
 // What follows the object on the link line: the libraries, given and implied.
@@ -270,6 +309,9 @@ int esk_link_args(EskOpts* o) {
         }
         if (ntv_lib_dirs(&want_libs, &o.native_dirs, &system_dirs) != 0) {
             remove(o.tmp);
+            if (o.runmode == 1) {
+                remove(o.outfile);
+            }
             return 1;
         }
         int rpath = o.win_target == 0 && str_contains(o.triple, "wasm") == 0 && str_contains(o.triple, "android") == 0 &&
@@ -341,7 +383,11 @@ int esk_finish(EskOpts* o) {
         if (o.runmode == 1) {
             remove(o.outfile);
         }
+#ifdef ESKIU_LLVM_C
+        eprint(o.llvm_native == 1 ? "error: native linker or archiver failed\n" : "error: EIR toolchain failed\n");
+#else
         eprint("error: clang failed to link the output\n");
+#endif
         return 1;
     }
     if (o.win_target == 1) {

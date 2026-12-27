@@ -109,7 +109,8 @@ void cg_bf_layout(Codegen* g, *DeclNode d) {
             }
             let zd: CgSpan;
             zd.off = bitpos / 8;
-            zd.end = (bitpos + size * 8 + 7) / 8;
+            // GCC uses zero-width fields for alignment only.
+            zd.end = g.gcc_bitfields == 1 ? zd.off : (bitpos + size * 8 + 7) / 8;
             zd.ty = "";
             List_push<CgSpan>(&uds, zd);
             i = i + 1;
@@ -197,7 +198,7 @@ void cg_bf_layout(Codegen* g, *DeclNode d) {
                 int ufirst = slot.boffs * 8 + slot.boff;
                 let ud: CgSpan;
                 ud.off = ufirst / 8;
-                ud.end = (ufirst + size * 8 + 7) / 8;
+                ud.end = (ufirst + (g.gcc_bitfields == 1 ? bw : size * 8) + 7) / 8;
                 ud.ty = "";
                 List_push<CgSpan>(&uds, ud);
             }

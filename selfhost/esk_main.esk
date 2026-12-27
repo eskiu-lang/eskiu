@@ -66,6 +66,9 @@ int spawn_wait(List<string>* args) {
         av[i] = List_get<string>(args, i);
         i = i + 1;
     }
+#ifdef _WIN32
+    return esk_win_spawn(av, 0, null, g_diag_stderr);
+#else
     int pid = fork();
     if (pid < 0) {
         eprint("error: fork failed\n");
@@ -88,6 +91,7 @@ int spawn_wait(List<string>* args) {
         return (st >> 8) & 255;
     }
     return 128 + sig;                               // WIFSIGNALED → 128 + WTERMSIG
+#endif
 }
 
 // Append the words of a command such as $CLANG ("clang -m64") to `args`.
@@ -173,6 +177,9 @@ int write_c_header(Sema* sm, *Program prog, string infile, string path) {
 }
 
 int is_value_opt(string o) {
+    if (cg_streq(o, "--c-abi") == 1) {
+        return 1;
+    }
     if (cg_streq(o, "-o") == 1 || cg_streq(o, "-l") == 1 || cg_streq(o, "-L") == 1) {
         return 1;
     }
@@ -269,6 +276,7 @@ int str_ends(string s, string suf) {
     return cg_streq(str_after(s, n - m), suf);
 }
 
+#ifndef ESKIU_LLVM_C
 // Compare two dotted version strings ("27.1.12297006"): <0, 0 or >0.
 int version_cmp(string a, string b) {
     int i = 0;
@@ -413,6 +421,8 @@ int cross_driver(string triple, List<string>* out) {
     List_push<string>(out, triple);
     return 1;
 }
+
+#endif
 
 // The rest of esk_main.esk, in these parts (imported in order):
 import "esk_main_util.esk";

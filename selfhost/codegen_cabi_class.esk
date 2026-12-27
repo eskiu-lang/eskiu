@@ -294,6 +294,21 @@ CgAbi cg_abi_classify(Codegen* g, string ety, int isret, int* fint, int* fsse) {
         List<CgSpan> ud;
         List_init<CgSpan>(&ud, 2);
         cg_ll_udata(g, lt, 0, &ud);
+        // GCC assigns INTEGER to every eightbyte containing unnamed bits,
+        // including in nested records. Empty alignment markers have no class.
+        if (g.gcc_bitfields == 1) {
+            for (j in 0..List_len<CgSpan>(&ud)) {
+                CgSpan span = List_get<CgSpan>(&ud, j);
+                if (span.end > span.off) {
+                    if (span.off < 8) {
+                        c0 = 1;
+                    }
+                    if (span.end > 8) {
+                        c1 = 1;
+                    }
+                }
+            }
+        }
         int skip = 2;
         if (List_len<CgSpan>(&ud) > 0 && neb == 2 && (c0 == 0) != (c1 == 0)) {
             skip = 1;

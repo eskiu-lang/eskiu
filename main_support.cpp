@@ -77,7 +77,7 @@ std::string resolveStdlibPath() {
                 if (probe.good()) return candidate;
             }
             // Also try sibling directory (dev: build/ next to stdlib/)
-            std::string devCandidate = binDir + "/..";
+            std::string devCandidate = std::filesystem::path(binDir).parent_path().string();
             std::ifstream probe2(devCandidate + "/stdlib/result.esk");
             if (probe2.good()) return devCandidate;
         }

@@ -266,6 +266,7 @@ struct Codegen {
     string bf_vol;           // "volatile " while a bitfield access goes through a volatile root
     List<CgSub> tydefs;      // emitted named LLVM types: name (no '%') → body text ("{ i32, ptr }")
     List<CgSub> caligns;     // C alignment (decimal) of a named type LLVM sees as less aligned
+    int gcc_bitfields;     // SysV x86-64 GCC unnamed bitfield classification
     List<CgUData> udata;     // unnamed bitfields' data ranges per struct/union (C ABI)
     List<string> unnamed_tys;   // structs/unions with an unnamed bitfield
     List<string> nonhomog;   // structs/unions holding a nonzero unnamed bitfield: no HFA (C ABI)

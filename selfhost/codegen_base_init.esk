@@ -144,6 +144,7 @@ void cg_init(Codegen* g) {
     List_init<string>(&g.vols, 4);
     // The host C ABI, fixed when this compiler was built (the build compiler predefines
     // the architecture macro); cg_set_target switches it for a --target triple.
+    g.gcc_bitfields = 0;
     g.abi = 0;
 #ifdef __aarch64__
     g.abi = 2;

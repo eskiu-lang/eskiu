@@ -140,10 +140,31 @@ int load_inputs(List<string>* infiles, string primary_src, *Program prog) {
 // Do the inputs parse? The parser exits at a syntax error, so the editor modes try the
 // parse in a child process first, its diagnostics captured (and echoed to stderr when
 // `echo`). On failure, the first diagnostic's line and column (0 when none).
+#ifdef _WIN32
+extern int esk_win_probe(*string args, *int capture, *string src);
+#endif
 int probe_parse(List<string>* infiles, string primary_src, int echo, *int eline, *int ecol) {
     eline[0] = 0;
     ecol[0] = 0;
     *int fds = alloc<int>(2);
+#ifdef _WIN32
+    // Re-enter the same probe in a child with the same completion splice.
+    int rc = esk_win_probe(big_argv, fds, &primary_src);
+    if (rc == -1) {
+        parser_session_init();
+        if (List_len<string>(infiles) > 0) {
+            pkg_load_roots(List_get<string>(infiles, 0));
+        }
+        *Program pr = alloc<Program>(1);
+        List_init<*DeclNode>(&pr.decls, 4);
+        _exit(load_inputs(infiles, primary_src, pr) == 0 ? 1 : 0);
+    }
+    int st = rc << 8;
+    if (fds[0] < 0) {
+        return 1;
+    }
+    String out;
+#else
     if (pipe(fds) != 0) {
         return 1;
     }
@@ -168,6 +189,7 @@ int probe_parse(List<string>* infiles, string primary_src, int echo, *int eline,
     }
     close(fds[1]);
     String out;
+#endif
     String_init(&out, 256);
     uint8[4096] buf;
     int64 got = read(fds[0], (*void)&buf[0], (int64)4096);
@@ -180,8 +202,10 @@ int probe_parse(List<string>* infiles, string primary_src, int echo, *int eline,
         got = read(fds[0], (*void)&buf[0], (int64)4096);
     }
     close(fds[0]);
+#ifndef _WIN32
     let st: int = 0;
     waitpid(pid, &st, 0);
+#endif
     string text = (string)String_cstr(&out);
     if (echo == 1) {
         eprint(text);

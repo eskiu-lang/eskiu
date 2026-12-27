@@ -290,12 +290,18 @@ void ntv_load(string triple) {
 
 // Run args[0] with `args`, its stdout and stderr thrown away: the exit code, or 127 when
 // it could not be started.
+#ifdef _WIN32
+extern int esk_win_spawn(*string args, int quiet, *int capture, int restore);
+#endif
 int ntv_run_quiet(List<string>* args) {
     int n = List_len<string>(args);
     *string av = alloc<string>((int64)(n + 1));
     for (i in 0..n) {
         av[i] = List_get<string>(args, i);
     }
+#ifdef _WIN32
+    return esk_win_spawn(av, 1, null, -1);
+#else
     int pid = fork();
     if (pid < 0) {
         return 127;
@@ -317,6 +323,7 @@ int ntv_run_quiet(List<string>* args) {
         return 128 + (st & 127);
     }
     return (st >> 8) & 255;
+#endif
 }
 
 string g_ntv_err = "";   // why the last ntv_fetch failed

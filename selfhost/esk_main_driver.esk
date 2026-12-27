@@ -39,7 +39,7 @@ int esk_main(int argc, string* argv) {
     if (r != ESK_GO_ON) {
         return r;
     }
-    r = esk_clang_args(&o);
+    r = esk_toolchain_args(&o);
     if (r != ESK_GO_ON) {
         return r;
     }
@@ -57,8 +57,14 @@ void main_body() {
 }
 
 int main(int argc, string* argv) {
-    if (diag_json_wanted(argc, argv) == 1) {
-        int drc = diag_json_fork();      // the parent converts the child's stderr
+    int json = diag_json_wanted(argc, argv);
+#ifdef _WIN32
+    if (getenv("_ESKIU_PROBE") != null) {
+        json = 0;
+    }
+#endif
+    if (json == 1) {
+        int drc = diag_json_fork(argv);      // the parent converts the child's stderr
         if (drc >= 0) {
             return drc;
         }

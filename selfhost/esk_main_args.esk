@@ -27,6 +27,7 @@ struct EskOpts {
     int fp_contract;   // -ffp-contract=fast: fused multiply-add allowed (C++ FpContract)
     int strict_alias;   // -fstrict-aliasing: type-based alias information (C++ StrictAliasing)
     string triple;   // --target TRIPLE (passed to clang; picks the OS macro)
+    int gcc_bitfields;
     string mcpu;   // --mcpu CPU
     string mattr;   // --mattr +f,-g: target features, passed to clang
     string reloc;   // --reloc MODEL: relocation model, passed to clang
@@ -56,6 +57,9 @@ struct EskOpts {
     List<string> xdrv;
     int cross;
     int joined_obj;
+#ifdef ESKIU_LLVM_C
+    int llvm_native;   // LLVM has already emitted the object
+#endif
     List<string> tail;
     List<string> native_dirs;
     int win_target;
@@ -173,6 +177,7 @@ void esk_opts_init(EskOpts* o) {
     o.fp_contract = 0;
     o.strict_alias = 0;
     o.triple = "";
+    o.gcc_bitfields = 0;
     o.mcpu = "";
     o.mattr = "";
     o.reloc = "";
@@ -262,6 +267,13 @@ int esk_parse_args(EskOpts* o, int argc, string* argv) {
         }
         else if (cg_streq(opt, "--target") == 1 || cg_streq(opt, "-target") == 1) {
             o.triple = val;
+        }
+        else if (cg_streq(opt, "--c-abi") == 1) {
+            if (cg_streq(val, "gcc") == 0 && cg_streq(val, "clang") == 0) {
+                eprint("error: --c-abi expects gcc or clang\n");
+                return 2;
+            }
+            o.gcc_bitfields = cg_streq(val, "gcc");
         }
         else if (cg_streq(opt, "--mcpu") == 1 || cg_streq(opt, "-mcpu") == 1) {
             o.mcpu = val;
@@ -447,6 +459,20 @@ int esk_parse_args(EskOpts* o, int argc, string* argv) {
 
 // The inputs and the output, and the options the EIR backend refuses.
 int esk_check_args(EskOpts* o) {
+    if (o.gcc_bitfields == 1) {
+        int linux64 = str_starts(o.triple, "x86_64-") & str_contains(o.triple, "linux");
+#ifdef __linux__
+#ifdef __x86_64__
+        if (o.triple[0] == 0) {
+            linux64 = 1;
+        }
+#endif
+#endif
+        if (linux64 == 0 || o.backend_eir == 1) {
+            eprint("error: --c-abi=gcc requires the Linux x86-64 LLVM backend\n");
+            return 2;
+        }
+    }
     if (o.runmode == 1) {
         o.outfile = null;
     }

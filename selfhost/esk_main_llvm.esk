@@ -1,0 +1,3 @@
+// Experimental driver for Linux, macOS and Windows. Link against shared LLVM.
+#define ESKIU_LLVM_C 1
+import "esk_main.esk";

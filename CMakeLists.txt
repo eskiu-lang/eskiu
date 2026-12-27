@@ -148,6 +148,11 @@ set(SOURCES
 
 add_executable(eskiuc ${SOURCES})
 
+option(ESKIU_SOURCE_COVERAGE "Enable optional Eskiu source probes in the LLVM seed" OFF)
+if(ESKIU_SOURCE_COVERAGE)
+    target_compile_definitions(eskiuc PRIVATE ESKIU_SOURCE_COVERAGE)
+endif()
+
 # X86 backend available unless static build on Apple Silicon
 if(NOT (ESKIU_STATIC AND APPLE))
     target_compile_definitions(eskiuc PRIVATE ESKIU_HAS_X86)
@@ -209,7 +214,7 @@ endif()
 # the Eskiu-WRITTEN compiler from selfhost/esk_main.esk as `eskiuc-esk`, so the self-hosted
 # binary is a first-class build artifact (its behavior is dogfood-verified in CI by the
 # bootstrap and corpus-parity gates). It is deliberately NOT the shipped artifact: it emits
-# LLVM IR text and shells out to clang to link (no LLVM bindings, by design), so it needs
+# LLVM IR text and shells out to clang to link, so it needs
 # clang at runtime, whereas the C++ eskiuc bundles LLVM and is self-contained. The
 # distribution keeps shipping the C++ binary. See docs/dev/self-hosting.md.
 find_program(ESKIU_SELFHOST_CLANG NAMES clang clang-22 clang-19 clang-18 clang-17)
@@ -228,4 +233,31 @@ if(ESKIU_SELFHOST_CLANG AND NOT MSVC)
     add_custom_target(eskiuc-selfhost ALL DEPENDS "${CMAKE_BINARY_DIR}/eskiuc-esk")
 else()
     message(STATUS "eskiuc-esk (self-hosted compiler) skipped: clang not found or MSVC")
+endif()
+
+# Experimental driver, built only when explicitly requested. Keep the
+# bootstrap driver and release artifacts independent of shared libLLVM.
+if((CMAKE_SYSTEM_NAME STREQUAL "Linux" OR APPLE) AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|aarch64|arm64)$"
+   AND LLVM_VERSION_MAJOR EQUAL 22 AND TARGET LLVM AND NOT CMAKE_CROSSCOMPILING)
+    if(APPLE)
+        find_program(ESKIU_LLVM_LINKER NAMES cc)
+        set(ESKIU_LLVM_RPATH "@loader_path/../lib/deps")
+    else()
+        find_program(ESKIU_LLVM_LINKER NAMES gcc)
+        set(ESKIU_LLVM_RPATH "$ORIGIN/../lib/eskiu")
+    endif()
+    if(ESKIU_LLVM_LINKER)
+        add_custom_command(
+            OUTPUT "${CMAKE_BINARY_DIR}/eskiuc-esk-llvm"
+            COMMAND "${CMAKE_COMMAND}" -E env
+                    "ESKIU_ROOT=${CMAKE_SOURCE_DIR}" "CC=${ESKIU_LLVM_LINKER}"
+                    "$<TARGET_FILE:eskiuc>" "${CMAKE_SOURCE_DIR}/selfhost/esk_main_llvm.esk"
+                    --link-arg "$<TARGET_FILE:LLVM>"
+                    --link-arg "-Wl,-rpath,${ESKIU_LLVM_RPATH}"
+                    -o "${CMAKE_BINARY_DIR}/eskiuc-esk-llvm"
+            DEPENDS eskiuc LLVM ${ESKIU_SELFHOST_SRC}
+            COMMENT "Building the experimental self-hosted LLVM C API driver"
+            VERBATIM)
+        add_custom_target(eskiuc-selfhost-llvm DEPENDS "${CMAKE_BINARY_DIR}/eskiuc-esk-llvm")
+    endif()
 endif()

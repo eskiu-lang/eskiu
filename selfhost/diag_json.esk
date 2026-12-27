@@ -630,8 +630,23 @@ int diag_json_wanted(int argc, string* argv) {
 // Run the driver in a child whose stderr is a pipe, and write what it prints there as
 // JSON lines. Returns -1 in the child (it goes on as the driver), else the child's exit
 // code (128 + N when signal N ended it).
-int diag_json_fork() {
+#ifdef _WIN32
+extern int esk_win_child();
+#endif
+int diag_json_fork(*string args) {
     let fds: int[2];
+#ifdef _WIN32
+    g_diag_stderr = esk_win_child();
+    if (g_diag_stderr >= 0) {
+        g_diag_json = 1;
+        return -1;
+    }
+    int rc = esk_win_spawn(args, 0, &fds[0], -1);
+    if (fds[0] < 0) {
+        return 1;
+    }
+    List_init<DjSrc>(&dj_srcs, 4);
+#else
     if (pipe(&fds[0]) != 0) {
         return -1;
     }
@@ -651,6 +666,7 @@ int diag_json_fork() {
     }
     close(fds[1]);
     List_init<DjSrc>(&dj_srcs, 4);
+#endif
     String part;
     String_init(&part, 256);
     *uint8 buf = alloc<uint8>((int64)4096);
@@ -675,6 +691,9 @@ int diag_json_fork() {
         dj_line(dj_sub(part.data, 0, (int)part.len));
     }
     dj_flush();
+#ifdef _WIN32
+    return rc;
+#else
     let st: int = 0;
     if (waitpid(pid, &st, 0) < 0) {
         return 1;
@@ -684,6 +703,7 @@ int diag_json_fork() {
         return (st >> 8) & 255;
     }
     return 128 + sig;
+#endif
 }
 
 // In a program the driver runs (clang, the linker, a `run` script): the real stderr.
