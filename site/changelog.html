@@ -249,6 +249,8 @@ project follows the compatibility rules in <a href="docs/stability.html">docs/la
   <code>ESKIU_ARCHIVE</code> and verify its local checksum before updating the prefix.
   Both archive installers recover interrupted updates, retain one rollback
   and remove obsolete files only when their recorded SHA-256 still matches.</li>
+<li>The checks between compiler versions cross records of every class, narrow scalars, stack
+  arguments and callbacks, and run on macOS and Linux ARM64 too.</li>
 <li>Candidate tests check native installation on separate runners. macOS
   packaging includes an offline rehearsal for installer preparation.</li>
 <li>Local candidate checks cover Android NDK links, Apple Mach-O metadata,
