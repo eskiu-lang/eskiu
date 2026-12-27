@@ -144,7 +144,7 @@ compiler, each from the release in which it passes the mixed-version checks:
 | Platform | Mixed-version checks |
 | --- | --- |
 | Linux x86-64 | in CI |
-| Linux ARM64, macOS arm64, macOS x86-64, Windows x86-64 | to be added before their guarantee |
+| Linux ARM64, macOS arm64, macOS x86-64, Windows x86-64 | passed by hand on 2026-12-27; in CI before their guarantee |
 | iOS, visionOS, Android, WebAssembly | no binary guarantee: an app is rebuilt whole |
 
 The release manifest must name supported combinations

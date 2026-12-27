@@ -15,6 +15,8 @@ project follows the compatibility rules in [docs/lang/stability.md](docs/lang/st
   `ESKIU_ARCHIVE` and verify its local checksum before updating the prefix.
   Both archive installers recover interrupted updates, retain one rollback
   and remove obsolete files only when their recorded SHA-256 still matches.
+- The checks between compiler versions cross records of every class, narrow scalars, stack
+  arguments and callbacks, and run on macOS and Linux ARM64 too.
 - Candidate tests check native installation on separate runners. macOS
   packaging includes an offline rehearsal for installer preparation.
 - Local candidate checks cover Android NDK links, Apple Mach-O metadata,
@@ -42,6 +44,9 @@ project follows the compatibility rules in [docs/lang/stability.md](docs/lang/st
 
 ### Changed
 
+- The self-hosted driver compiles faster and with less memory. On macOS arm64, building
+  the compiler itself takes 1.3 times the time and twice the memory of the C++ compiler;
+  the packages built at `-O0` took about 3 times both.
 - The rules for 1.x are approved: what stays compatible, for how long, on which platforms,
   and how official packages retire a name ([stability](docs/lang/stability.md)). Security
   reports go through GitHub's private form ([SECURITY.md](SECURITY.md)).

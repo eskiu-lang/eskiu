@@ -92,8 +92,9 @@ first-class in the language without giving up general systems use.
   Linux executables. The [candidate checks](self-hosting.md#candidate-acceptance)
   cover reproducible Linux packages, GCC and clang ABI profiles, AArch64
   execution, macOS arm64 packages and a Windows ZIP tested under Wine.
-  Native Windows and macOS x86-64 results are missing, and it takes about 2.7 times
-  the time and 3.3 times the memory of the C++ compiler, so that one stays official. EIR remains a separate
+  Native Windows and macOS x86-64 results are missing, and it takes about 1.3 times
+  the time and twice the memory of the C++ compiler on macOS arm64
+  ([measurements](1.0-checklist.md)), so that one stays official. EIR remains a separate
   [experimental backend](eir-spec.md#8-status-and-direction).
 - **A faster front end.** The parser's thrown exceptions, the second type-checker run of a
   program without `async` and the `dynamic_cast`s on AST nodes are gone, which took the
