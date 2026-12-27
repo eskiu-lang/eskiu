@@ -48,6 +48,7 @@ extern void LLVMDisposePassBuilderOptions(*void opts);
 extern *void LLVMRunPasses(*void mod, string pipeline, *void tm, *void opts);
 extern string LLVMGetErrorMessage(*void err);
 extern void LLVMDisposeErrorMessage(string msg);
+extern void LLVMParseCommandLineOptions(int argc, *string argv, string overview);
 extern int LLVMTargetMachineEmitToFile(*void tm, *void mod, string path, int kind, *string msg);
 
 int llvm_report(string msg) {
@@ -253,6 +254,14 @@ int llvm_object(EskOpts* o, string ir, string path) {
                 }
                 func = LLVMGetNextFunction(func);
             }
+        }
+        // Apple's runtime has the same ABI under another version symbol, so the check of
+        // it would not link with the system cc.
+        if (o.san == 1 && str_eq(g_pp_os, "__APPLE__") == 1) {
+            string[2] flags;
+            flags[0] = "eskiuc";
+            flags[1] = "-asan-guard-against-version-mismatch=0";
+            LLVMParseCommandLineOptions(2, &flags[0], null);
         }
         if (o.san != 0) {
             string pass = o.san == 1 ? "asan" : "function(bounds-checking<trap>)";
