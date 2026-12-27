@@ -253,7 +253,7 @@ int sema_judgeable(Sema* s, string c) {
     if (c == null || c[0] == 0 || sema_streq(c, "unknown") == 1) {
         return 0;
     }
-    if ((int)c[0] == 42) {
+    if ((int)c[0] == 42 || (int)c[0] == 63) {   // `?*T` stays spelled inside a function type
         return 1;
     }
     if (sema_is_fn_type(c) == 1) {

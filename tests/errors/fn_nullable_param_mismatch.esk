@@ -1,0 +1,3 @@
+// EXPECT-ERROR: incompatible function type 'fn(*int)->int' for 'fn(?*int)->int'
+int read(*int p) { return *p; }
+int main() { fn(?*int)->int g = read; return 0; }

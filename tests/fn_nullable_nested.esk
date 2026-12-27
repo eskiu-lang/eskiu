@@ -1,0 +1,31 @@
+// Function types that take or return nullable pointers, nested in each other and behind
+// a nullable pointer: the check asked for is the innermost value's, not the function's.
+import <io>;
+
+?*int keep(?*int p) { return p; }
+?*int drop(?*int p) { return null; }
+int apply(fn(?*int)->?*int f, *int v) {
+    ?*int r = f(v);
+    if (r == null) { return -1; }
+    return *r;
+}
+fn(?*int)->?*int choose(bool k) {
+    if (k) { return keep; }
+    return drop;
+}
+int twice(fn(fn(?*int)->?*int, *int)->int run, *int v) { return run(keep, v) + run(drop, v); }
+int through(?*fn(?*int)->?*int slot, *int v) {
+    if (slot == null) { return -2; }
+    return apply(*slot, v);
+}
+
+int main() {
+    int x = 9;
+    fn(?*int)->?*int f = choose(true);
+    printf("%d %d\n", apply(f, &x), apply(choose(false), &x));
+    printf("%d\n", twice(apply, &x));
+    printf("%d %d\n", through(null, &x), through(&f, &x));
+    f = drop;
+    printf("%d\n", through(&f, &x));
+    return 0;
+}

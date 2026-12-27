@@ -1,0 +1,2 @@
+// EXPECT-ERROR: incompatible function type 'null' for 'fn(?*int)->?*int'
+int main() { fn(?*int)->?*int g = null; return 0; }
