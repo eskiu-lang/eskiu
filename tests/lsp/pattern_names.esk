@@ -1,0 +1,21 @@
+// The names a match arm, a lambda, a catch and a for-in bind are where they are written.
+// REFS 16:8 16:8 16:21
+// REFS 17:31 17:12 17:31
+// REFS 17:12 17:12 17:31
+// REFS 13:42 13:28 13:42
+// DEF 16:21 16:8
+// DEF 17:26 17:8
+// DEF 13:42 13:28
+// DEF 14:46 14:31
+enum Sh { Ci(int), Re(int, int) }
+
+int f(Sh s) {
+  fn(int)->int g = int(int prm) { return prm; };
+  try { throw 3; } catch (int code) { return code; }
+  match s {
+    Ci(r) -> return r;
+    Re(aa, bb) -> return aa + bb;
+  }
+}
+
+int main() { return f(Ci(1)); }

@@ -240,11 +240,12 @@ ExprPtr Parser::tryParseLambda() {
     std::string retType;
     std::vector<bool> esc;
     std::vector<std::pair<std::string, std::string>> params;
+    std::vector<std::pair<int, int>> paramPos;
     keywordNameAt = std::string::npos;
     bool header = speculate([&]() -> bool {
         retType = parseType();
         consume(TokenType::LPAREN, "");
-        params = parseParameterList(&esc);
+        params = parseParameterList(&esc, &paramPos);
         consume(TokenType::RPAREN, "");
         if (!check(TokenType::LBRACE)) throw ParseError("not a lambda");
         return true;
@@ -263,6 +264,7 @@ ExprPtr Parser::tryParseLambda() {
     auto lambda = std::make_shared<LambdaExpr>(params, retType, body);
     lambda->line = tok.line; lambda->col = tok.column;
     lambda->paramEscaping = esc;
+    lambda->paramPositions = std::move(paramPos);
     return lambda;
 }
 

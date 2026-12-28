@@ -397,6 +397,7 @@ struct ExprNode {
     string dbg_text;       // EK_CALL `dbg(e)`: the source text of `e`, whitespace folded
     int dbg_builtin;       // EK_CALL: sema resolved `dbg(e)` to the builtin (no user `dbg`)
     int script_init;       // EK_BINARY `=`: a script global's initializer in the implicit main (checked at the declaration)
+    *int lam_pos;          // EK_LAMBDA: line and column of each parameter name, in pairs
     string lam_ret;        // EK_LAMBDA: the return type of the fn type it initializes (else null)
     List<string> caps;     // EK_LAMBDA under --test-eir: its captures by name (sema_stamp_captures) ...
     List<string> cap_tys;  // ... and their types
@@ -410,6 +411,7 @@ struct StmtNode {
     *StmtNode s2;          // else / for body
     List<*StmtNode> items; // block items
     string name;           // var-decl name / for-in variable
+    List<int> bind_pos;    // SK_ARM: line and column of each payload binding, in pairs
     string type;           // var-decl type / SK_ASM: the clobbers as `~{c},...` constraints
     int is_const;          // SK_VARDECL: declared value-const (read-only binding)
     int is_static;         // SK_VARDECL: `static` local (one instance, persists across calls)

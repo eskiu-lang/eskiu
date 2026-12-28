@@ -436,9 +436,11 @@ void TypeChecker::visit(LambdaExpr* node) {
         if (at != std::string::npos && it->compare(at, std::string::npos, "@0") == 0) it = narrowedNonNull.erase(it);
         else ++it;
     }
-    for (const auto& p : node->params) {
+    for (size_t i = 0; i < node->params.size(); ++i) {
+        const auto& p = node->params[i];
         if (scopes.back().count(p.second)) errorAt(node, "duplicate parameter '" + p.second + "' in lambda");
-        defineSymbol(p.second, normalizeType(p.first), node->line, node->col, /*isParam=*/true);
+        auto at = i < node->paramPositions.size() ? node->paramPositions[i] : std::make_pair(node->line, node->col);
+        defineSymbol(p.second, normalizeType(p.first), at.first, at.second, /*isParam=*/true);
         if (tyq::bindingConst(p.first)) scopes.back()[p.second].isConst = true;
     }
     // Mark param names so IdentExpr doesn't treat them as captures

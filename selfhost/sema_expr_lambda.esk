@@ -311,7 +311,9 @@ void sema_check_lambda(Sema* s, *ExprNode e) {
             } else {
                 List_push<string>(&seen, pn);
             }
-            sema_define_at(s, pn, sema_isub(s, List_get<string>(&ptys, i)), 0, e.line, e.col, 1);
+            int pln = e.lam_pos != null ? e.lam_pos[i * 2] : e.line;
+            int pcl = e.lam_pos != null ? e.lam_pos[i * 2 + 1] : e.col;
+            sema_define_at(s, pn, sema_isub(s, List_get<string>(&ptys, i)), 0, pln, pcl, 1);
         }
         i = i + 1;
     }

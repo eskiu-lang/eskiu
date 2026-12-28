@@ -236,6 +236,7 @@ public:
     // Populated by TypeChecker: variables captured from enclosing scope
     std::vector<std::pair<std::string, std::string>> captures; // (name, type)
     std::vector<bool> paramEscaping;   // per-param `escaping` flag
+    std::vector<std::pair<int, int>> paramPositions;   // where each parameter name is written
     // Set by analysis: true if this closure may outlive its creating function
     // (escapes) and therefore needs a heap-allocated environment.
     bool escapes = true;   // sound default: heap unless proven non-escaping

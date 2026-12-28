@@ -219,7 +219,8 @@ void TypeChecker::visit(MatchStmt* node) {
                 std::vector<std::string> instBts;
                 for (size_t i = 0; i < arm.bindings.size() && i < payload.size(); ++i) {
                     std::string bt = normalizeType(substType(payload[i], subs));
-                    defineSymbol(arm.bindings[i], bt, node->line, node->col, /*isParam=*/false);
+                    auto at = i < arm.bindingPos.size() ? arm.bindingPos[i] : std::make_pair(node->line, node->col);
+                    defineSymbol(arm.bindings[i], bt, at.first, at.second, /*isParam=*/false);
                     if (!inInstance) arm.bindingTypes.push_back(bt);
                     else instBts.push_back(bt);
                 }

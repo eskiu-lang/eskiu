@@ -352,7 +352,13 @@ void sema_stmt_arm(Sema* s, *StmtNode st, int k) {
         if (bi < List_len<string>(&fts)) {
             bt = List_get<string>(&fts, bi);
         }
-        sema_define_at(s, List_get<string>(&binds, bi), bt, 0, s.match_line, s.match_col, 0);
+        int bl = s.match_line;
+        int bc = s.match_col;
+        if (bi * 2 + 1 < List_len<int>(&st.bind_pos)) {
+            bl = List_get<int>(&st.bind_pos, bi * 2);
+            bc = List_get<int>(&st.bind_pos, bi * 2 + 1);
+        }
+        sema_define_at(s, List_get<string>(&binds, bi), bt, 0, bl, bc, 0);
         if (bi >= List_len<string>(&fts)) {   // C++ binds only a variant's fields
             sema_mark_used(s, List_get<string>(&binds, bi));
         }

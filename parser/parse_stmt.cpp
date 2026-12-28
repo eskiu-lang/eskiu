@@ -541,7 +541,9 @@ StmtPtr Parser::parseMatchStatement() {
             if (match(TokenType::LPAREN)) {         // payload bindings
                 if (!check(TokenType::RPAREN)) {
                     do {
-                        arm.bindings.push_back(consume(TokenType::IDENT, "Expected binding name").value);
+                        Token b = consume(TokenType::IDENT, "Expected binding name");
+                        arm.bindings.push_back(b.value);
+                        arm.bindingPos.push_back({b.line, b.column});
                     } while (match(TokenType::COMMA));
                 }
                 consume(TokenType::RPAREN, "Expected ')' after match bindings");

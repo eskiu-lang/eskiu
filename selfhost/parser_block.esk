@@ -188,6 +188,7 @@
     while (p_at(p) != RBRACE && p_at(p) != EOF_TOKEN) {
         Token cur = p_peek(p);
         string label;
+        List<int> bpos;
         if (p_at(p) == IDENT && cur.len == 1 && (int)p.src[cur.start] == 95) {
             label = "_";         // default arm
             p_adv(p);
@@ -197,11 +198,17 @@
                 p_adv(p);
                 if (p_at(p) != RPAREN) {
                     label = str_concat(label, "(");
-                    label = str_concat(label, tok_text(p.src, p_expect_ident(p, "Expected binding name")));
+                    Token b0 = p_expect_ident(p, "Expected binding name");
+                    List_push<int>(&bpos, b0.line);
+                    List_push<int>(&bpos, b0.col);
+                    label = str_concat(label, tok_text(p.src, b0));
                     while (p_at(p) == COMMA) {
                         p_adv(p);
                         label = str_concat(label, ", ");
-                        label = str_concat(label, tok_text(p.src, p_expect_ident(p, "Expected binding name")));
+                        Token bn = p_expect_ident(p, "Expected binding name");
+                        List_push<int>(&bpos, bn.line);
+                        List_push<int>(&bpos, bn.col);
+                        label = str_concat(label, tok_text(p.src, bn));
                     }
                     label = str_concat(label, ")");
                 }
@@ -212,6 +219,7 @@
         *StmtNode arm = ast_new_stmt();
         arm.kind = SK_ARM;
         arm.name = label;
+        arm.bind_pos = bpos;
         arm.s1 = parse_stmt(p);
         List_push<*StmtNode>(&s.items, arm);
     }
