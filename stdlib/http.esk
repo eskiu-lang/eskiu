@@ -498,6 +498,22 @@ int _http_chunked_feed(*uint8 b, *int64 n, *int64 pos, int64 base, HttpChunkOut*
     return 0;
 }
 
+// Whether a request's sender waits for "100 Continue" before its body (RFC 9110 §10.1.1; an
+// HTTP/1.0 sender does not).
+bool _http_expects_continue(String* headers, int version) {
+    if (version < 11) {
+        return false;
+    }
+    let v: String;
+    v.init(16);
+    defer v.free();
+    _http_header_lookup(headers, "expect", &v);
+    v.lower();
+    return v.eq_cstr("100-continue") == 1;
+}
+
+const string _HTTP_CONTINUE = "HTTP/1.1 100 Continue\r\n\r\n";
+
 // The message-body framing of a request whose head is parsed (RFC 9112 §6):
 // 0 for a Content-Length body, with its length in *clen (0 when there is no
 // Content-Length), 1 for a chunked body, or the error status: 400 for an

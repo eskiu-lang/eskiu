@@ -69,6 +69,9 @@ project follows the compatibility rules in [docs/lang/stability.md](docs/lang/st
 
 ### Fixed
 
+- The HTTP/1.1 servers and `http_recv` answer `Expect: 100-continue`; curl waited a second
+  before sending a large body.
+- `http_reply` leaves out a content type with a line break, which added headers.
 - A read and a write of `<net_async>` may wait on the same socket: the second one silently
   replaced the first, whose future never completed.
 - `Executor_stop` works from another thread; it left a loop with nothing to do waiting forever.

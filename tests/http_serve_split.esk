@@ -68,6 +68,9 @@ void exchange(int port, string label, string parts, bool half_close) {
 void clients(int port) {
     exchange(port, "split head and body", "POST /up HTTP/1.1\r\nHo|st: a\r\nContent-Len|gth: 5\r\n\r\nhe|llo", false);
     exchange(port, "split chunked", "POST /c HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nhi|\r\n0\r\n|\r\n", false);
+    exchange(port, "expect continue", "POST /e HTTP/1.1\r\nHost: a\r\nExpect: 100-Continue\r\nContent-Length: 2\r\n\r\n|ok", false);
+    exchange(port, "expect, body sent", "POST /e HTTP/1.1\r\nHost: a\r\nExpect: 100-continue\r\nContent-Length: 2\r\n\r\nok", false);
+    exchange(port, "expect, 1.0", "POST /e HTTP/1.0\r\nHost: a\r\nExpect: 100-continue\r\nContent-Length: 2\r\n\r\n|ok", false);
     exchange(port, "closed early", "POST /x HTTP/1.1\r\nHost: a\r\nContent-Length: 9\r\n\r\nabc", true);
     exchange(port, "HEAD", "HEAD /h HTTP/1.1\r\nHost: a\r\n\r\n", false);
     exchange(port, "304", "GET /304 HTTP/1.1\r\nHost: a\r\n\r\n", false);
@@ -85,7 +88,7 @@ int main() {
     printf("== http_serve_async\n");
     const int fd = net_tcp_listen((uint16)18233);
     g_lp = el_new(256);
-    Future<uint8>* f = http_serve_async(g_lp, fd, handle, 5);
+    Future<uint8>* f = http_serve_async(g_lp, fd, handle, 8);
     let t: *void = thread_create(async_clients);
     if (Future_poll<uint8>(f, void() { EventLoop_stop(g_lp); }) == 0) { EventLoop_run(g_lp); }
     thread_join(t);

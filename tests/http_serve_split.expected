@@ -13,6 +13,29 @@ Content-Length: 15
 
 POST /c body=hi
 --
+expect continue:
+HTTP/1.1 100 Continue
+
+HTTP/1.1 200 OK
+Content-Type: text/plain
+Content-Length: 15
+
+POST /e body=ok
+--
+expect, body sent:
+HTTP/1.1 200 OK
+Content-Type: text/plain
+Content-Length: 15
+
+POST /e body=ok
+--
+expect, 1.0:
+HTTP/1.1 200 OK
+Content-Type: text/plain
+Content-Length: 15
+
+POST /e body=ok
+--
 closed early:
 HTTP/1.1 400 Bad Request
 Content-Length: 0
@@ -46,6 +69,29 @@ Content-Type: text/plain
 Content-Length: 15
 
 POST /c body=hi
+--
+expect continue:
+HTTP/1.1 100 Continue
+
+HTTP/1.1 200 OK
+Content-Type: text/plain
+Content-Length: 15
+
+POST /e body=ok
+--
+expect, body sent:
+HTTP/1.1 200 OK
+Content-Type: text/plain
+Content-Length: 15
+
+POST /e body=ok
+--
+expect, 1.0:
+HTTP/1.1 200 OK
+Content-Type: text/plain
+Content-Length: 15
+
+POST /e body=ok
 --
 closed early:
 HTTP/1.1 400 Bad Request

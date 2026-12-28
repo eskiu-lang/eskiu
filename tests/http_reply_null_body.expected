@@ -11,3 +11,8 @@ Content-Length: 2\r
 Connection: close\r
 \r
 ok--
+HTTP/1.1 200 OK\r
+Content-Length: 0\r
+Connection: close\r
+\r
+--

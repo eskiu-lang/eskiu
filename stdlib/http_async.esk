@@ -66,6 +66,13 @@ async void http_conn_async_with(EventLoop* lp, int c,
         else {
             b.len += n;
             st = b.feed(&req);
+            if (st == -1 && b.expects) {
+                b.expects = false;
+                int sent = await net_write_deadline_async(lp, c, (*uint8)_HTTP_CONTINUE, strlen(_HTTP_CONTINUE), dl);
+                if (sent < 0) {
+                    st = 400;
+                }
+            }
         }
     }
     if (st != -2) {

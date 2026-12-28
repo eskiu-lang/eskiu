@@ -85,6 +85,7 @@ struct HttpConnBuf {
     int64 tbytes;   // chunked: trailer bytes consumed
     HttpChunkOut out;   // chunked: the body decoded so far
     int64 max_body;     // the body cap (HttpLimits.max_body)
+    bool expects;     // the peer waits for _HTTP_CONTINUE before its body: send it and clear this
 }
 
 void HttpConnBuf_init(HttpConnBuf* self) {
@@ -102,6 +103,7 @@ void HttpConnBuf_init(HttpConnBuf* self) {
     self.out.len = 0;
     self.out.cap = 0;
     self.max_body = HTTP_SERVE_MAX_BODY;
+    self.expects = false;
 }
 
 void HttpConnBuf_free(HttpConnBuf* self) {
@@ -149,6 +151,8 @@ int HttpConnBuf_feed(HttpConnBuf* b, HttpRequest* req) {
             else {
                 b.need = (int64)h + clen;
             }
+            b.expects = b.len == h && (framing == 1 || clen > 0) && req.version.eq_cstr("HTTP/1.0") == 0
+                && _http_expects_continue(&req.headers, 11);
         }
     }
     if (b.hend > 0) {
@@ -285,6 +289,10 @@ int _http_conn_read(int c, HttpConnBuf* b, HttpRequest* req, HttpLimits* lim) {
         const int st = b.feed(req);
         if (st != -1) {
             return st;
+        }
+        if (b.expects) {
+            b.expects = false;
+            net_send(c, (*void)_HTTP_CONTINUE, strlen(_HTTP_CONTINUE));
         }
     }
     return -1;

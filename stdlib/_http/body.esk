@@ -328,6 +328,9 @@ int http_recv(int fd, HttpReq* r, int64 max_body) {
     if (framing > 1) {
         return framing;
     }
+    if (n == hend && (framing == 1 || clen > 0) && _http_expects_continue(&r.headers, version)) {
+        net_send(fd, (*void)_HTTP_CONTINUE, strlen(_HTTP_CONTINUE));
+    }
     if (framing == 1) {
         return _http_recv_chunked(fd, r, max_body, buf + hend, n - hend);
     }
@@ -363,7 +366,8 @@ int http_recv(int fd, HttpReq* r, int64 max_body) {
 // Send a full HTTP/1.1 response. `extra` is pre-formatted "K: V\r\n" lines (may
 // be empty). `body` is sent verbatim (its String length is honoured, so it may
 // hold bytes a NUL would otherwise cut short). A null `body` sends an empty body.
-// A 1xx or 204 status sends no Content-Length and no body (RFC 9110 §8.6).
+// A 1xx or 204 status sends no Content-Length and no body (RFC 9110 §8.6). A `ctype` with a
+// line break or another control byte, which would add headers, is not sent.
 void http_reply(int fd, int status, string ctype, string extra, String* body) {
     const int nocontent = _http_status_no_content(status);
     const int64 blen = body == null || nocontent == 1 ? 0 : body.len;
@@ -374,9 +378,16 @@ void http_reply(int fd, int status, string ctype, string extra, String* body) {
     _http_append_int(&out, status);
     out.push(' ');
     out.append(_http_reason(status));
-    out.append("\r\nContent-Type: ");
-    out.append(ctype);
     out.append("\r\n");
+    bool clean = true;
+    for (int i = 0; ctype[i] != 0; i++) {
+        clean = clean && ((uint8)ctype[i] >= 32 || ctype[i] == '\t') && (uint8)ctype[i] != 127;
+    }
+    if (clean) {
+        out.append("Content-Type: ");
+        out.append(ctype);
+        out.append("\r\n");
+    }
     out.append(extra);
     if (nocontent == 0) {
         out.append("Content-Length: ");

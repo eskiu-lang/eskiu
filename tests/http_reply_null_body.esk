@@ -37,5 +37,12 @@ int main() {
     close(sw[0]);
     show(sw[1]);
     close(sw[1]);
+
+    // a type that would add a header is left out
+    int[2] sx;  socketpair(1, 1, 0, &sx[0]);
+    http_reply(sx[0], 200, "text/plain\r\nSet-Cookie: evil=1", "", null);
+    close(sx[0]);
+    show(sx[1]);
+    close(sx[1]);
     return 0;
 }
