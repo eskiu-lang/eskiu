@@ -261,7 +261,7 @@ string cg_binary_ety(Codegen* g, string op, string l, string r) {
 string cg_lambda_ety(*ExprNode e) {
     List<string> pp;
     List_init<string>(&pp, 4);
-    cg_paren_list(e.sval, &pp);
+    cg_lam_params(e.sval, &pp);
     String s;
     String_init(&s, 32);
     String_append(&s, "fn(");
@@ -274,7 +274,7 @@ string cg_lambda_ety(*ExprNode e) {
         i = i + 1;
     }
     String_append(&s, ")->");
-    String_append(&s, cg_arm_var(e.sval));
+    String_append(&s, cg_lam_ret(e.sval));
     return (string)String_cstr(&s);
 }
 

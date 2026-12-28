@@ -172,7 +172,7 @@ void cg_emit_lambda(Codegen* g, CgLambda lam) {
     g.cur_rety = lam.rety;
     List<string> pp;
     List_init<string>(&pp, 4);
-    cg_paren_list(lam.node.sval, &pp);
+    cg_lam_params(lam.node.sval, &pp);
     cg_emit(g, "define ");
     cg_emit(g, rt);
     cg_emit(g, " @");

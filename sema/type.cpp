@@ -482,6 +482,18 @@ std::string sliceElem(const std::string& t) {
     return s.kind == Type::Kind::Slice ? s.elem->str() : "";
 }
 
+bool fnTypeParts(const std::string& pattern, const std::string& concrete,
+                 std::vector<std::pair<std::string, std::string>>& out) {
+    if (pattern.find("fn(") == std::string::npos) return false;
+    Type p = Type::parse(pattern);
+    if (!p.isFn()) return false;
+    Type c = Type::parse(concrete);
+    if (!c.isFn() || c.params.size() != p.params.size()) return true;
+    for (size_t i = 0; i < p.params.size(); ++i) out.push_back({p.params[i].str(), c.params[i].str()});
+    if (p.ret && c.ret) out.push_back({p.ret->str(), c.ret->str()});
+    return true;
+}
+
 Type Type::substitute(const std::map<std::string, std::string>& subs) const {
     // Full-string hit at this node (mirrors substType's `subs.find(t)` at every
     // recursion level): a param/named/decorated spelling present as a key wins.

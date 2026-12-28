@@ -277,12 +277,67 @@ string ast_slice_elem(string t) {
     return (string)r;
 }
 
+// The parameter types of fn type `t` and then its return type into `out`; 0 when `t` is
+// not one (`fn(int)->int[2]` is an array of them).
+int ast_fn_parts(string t, List<string>* out) {
+    if (t[0] != 'f' || t[1] != 'n' || t[2] != '(') {
+        return 0;
+    }
+    int depth = 0;
+    int i = 2;
+    int start = 3;
+    while (t[i] != 0) {
+        int c = (int)t[i];
+        if (c == '(' || c == '<' || c == '[') {
+            depth = depth + 1;
+        } else if (c == ')' || c == ']' || (c == '>' && t[i - 1] != '-')) {
+            depth = depth - 1;
+        }
+        if (depth == 0 || (depth == 1 && c == ',')) {
+            if (i > start) {
+                List_push<string>(out, ast_sub(t, start, i));
+            }
+            start = i + 1;
+        }
+        if (depth == 0) {
+            break;
+        }
+        i = i + 1;
+    }
+    if (t[i] == 0 || t[i + 1] != '-' || t[i + 2] != '>') {
+        return 0;
+    }
+    int n = i + 3;
+    while (t[n] != 0) {
+        n = n + 1;
+    }
+    if (t[n - 1] == ']') {
+        return 0;
+    }
+    List_push<string>(out, ast_sub(t, i + 3, n));
+    return 1;
+}
+
 // The binding of type parameter `tp` from unifying a parameter type `pat` against a
 // concrete argument type `arg`: matching pointer levels peel off, a bare `tp` binds the
 // whole remaining type, and `G<P1, P2>` against `G<C1, C2>` recurses into every type
 // argument, so one parameter can bind several type parameters (`Pair<A, B> p`).
 // "" when `tp` does not occur or the shapes differ. Mirrors the C++ unifyTypeParam.
 string ast_unify_tparam(string pat0, string arg0, string tp) {
+    List<string> pf;
+    if (ast_fn_parts(pat0, &pf) == 1) {
+        List<string> af;
+        if (ast_fn_parts(arg0, &af) == 0 || List_len<string>(&pf) != List_len<string>(&af)) {
+            return "";
+        }
+        for (i in 0..List_len<string>(&pf)) {
+            string fb = ast_unify_tparam(List_get<string>(&pf, i), List_get<string>(&af, i), tp);
+            if (fb[0] != 0) {
+                return fb;
+            }
+        }
+        return "";
+    }
     string pat = ast_unify_canon(pat0);
     string arg = ast_unify_canon(arg0);
     int i = 0;

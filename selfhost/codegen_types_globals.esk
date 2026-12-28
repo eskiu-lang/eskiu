@@ -169,7 +169,7 @@ string cg_global_init(Codegen* g, *ExprNode e, string llty) {
         // closure needs a live frame, so it can't be a global constant (rare; deferred).
         List<string> pp;
         List_init<string>(&pp, 4);
-        cg_paren_list(e.sval, &pp);
+        cg_lam_params(e.sval, &pp);
         List<string> ids;
         List_init<string>(&ids, 16);
         cg_collect_idents_s(e.stmt, &ids);
@@ -210,7 +210,7 @@ string cg_global_init(Codegen* g, *ExprNode e, string llty) {
         if (g.lam_expret[0] != 0) {
             lam.rety = g.lam_expret;
         } else {
-            lam.rety = cg_arm_var(e.sval);
+            lam.rety = cg_lam_ret(e.sval);
         }
         List_push<CgLambda>(&g.lambdas, lam);
         return cg_cat(cg_cat("{ ptr @", lname), ", ptr null }");

@@ -200,6 +200,26 @@ string cg_infer_bind(string pat, string tp, string arg) {
     return cg_infer_one(pat, tp, arg);
 }
 
+// The type of an argument for inference: a function's name is a `fn(...)->R` value.
+string cg_arg_ety(Codegen* g, *ExprNode e) {
+    string t = cg_etype(g, e);
+    if (t[0] != 0 || e.kind != EK_IDENT || NameIdx_first(&g.topfns_ix, e.sval) < 0) {
+        return t;
+    }
+    CgFn f = cg_find_fn(g, e.sval);
+    String s;
+    s.from("fn(");
+    for (i in 0..List_len<string>(&f.petys)) {
+        if (i > 0) {
+            s.append(",");
+        }
+        s.append(List_get<string>(&f.petys, i));
+    }
+    s.append(")->");
+    s.append(f.rety);
+    return (string)s.cstr();
+}
+
 // Build `name<arg0, arg1, …>` for a generic fn called without explicit type args, inferring
 // each type param from the first parameter whose pattern mentions it. "" if any is unsolved.
 string cg_infer_generic(Codegen* g, *DeclNode gd, *ExprNode e) {
@@ -218,7 +238,7 @@ string cg_infer_generic(Codegen* g, *DeclNode gd, *ExprNode e) {
         int np = List_len<Param>(&gd.params);
         while (pi < np && binding[0] == 0) {
             if (pi < List_len<*ExprNode>(&e.kids) && cg_streq(ast_unify_canon(List_get<Param>(&gd.params, pi).ty), tp) == 0) {
-                string argty = cg_etype(g, List_get<*ExprNode>(&e.kids, pi));
+                string argty = cg_arg_ety(g, List_get<*ExprNode>(&e.kids, pi));
                 if (argty[0] != 0) {
                     binding = cg_infer_bind(List_get<Param>(&gd.params, pi).ty, tp, argty);
                 }

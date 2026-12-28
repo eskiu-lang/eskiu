@@ -52,7 +52,7 @@ CgVal cg_expr_lambda(Codegen* g, *ExprNode e, CgVal v) {
     g.lam_seq = g.lam_seq + 1;
     List<string> pp;
     List_init<string>(&pp, 4);
-    cg_paren_list(e.sval, &pp);
+    cg_lam_params(e.sval, &pp);
     List<string> ids;
     List_init<string>(&ids, 16);
     cg_collect_idents_s(e.stmt, &ids);
@@ -105,7 +105,7 @@ CgVal cg_expr_lambda(Codegen* g, *ExprNode e, CgVal v) {
     if (g.lam_expret[0] != 0) {
         lam.rety = g.lam_expret;
     } else {
-        lam.rety = cg_arm_var(e.sval);
+        lam.rety = cg_lam_ret(e.sval);
     }
     List_push<CgLambda>(&g.lambdas, lam);
 

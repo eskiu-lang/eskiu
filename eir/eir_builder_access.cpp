@@ -241,6 +241,10 @@ void EIRBuilder::visit(IntrinsicDecl*) {}
 void EIRBuilder::unifyTypeParam(std::string pattern, std::string concrete,
                                 const std::set<std::string>& tps,
                                 std::map<std::string, std::string>& subs) const {
+    if (std::vector<std::pair<std::string, std::string>> parts; ty::fnTypeParts(tyq::strip(pattern), tyq::strip(concrete), parts)) {
+        for (const auto& [p, c] : parts) unifyTypeParam(p, c, tps, subs);
+        return;
+    }
     auto stripStruct = [](std::string s) {
         return s.rfind("struct:", 0) == 0 ? s.substr(7) : s;
     };
@@ -265,19 +269,6 @@ void EIRBuilder::unifyTypeParam(std::string pattern, std::string concrete,
     }
     if (std::string pe = ty::sliceElem(pattern); !pe.empty()) {
         if (std::string ce = ty::sliceElem(concrete); !ce.empty()) unifyTypeParam(pe, ce, tps, subs);
-        return;
-    }
-    if (pattern.rfind("fn(", 0) == 0 && concrete.rfind("fn(", 0) == 0) {
-        auto pArrow = pattern.find(")->");
-        auto cArrow = concrete.find(")->");
-        if (pArrow != std::string::npos && cArrow != std::string::npos) {
-            std::string pRet = pattern.substr(pArrow + 3);
-            std::string cRet = concrete.substr(cArrow + 3);
-            unifyTypeParam(pRet, cRet, tps, subs);
-            std::string pParams = pattern.substr(3, pArrow - 3);
-            std::string cParams = concrete.substr(3, cArrow - 3);
-            unifyTypeParam(pParams, cParams, tps, subs);
-        }
         return;
     }
     size_t lt = pattern.find('<');

@@ -28,6 +28,16 @@ string eb_canon_stars(string t0) {
 }
 
 void eb_unify(EB* b, string pattern0, string concrete0, List<string>* tps, SMap* subs) {
+    List<string> pf;
+    if (ast_fn_parts(tyq_strip(pattern0), &pf) == 1) {
+        List<string> cf;
+        if (ast_fn_parts(tyq_strip(concrete0), &cf) == 1 && List_len<string>(&pf) == List_len<string>(&cf)) {
+            for (i in 0..List_len<string>(&pf)) {
+                eb_unify(b, List_get<string>(&pf, i), List_get<string>(&cf, i), tps, subs);
+            }
+        }
+        return;
+    }
     string pattern = eb_canon_stars(eb_strip_struct(tyq_strip(pattern0)));
     string concrete = eb_canon_stars(eb_strip_struct(tyq_strip(concrete0)));
     int pi = 0;
@@ -52,15 +62,6 @@ void eb_unify(EB* b, string pattern0, string concrete0, List<string>* tps, SMap*
         string ce = ast_slice_elem(concrete);
         if (ce[0] != 0) {
             eb_unify(b, pe, ce, tps, subs);
-        }
-        return;
-    }
-    if (et_pfx(pattern, "fn(") == 1 && et_pfx(concrete, "fn(") == 1) {
-        int pa = et_find(pattern, ")->", 0);
-        int ca = et_find(concrete, ")->", 0);
-        if (pa >= 0 && ca >= 0) {
-            eb_unify(b, et_from(pattern, pa + 3), et_from(concrete, ca + 3), tps, subs);
-            eb_unify(b, et_sub(pattern, 3, pa), et_sub(concrete, 3, ca), tps, subs);
         }
         return;
     }

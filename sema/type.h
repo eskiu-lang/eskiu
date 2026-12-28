@@ -97,6 +97,11 @@ std::string sliceOf(const std::string& elem);
 // The element type of the slice type `t`, "" when it is not a slice (`int[2][]` is an array).
 std::string sliceElem(const std::string& t);
 
+// Is `pattern` a fn type? Then `out` pairs each of its parameter types, and its return
+// type, with those of `concrete` (nothing when that is not a fn type of the same arity).
+bool fnTypeParts(const std::string& pattern, const std::string& concrete,
+                 std::vector<std::pair<std::string, std::string>>& out);
+
 // `s` with every type alias in it replaced by its target (`aliases`: name -> spelling),
 // recursively, inside pointers, arrays, template arguments and fn types: `Box<F>` with
 // `type F = int` is `Box<int>`. `s` itself is returned when it names no alias.

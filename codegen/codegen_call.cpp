@@ -14,6 +14,10 @@
 void CodeGen::unifyTypeParam(std::string pattern, std::string concrete,
                              const std::set<std::string>& tps,
                              std::map<std::string, std::string>& subs) const {
+    if (std::vector<std::pair<std::string, std::string>> parts; ty::fnTypeParts(tyq::strip(pattern), tyq::strip(concrete), parts)) {
+        for (const auto& [p, c] : parts) unifyTypeParam(p, c, tps, subs);
+        return;
+    }
     auto stripStruct = [](std::string s) {
         return s.rfind("struct:", 0) == 0 ? s.substr(7) : s;
     };
