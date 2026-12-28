@@ -770,6 +770,9 @@ private:
     // global): reading the variable yields the constant, so it folds in initializers
     // and case labels and is resolved through normal (shadowing-aware) name lookup.
     std::map<llvm::Value*, llvm::Constant*> constValueOf;
+    // The value of every other `const` global (a string, struct or array), read only while
+    // folding another constant initializer.
+    std::map<llvm::Value*, llvm::Constant*> constGlobalInit;
     // Nonzero while foldViaCodegen evaluates an expression for its constant value.
     int constEvalDepth = 0;
     // Evaluate `expr` with the ordinary expression codegen into a scratch function and

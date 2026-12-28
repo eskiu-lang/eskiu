@@ -422,8 +422,7 @@ void CodeGen::visit(VarDecl* node) {
             : nullptr;
         splitUnionTop = nullptr;
         if (!init && node->initializer && !node->scriptInit)
-            throw std::runtime_error("initializer of global '" + node->name +
-                                     "' is not a compile-time constant");
+            failAt(node, "initializer of global '" + node->name + "' is not a compile-time constant");
         if (!init) init = llvm::Constant::getNullValue(declType);
 
         // A global has external (C) linkage, so a C object can reference it by name. An
@@ -450,6 +449,7 @@ void CodeGen::visit(VarDecl* node) {
         }
 
         if (constVal && !node->isVolatile) constValueOf[gv] = constVal;
+        else if (node->isConst && !node->scriptInit) constGlobalInit[gv] = init;
         if (!node->isExtern) declareDebugGlobal(gv, node, node->type);
         if (node->isVolatile) volatileVars.insert(node->name);
         defineSymbol(node->name, gv);
@@ -462,8 +462,7 @@ void CodeGen::visit(VarDecl* node) {
             ? constInitializer(node->initializer, declType)
             : nullptr;
         if (!init && node->initializer)
-            throw std::runtime_error("initializer of static '" + node->name +
-                                     "' is not a compile-time constant");
+            failAt(node, "initializer of static '" + node->name + "' is not a compile-time constant");
         if (!init) init = llvm::Constant::getNullValue(declType);
         std::string gname = currentFunction->getName().str() + "." + node->name;
         auto* gv = new llvm::GlobalVariable(

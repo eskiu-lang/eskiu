@@ -1,0 +1,38 @@
+// A `const` string, struct or array initializes other globals and statics, as its value.
+extern int printf(string fmt, ...);
+
+struct Color { int r; int g; }
+struct Pair { Color c; int k; }
+const Color RED = Color{ r: 255, g: 1 };
+const string NAME = "x";
+const int[3] TAB = {1, 2, 3};
+const int[5000] BIG = {9};
+const fn(int)->int TWICE = int(int a) { return a * 2; };
+
+struct Style { Color c = RED; string s = NAME; }
+
+string q = NAME;
+Color one = RED;
+Pair w = Pair{ c: RED, k: 3 };
+string[2] names = {NAME, "y"};
+int[3] tab = TAB;
+const double PI = 3.75;
+Color cc = Color{ r: (int)PI, g: (int)-PI };
+int[5000] big = BIG;
+string pick = 1 < 2 ? NAME : "no";
+fn(int)->int tw = TWICE;
+Style st;
+
+int main() {
+    static string z = NAME;
+    static Color s = RED;
+    static Pair p = Pair{ RED, 4 };
+    one.r = 7;
+    s.g = 8;
+    printf("%s %s %s %s\n", q, z, names[0], pick);
+    printf("%d %d %d %d %d\n", RED.r, one.r, w.c.r, s.g, p.c.g + p.k);
+    printf("%d %d %d %d\n", tab[2], cc.r, big[0], big[4999]);
+    printf("%d %d %s\n", tw(4), st.c.r, st.s);
+    printf("%d\n", cc.g);
+    return 0;
+}

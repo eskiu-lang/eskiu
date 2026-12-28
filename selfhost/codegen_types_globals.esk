@@ -50,6 +50,7 @@ string cg_k_text(CgK k, string llty) {
     return cg_i64toa(cg_k_wrap(v, w, 0));
 }
 
+string cg_global_init_ty(Codegen* g, *ExprNode e, string ety);   // fwd
 string cg_global_init(Codegen* g, *ExprNode e, string llty) {
     if (e == null) {
         return "zeroinitializer";
@@ -99,10 +100,27 @@ string cg_global_init(Codegen* g, *ExprNode e, string llty) {
         if (v[0] != 0) {
             return cg_num_const(llty, v);
         }
+        // Another `const` global: its value.
+        int cgi = NameIdx_last(&g.cglobs_ix, e.sval);
+        if (cgi >= 0) {
+            *DeclNode cd = List_get<*DeclNode>(&g.cglobs, cgi);
+            string sle = g.lam_expret;
+            g.lam_expret = cg_lam_ret_of(cd.ret_type);
+            string cv = cg_global_init_ty(g, cd.init, cd.ret_type);
+            g.lam_expret = sle;
+            return cv;
+        }
         // A top-level function name is the constant closure { @__fnptr_f, null } (`Op g = add;`).
         if (cg_streq(llty, "%closure") == 1 && cg_find_global(g, e.sval).slot[0] == 0 && NameIdx_first(&g.topfns_ix, e.sval) >= 0) {
             cg_queue_fn_thunk(g, e.sval);
             return cg_cat(cg_cat("{ ptr @__fnptr_", e.sval), ", ptr null }");
+        }
+        return "zeroinitializer";
+    }
+    if (e.kind == EK_TERNARY) {
+        CgK tc = cg_cfold(g, e.a);
+        if (tc.ok == 1) {
+            return cg_global_init(g, cg_k_true(tc) == 1 ? e.b : List_get<*ExprNode>(&e.kids, 0), llty);
         }
         return "zeroinitializer";
     }

@@ -325,6 +325,8 @@ struct Codegen {
     NameIdx gvars_ix;
     NameIdx econsts_ix;
     NameIdx fconsts_ix;
+    List<*DeclNode> cglobs;      // the `const` globals emitted so far (their value initializes others)
+    NameIdx cglobs_ix;
     NameIdx adt_ix;
     NameIdx union_ix;
     NameIdx enum_ix;

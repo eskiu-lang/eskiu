@@ -355,6 +355,10 @@ void cg_program(Codegen* g, *Program prog) {
                 gsym = cg_cat(gsym, cg_cat(".", cg_itoa(dupn)));
             }
             cg_add_global(g, d.name, gsym, llty, d.ret_type);
+            if (d.is_const == 1 && d.init != null && d.script_init == 0) {
+                List_push<*DeclNode>(&g.cglobs, d);
+                NameIdx_push(&g.cglobs_ix, d.name);
+            }
             if (d.is_vol == 1) {
                 List_push<string>(&g.vols, d.name);
             }

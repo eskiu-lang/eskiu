@@ -323,6 +323,11 @@ void CodeGen::visit(IdentExpr* node) {
     if (val) {
         auto cv = constValueOf.find(val);
         if (cv != constValueOf.end()) { exprValueStack.push(cv->second); return; }
+        if (constEvalDepth > 0)
+            if (auto ci = constGlobalInit.find(val); ci != constGlobalInit.end()) {
+                exprValueStack.push(ci->second);
+                return;
+            }
     } else if (constEvalDepth > 0) {
         // Folding a top-level constant before the globals are emitted: by name.
         auto cg = constGlobalValues.find(node->name);

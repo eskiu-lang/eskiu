@@ -1,4 +1,5 @@
 #include "codegen.h"
+#include <llvm/ADT/APSInt.h>
 #include "../sema/type.h"
 #include "../ast/type_qual.h"
 
@@ -292,6 +293,12 @@ llvm::Value* CodeGen::maskShiftCount(llvm::Value* count) {
 // float -> integer saturates: a value beyond the target range becomes its minimum or
 // maximum and NaN becomes 0 (plain fptosi/fptoui would be poison there).
 llvm::Value* CodeGen::emitFloatToInt(llvm::Value* val, llvm::Type* target, bool uns) {
+    if (auto* c = llvm::dyn_cast<llvm::ConstantFP>(val)) {      // a constant stays one
+        llvm::APSInt r(target->getIntegerBitWidth(), uns);
+        bool exact = false;
+        c->getValueAPF().convertToInteger(r, llvm::APFloat::rmTowardZero, &exact);
+        return llvm::ConstantInt::get(target, r);
+    }
     llvm::Intrinsic::ID id = uns ? llvm::Intrinsic::fptoui_sat : llvm::Intrinsic::fptosi_sat;
     llvm::Function* f = llvm::Intrinsic::getOrInsertDeclaration(module.get(), id, {target, val->getType()});
     return builder->CreateCall(f, {val});

@@ -158,6 +158,10 @@ llvm::Constant* CodeGen::constInitializer(const ExprPtr& expr, llvm::Type* declT
         if (split) return llvm::ConstantStruct::getAnon(*context, vals, st->isPacked());
         return llvm::ConstantStruct::get(st, vals);
     }
+    // Another `const` global: its value, whose type may be the split form above.
+    if (auto* id = nodeCast<IdentExpr>(expr.get()))
+        if (auto ci = constGlobalInit.find(lookupSymbol(id->name)); ci != constGlobalInit.end())
+            return ci->second;
     if (nodeCast<LambdaExpr>(expr.get())) {
         llvm::Constant* c = evaluateConstantExpr(expr);
         return (c && c->getType() == declType) ? c : nullptr;
