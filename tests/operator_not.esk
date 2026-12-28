@@ -1,0 +1,18 @@
+// `operator !` may return any type; the expression has it.
+extern int printf(string fmt, ...);
+struct A { int v; }
+A operator !(A a) { return A{ a.v * 2 }; }
+A operator ~(A a) { return A{ a.v * 3 }; }
+A operator *(A a, A b) { return A{ a.v * b.v }; }
+
+int main() {
+    A a = A{ 5 };
+    A b = !a;
+    A c = ~a * a;
+    let d = !!a;
+    *A p = null;
+    bool none = !p;
+    printf("%d %d %d %d %d\n", b.v, c.v, (!a).v, d.v, none);
+    printf("%d\n", (a * !a).v);
+    return 0;
+}

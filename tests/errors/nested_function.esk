@@ -1,0 +1,5 @@
+// EXPECT-ERROR: 'half' is a function inside another function
+int main() {
+    int half(int a) { return a / 2; }
+    return half(4);
+}

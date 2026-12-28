@@ -236,10 +236,14 @@ string sema_infer_type_raw(Sema* s, *ExprNode e) {
             }
             return addr;
         }
-        if (sema_streq(e.sval, "!") == 1) {
-            return "bool";
-        }
         string ot = sema_infer_type(s, e.a);
+        if (sema_streq(e.sval, "!") == 1) {                 // bool, or a user `operator !`
+            List<string> nty;
+            List_init<string>(&nty, 1);
+            List_push<string>(&nty, ot);
+            *DeclNode nd = ot[0] == 0 ? null : sema_find_op(s, "!", &nty);
+            return nd != null ? nd.ret_type : "bool";
+        }
         if (ot[0] == 0) {
             return "";
         }

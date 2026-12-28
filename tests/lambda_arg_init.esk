@@ -1,0 +1,15 @@
+// A lambda passed as an argument inside an initializer keeps its own return type, not the
+// one of the variable being initialized.
+extern int printf(string fmt, ...);
+type CC = fn(int)->int;
+
+fn(int)->double conv(escaping fn(int)->int f) { return double(int x) { return f(x) / 2.0; }; }
+fn(int)->CC mk(escaping fn(int)->int f) { return CC(int a) { return f; }; }
+
+int main() {
+    fn(int)->double g = conv(int(int x) { return x + 1; });
+    fn(int)->CC c = mk(int(int x) { return x; });
+    fn(int)->double h = int(int x) { return x; };
+    printf("%g %d %g\n", g(4), c(6)(7), h(2));
+    return 0;
+}

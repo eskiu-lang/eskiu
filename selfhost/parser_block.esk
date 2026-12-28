@@ -106,6 +106,22 @@
         d.is_vol = is_vol;
         return d;
     }
+    if (p_at(p) == LPAREN || p_at(p) == LT) {
+        int name_at = p.pos;
+        if (p_at(p) == LT) {               // the type parameters of a generic one
+            while (p_at(p) != GT && p_at(p) != LPAREN && p_at(p) != EOF_TOKEN) {
+                p_adv(p);
+            }
+            p_adv(p);
+        }
+        p_expect(p, LPAREN, "Expected '('");
+        *DeclNode tmp = ast_new_decl();
+        parse_params(p, tmp);
+        p_expect(p, RPAREN, "Expected ')'");
+        if (p.failed == 0 && p_at(p) == LBRACE) {
+            p.nested_fn = name_at;
+        }
+    }
     p_rewind(p, save);
     return null;
 }
@@ -454,12 +470,20 @@ void parse_asm_operands(Parser* p, List<*StmtNode>* items, int kind) {
     if (local_times == 0 && (t == LET || t == CONST || t == VOLATILE || t == STATIC || t == STAR || t == IDENT
         || t == FN || t == QUESTION || is_type_kw(t) == 1)) {   // QUESTION: a `?*T` nullable decl
         int save = p.pos;
+        p.nested_fn = 0;
         *StmtNode d = spec_var_decl(p);
         if (d != null) {
             List_push<string>(&g_localvars, d.name);
             return d;
         }
         p_rewind(p, save);
+        if (p.nested_fn > 0) {
+            p.pos = p.nested_fn - 1;
+            p.nested_fn = 0;
+            p_fail(p, str_concat(str_concat("'", tok_text(p.src, p_peek(p))),
+                "' is a function inside another function; define it at the top level or use a lambda: 'fn(int)->int f = int(int a) { return a; };'"));
+            return ast_new_stmt();
+        }
     }
     return parse_stmt(p);
 }

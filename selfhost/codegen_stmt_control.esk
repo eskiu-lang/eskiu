@@ -341,7 +341,9 @@ void cg_stmt_vardecl(Codegen* g, *StmtNode st) {
         } else if (st.expr.kind == EK_STRUCTINIT) { // P { f: v, ... } → store fields via GEP
             cg_struct_init(g, slot, st.type, st.expr);
         } else {
-            g.lam_expret = cg_lam_ret_of(st.type);   // thread fn-type return into a lambda init
+            if (st.expr.kind == EK_LAMBDA) {         // the declared return type wins over the written one
+                g.lam_expret = cg_lam_ret_of(st.type);
+            }
             cg_hint_iface(g, st.expr, st.type);
             CgVal init = cg_expr(g, st.expr);
             g.lam_expret = "";

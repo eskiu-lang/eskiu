@@ -260,6 +260,13 @@ BlockItem Parser::parseBlockItem() {
             // "expected a name, found keyword 'fn'" diagnostic for `int fn;`).
             return startTok == TokenType::IDENT || startTok == TokenType::STAR;
         });
+        if (auto* f = nodeCast<FunctionDecl>(decl.get()); f && f->body) {
+            Token at = peek();
+            at.line = f->line;
+            at.column = f->col;
+            fail("'" + f->name + "' is a function inside another function; define it at the top level or "
+                 "use a lambda: 'fn(int)->int f = int(int a) { return a; };'", at);
+        }
         if (decl) return decl;
     }
     return parseStatement();
