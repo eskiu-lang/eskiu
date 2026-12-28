@@ -226,9 +226,10 @@ void TypeChecker::visit(CallExpr* node) {
                 if (i < fixedCount) {
                     std::string argType = getExpressionType(node->args[i].get());
                     size_t pi = i + selfSkip;
-                    if (argType != "unknown" && !isValidAssignment(paramTypes[pi], argType)) {
-                        errorAt(node,"argument " + std::to_string(i + 1) + " type mismatch");
-                    }
+                    std::string e = assignabilityError(paramTypes[pi], argType, node->args[i].get());
+                    if (!e.empty())
+                        errorAt(node, "argument " + std::to_string(i + 1) + " type mismatch: expected " +
+                                      paramTypes[pi] + ", got " + argType + " (" + e + ")");
                 } else if (isVariadic) {
                     checkVariadicArg(node, node->args[i].get(), i);
                 }
@@ -304,7 +305,7 @@ void TypeChecker::visit(CallExpr* node) {
             else ++k;
         // An unknown receiver after a top-level clash comes from the clash (already reported).
         if (baseType != "unknown" || clashedNames.empty())
-            errorAt(node,"undefined method '" + member->member + "' on type '" + baseType + "'" +
+            errorAt(node,"undefined method '" + member->member + "' on type '" + displayType(baseType) + "'" +
                          didYouMean(member->member, 'm', getExpressionType(member->base.get())));
         expressionTypes[node] = "unknown";
         return;
@@ -436,7 +437,10 @@ void TypeChecker::visit(CallExpr* node) {
             expressionTypes[node] = "unknown";
             return;
         }
-        errorAt(node->callee.get(), "undefined function '" + funcName + "'" + didYouMean(funcName, 'v'));
+        errorAt(node->callee.get(), "undefined function '" + funcName + "'" +
+                (funcName == initName
+                     ? " (a lambda cannot call itself through the variable it initializes; define a top-level function)"
+                     : didYouMean(funcName, 'v')));
         expressionTypes[node] = "unknown";
         return;
     }

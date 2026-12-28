@@ -1,0 +1,10 @@
+// EXPECT-ERROR: 8:10: argument 1 type mismatch: expected int, got int64 (integer literal 5000000000 is out of range for 'int')
+struct S {
+    int v;
+    void put(int v) { self.v = v; }
+}
+int main() {
+    S s;
+    s.put(5000000000);
+    return s.v;
+}

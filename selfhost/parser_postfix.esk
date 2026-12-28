@@ -109,6 +109,9 @@
             }
             p_expect(p, RBRACKET, "Expected ']'");
             e = ix;
+        } else if (t == ARROW && p_peek2(p).type == IDENT) {
+            p_fail(p, "use '.' to reach a member through a pointer ('p.x'); Eskiu has no '->' operator");
+            return e;
         } else if (t == DOT) {
             Token dt = p_adv(p);
             Token m = p_peek(p);
@@ -184,7 +187,7 @@ int star_paren_is_cast(Parser* p) {
     // match subject, where `f() {` is the call and the match body.
     // At the start of a statement that may end in a block, `Name(...) {` is a call with a
     // block, not a lambda returning `Name` (whose value the statement drops).
-    if ((p.no_struct_lit == 0 || is_type_kw(p_at(p)) == 1) && p.failed == 0 && lambda_ahead(p) == 1 &&
+    if ((p.no_struct_lit == 0 || p_at(p) == FN || is_type_kw(p_at(p)) == 1) && p.failed == 0 && lambda_ahead(p) == 1 &&
         !(p.trailing_start == p.pos + 1 && p_at(p) == IDENT)) {
         *ExprNode lam = try_parse_lambda(p);
         if (lam != null) {

@@ -180,7 +180,9 @@ void sema_expr_plain_call(Sema* s, *ExprNode e, int k) {
             || (sema_local_bound(s, e.a.sval) == 0 && StrTab_has(&s.late_globals, e.a.sval) == 1))) {
         s.had_error = 1;               // an unbound callee names no function (mirrors the C++)
         dprintf(2, "error: %s:%d:%d: undefined function '%s'%s\n", s.filename, e.a.line, e.a.col, e.a.sval,
-               sema_did_you_mean(s, e.a.sval, 0, ""));
+               s.init_name != null && sema_streq(s.init_name, e.a.sval) == 1
+                   ? " (a lambda cannot call itself through the variable it initializes; define a top-level function)"
+                   : sema_did_you_mean(s, e.a.sval, 0, ""));
         s.callee_ctx = prev;
         return;                        // its arguments are not checked (as in the C++)
     } else {
@@ -366,7 +368,8 @@ void sema_expr_templatecall(Sema* s, *ExprNode e, int k) {
     }
     if (fd == null && sema_streq(tbase, "va_arg") == 0 && sema_is_variant_name(s, tbase) == 0) {
         s.had_error = 1;
-        dprintf(2, "error: %s:%d:%d: undefined template function '%s'\n", s.filename, s.line, s.col, tbase);
+        dprintf(2, "error: %s:%d:%d: undefined template function '%s'%s\n", s.filename, s.line, s.col, tbase,
+               sema_streq(tbase, "alloc") == 1 ? " (add 'import <mem>;')" : "");
     }
     if (fd != null) {
         List<string> targs;

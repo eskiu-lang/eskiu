@@ -143,6 +143,7 @@ format-string-uses-argument
 function-expects-argument
 function-expects-arguments
 function-expects-at-least-arguments
+function-is-written
 generic-function-expects-type-argument
 generic-struct-needs-type-arguments
 hexadecimal-literal-has-no-digits
@@ -163,6 +164,7 @@ is-declared-as-both-function
 is-declared-as-both-method
 is-declared-as-both-struct
 is-deprecated
+is-function-inside-another-function
 is-not-allowed-in-trailing
 is-not-allowed-inside-defer
 is-not-allowed-inside-finally
@@ -193,12 +195,14 @@ must-take-no-parameters-or
 needs
 needs-definition
 needs-integer-or-bool-ok
+needs-or
 non-ascii-character-outside-string-or
 non-exhaustive-match-on
 nullable-type-must-be-pointer
 octal-escape-sequence-out-of
 of
 on
+one-variable-per-declaration
 operator-requires-result-like-value
 operator-takes-or-parameters
 operator-takes-parameter
@@ -278,6 +282,7 @@ unused-function
 unused-parameter
 unused-variable
 use-of-uninitialized-variable
+use-to-reach-member-through
 used-in-function-with-no
 used-with-no-following-hex
 value-of-enum-member-of

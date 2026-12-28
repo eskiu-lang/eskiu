@@ -117,6 +117,7 @@ StmtPtr Parser::parseStatement() {
             fin = parseBlockStatement();
         }
 
+        if (catches.empty() && !fin) fail("a 'try' needs a 'catch' or a 'finally'", tryTok);
         auto s = std::make_shared<TryStmt>(body, catches, fin);
         s->line = tryTok.line; s->col = tryTok.column;
         return s;

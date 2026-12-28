@@ -1,0 +1,3 @@
+// EXPECT-ERROR: 2:4: a function is written 'int add(int a, int b)', without 'fn'
+fn add(int a, int b) { return a + b; }
+int main() { return add(1, 2); }

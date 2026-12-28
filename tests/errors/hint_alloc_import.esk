@@ -1,0 +1,2 @@
+// EXPECT-ERROR: undefined template function 'alloc' (add 'import <mem>;')
+int main() { return alloc<int>(4)[0]; }

@@ -96,6 +96,10 @@ std::string TypeChecker::assignabilityError(const std::string& targetIn,
         if (!why.empty())
             return "'" + srcType + "' does not satisfy interface '" + targetType + "': " + why;
     }
+    std::string se = ty::sliceElem(tyq::strip(targetType));
+    ty::Type at = ty::Type::parse(tyq::strip(srcType));
+    if (!se.empty() && at.isArray() && at.elem->str() == se)
+        return "cannot convert '" + srcType + "' to '" + targetType + "'; slice it, 'a[0.." + at.dim + "]'";
     return "cannot convert '" + srcType + "' to '" + targetType + "'";
 }
 
@@ -190,6 +194,10 @@ std::string TypeChecker::getPointeeType(const std::string& pointerType) {
 void TypeChecker::unifyTypeParam(std::string pattern, std::string concrete,
                                  const std::set<std::string>& tps,
                                  std::map<std::string, std::string>& subs) {
+    if (std::vector<std::pair<std::string, std::string>> parts; ty::fnTypeParts(tyq::strip(pattern), tyq::strip(concrete), parts)) {
+        for (const auto& [p, c] : parts) unifyTypeParam(p, c, tps, subs);
+        return;
+    }
     auto stripStruct = [](std::string s) {
         return s.rfind("struct:", 0) == 0 ? s.substr(7) : s;
     };

@@ -549,6 +549,16 @@ string sema_assign_err(Sema* s, string ta0, *ExprNode e) {
         return "";
     }
     string conv = sema_cat(sema_cat(sema_cat(sema_cat("cannot convert '", src), "' to '"), t), "'");
+    string se = sema_slice_elem(t);
+    if (se[0] != 0 && src[sema_slen(src) - 1] == ']' && sema_arr_bracket(src) > 0 && sema_slice_elem(src)[0] == 0
+        && sema_streq(sema_arr_elem(src), se) == 1) {
+        int ob = sema_arr_bracket(src);
+        int cb = ob;
+        while (src[cb] != 0 && src[cb] != ']') {
+            cb = cb + 1;
+        }
+        return sema_cat(sema_cat(sema_cat(conv, "; slice it, 'a[0.."), sema_sub_str(src, ob + 1, cb)), "]'");
+    }
     if (sema_streq(src, "void") == 1) {
         return sema_cat(sema_cat("cannot convert 'void' to '", t0), "'");
     }

@@ -1,0 +1,7 @@
+// EXPECT-ERROR: 6:13: use '.' to reach a member through a pointer
+struct P { int a; }
+int main() {
+    P x;
+    *P p = &x;
+    return p->a;
+}

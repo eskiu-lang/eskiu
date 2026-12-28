@@ -1,0 +1,6 @@
+// EXPECT-ERROR: cannot convert 'int[3]' to 'int[]'; slice it, 'a[0..3]'
+int main() {
+    int[3] a = {1, 2, 3};
+    int[] s = a;
+    return s[0];
+}

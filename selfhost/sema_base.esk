@@ -88,6 +88,7 @@ struct Sema {
     string cur_ret;         // current function's return type (for `?` propagation)
     string cur_ret_raw;     // the same as written (a generic body: in terms of its type params)
     string match_ty;        // subject type of the `match` whose arms are being checked
+    string init_name;       // the local a lambda being checked initializes (null = none)
     string lam_ret;         // return type a lambda initializer is reconciled to ("" = its own)
     List<string> watched;   // non-escaping fn-type params of the current function
     List<string> escaped;   // watched params seen used beyond a direct call

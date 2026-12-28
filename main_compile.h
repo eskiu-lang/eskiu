@@ -17,6 +17,15 @@ static void collectAppleDebugInfo(const std::string& exe) {
         std::cerr << "warning: dsymutil could not collect the debug information of " << exe << std::endl;
 }
 
+// Whether the program has a `main`, for the hint when the link fails.
+static bool g_definesMain = true;
+
+static bool programDefinesMain(const Program& program) {
+    for (const auto& d : program.declarations)
+        if (auto* f = nodeCast<FunctionDecl>(d.get()); f && f->name == "main") return true;
+    return false;
+}
+
 // Link the program into an executable (and run it for `eskiuc run`): the object written
 // to a temporary file, the libraries given and implied, the platform's link flags.
 static int linkProgram(const std::function<bool(const std::string&)>& emitObject,
@@ -115,6 +124,8 @@ static int linkProgram(const std::function<bool(const std::string&)>& emitObject
     bool ok = linkExecutable(tmpObjPath, outFile, libs, paths, extra, /*sanitized=*/Asan,
                              std::string(TargetTriple));
     phaseMark("link");
+    if (!ok && !g_definesMain)
+        std::cerr << "note: the program has no 'main' function (use -c to write an object file)" << std::endl;
     // The linker leaves the debug information in the object, which goes away: collect it
     // next to the program (NAME.dSYM), where lldb looks.
     if (ok && DebugInfo && !g_runMode && macros.count("__APPLE__")) collectAppleDebugInfo(outFile);
@@ -261,6 +272,7 @@ try {
         return 1;
     }
     const std::vector<std::string>& pragmaLibs = program->linkLibs;
+    g_definesMain = programDefinesMain(*program);
 
     std::string cacheKey;
     if (useCache) {

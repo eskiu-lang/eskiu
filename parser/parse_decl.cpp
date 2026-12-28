@@ -295,6 +295,7 @@ DeclPtr Parser::parseDeclaration() {
                     if (tokens[current - 1].type == TokenType::EQ) {
                         init = parseExpression();
                         rejectTrailingBlock();
+                        if (check(TokenType::COMMA) && peek_ahead(1).type == TokenType::IDENT) fail("one variable per declaration: 'int a = 1; int b = 2;'");
                         consume(TokenType::SEMICOLON, "Expected ';'");
                     }
                     auto vd = std::make_shared<VarDecl>(name, stored, init);

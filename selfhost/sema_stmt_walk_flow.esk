@@ -67,7 +67,12 @@ void sema_stmt_vardecl(Sema* s, *StmtNode st, int k) {
     }
     sema_hint_iface(s, st.expr, st.type);
     sema_infer_variant_r(s, st.expr, st.type, 1);
+    string sinit = s.init_name;
+    if (st.expr != null && st.expr.kind == EK_LAMBDA) {
+        s.init_name = st.name;
+    }
     sema_expr(s, st.expr);             // initializer (can't reference itself)
+    s.init_name = sinit;
     s.lam_ret = "";
     s.lam_local = "";
     if (lam_bound == 1) {

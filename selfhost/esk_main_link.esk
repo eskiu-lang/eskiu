@@ -406,6 +406,15 @@ int esk_finish(EskOpts* o) {
 #else
         eprint("error: clang failed to link the output\n");
 #endif
+        int has_main = 0;
+        for (d in &o.prog.decls) {
+            if (d.kind == DK_FUNCTION && str_eq(d.name, "main") == 1) {
+                has_main = 1;
+            }
+        }
+        if (has_main == 0) {
+            eprint("note: the program has no 'main' function (use -c to write an object file)\n");
+        }
         return 1;
     }
     if (o.win_target == 1) {

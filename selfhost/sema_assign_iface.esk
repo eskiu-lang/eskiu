@@ -441,10 +441,6 @@ void sema_check_format(Sema* s, *ExprNode e, string fname, int shift) {
 // Check a call's arguments (`e.kids`) against parameter types `pts` (a trailing "..."
 // means variadic): count, then conservative per-argument assignability.
 void sema_check_call_args(Sema* s, *ExprNode e, string what, List<string>* pts) {
-    sema_check_args_impl(s, e, what, pts, 0);
-}
-
-void sema_check_args_impl(Sema* s, *ExprNode e, string what, List<string>* pts, int direct_method) {
     int np = List_len<string>(pts);
     int variadic = 0;
     if (np > 0 && sema_streq(List_get<string>(pts, np - 1), "...") == 1) {
@@ -462,12 +458,8 @@ void sema_check_args_impl(Sema* s, *ExprNode e, string what, List<string>* pts, 
         string perr = sema_assign_err(s, List_get<string>(pts, i), List_get<*ExprNode>(&e.kids, i));
         if (perr[0] != 0) {
             s.had_error = 1;
-            if (direct_method == 1) {
-                dprintf(2, "error: %s:%d:%d: argument %d type mismatch%s\n", s.filename, s.line, s.col, i + 1, sema_inst_suffix(s));
-            } else {
-                dprintf(2, "error: %s:%d:%d: argument %d type mismatch: expected %s, got %s (%s)%s\n", s.filename, s.line, s.col, i + 1,
-                       List_get<string>(pts, i), sema_infer_type(s, List_get<*ExprNode>(&e.kids, i)), perr, sema_inst_suffix(s));
-            }
+            dprintf(2, "error: %s:%d:%d: argument %d type mismatch: expected %s, got %s (%s)%s\n", s.filename, s.line, s.col, i + 1,
+                   List_get<string>(pts, i), sema_infer_type(s, List_get<*ExprNode>(&e.kids, i)), perr, sema_inst_suffix(s));
         }
         i = i + 1;
     }

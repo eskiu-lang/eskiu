@@ -203,7 +203,8 @@ void TypeChecker::visit(TemplateCallExpr* node) {
     }
     auto templ = funcTemplateDecls.find(node->templateName);
     if (templ == funcTemplateDecls.end()) {
-        errorAt(node,"undefined template function '" + node->templateName + "'");
+        errorAt(node,"undefined template function '" + node->templateName + "'" +
+                     (node->templateName == "alloc" ? " (add 'import <mem>;')" : ""));
         expressionTypes[node] = "unknown";
         return;
     }

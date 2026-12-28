@@ -1,0 +1,6 @@
+// EXPECT-ERROR: 4:5: a 'try' needs a 'catch' or a 'finally'
+
+int main() {
+    try { throw 1; }
+    return 0;
+}

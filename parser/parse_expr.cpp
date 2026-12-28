@@ -205,6 +205,16 @@ bool Parser::lambdaAhead() const {
     auto at = [&](size_t k) { return k < n ? tokens[k].type : TokenType::EOF_TOKEN; };
     if (at(i) == TokenType::QUESTION) i++;
     while (at(i) == TokenType::STAR) i++;
+    while (at(i) == TokenType::FN && at(i + 1) == TokenType::LPAREN) {   // returns a function: `fn(int)->int(int a) {`
+        int depth = 0;
+        for (i++; i < n; i++) {
+            if (at(i) == TokenType::LPAREN) depth++;
+            else if (at(i) == TokenType::RPAREN && --depth == 0) break;
+        }
+        if (at(++i) != TokenType::ARROW) return false;
+        i++;
+        while (at(i) == TokenType::STAR) i++;
+    }
     if (at(i) != TokenType::IDENT && !isPrimitiveTypeToken(at(i))) return false;
     i++;
     if (at(i) == TokenType::LT) {
@@ -272,7 +282,7 @@ ExprPtr Parser::parseUnary() {
     NestGuard guard(*this);
     // A lambda whose return type is a struct, pointer or generic type. Not in a
     // match subject, where `f() {` is the call and the match body.
-    if ((!noStructLiteral || isPrimitiveTypeToken(peek().type)) && lambdaAhead() &&
+    if ((!noStructLiteral || check(TokenType::FN) || isPrimitiveTypeToken(peek().type)) && lambdaAhead() &&
         !(current == trailingStart && check(TokenType::IDENT))) {
         if (ExprPtr l = tryParseLambda()) return l;
     }
@@ -427,6 +437,8 @@ ExprPtr Parser::parsePostfix() {
             if (match(TokenType::RANGE)) highIndex = parseExpression();
             consume(TokenType::RBRACKET, "Expected ']'");
             expr = withPos(std::make_shared<IndexExpr>(expr, index, highIndex), idxTok);
+        } else if (check(TokenType::ARROW) && peek_ahead(1).type == TokenType::IDENT) {
+            fail("use '.' to reach a member through a pointer ('p.x'); Eskiu has no '->' operator");
         } else if (match(TokenType::DOT)) {
             Token dotTok = tokens[current - 1];
             Token memTok = static_cast<int>(peek().type) <= static_cast<int>(TokenType::UINT64)

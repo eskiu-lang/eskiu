@@ -90,7 +90,7 @@
         *ExprNode init = parse_expr(p);
         p_reject_trailing(p);
         if (p_at(p) != SEMICOLON) {
-            p_fail(p, "Expected ';'");
+            p_fail(p, p_at(p) == COMMA && p_peek2(p).type == IDENT ? "one variable per declaration: 'int a = 1; int b = 2;'" : "Expected ';'");
             return null;
         }
         p_adv(p);
@@ -244,6 +244,7 @@
 }
 
 *StmtNode parse_try(Parser* p) {
+    int try_at = p.pos;
     p_adv(p);                              // 'try'
     *StmtNode s = ast_new_stmt();
     s.kind = SK_TRY;
@@ -276,6 +277,10 @@
     if (p_at(p) == FINALLY) {
         p_adv(p);
         s.s2 = parse_block(p);
+    }
+    if (s.s2 == null && List_len<*StmtNode>(&s.items) == 0 && p.failed == 0) {
+        p.pos = try_at;
+        p_fail(p, "a 'try' needs a 'catch' or a 'finally'");
     }
     return s;
 }

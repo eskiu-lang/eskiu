@@ -2,7 +2,7 @@
 // EXPECT-WARNING: wall_scopes.esk:0:0: warning: unused variable 'unusedm'
 // EXPECT-WARNING: wall_scopes.esk:19:24: warning: unused parameter 'b'
 // EXPECT-WARNING: wall_scopes.esk:21:56: warning: unused variable 'w'
-// EXPECT-WARNING: wall_scopes.esk:21:32: warning: unused parameter 'q'
+// EXPECT-WARNING: wall_scopes.esk:21:47: warning: unused parameter 'q'
 // EXPECT-WARNING: wall_scopes.esk:24:16: warning: unused variable 'x'
 // EXPECT-WARNING: wall_scopes.esk:27:22: warning: unused variable 'j'
 // EXPECT-WARNING: wall_scopes.esk:27:11: warning: unused variable 'k'

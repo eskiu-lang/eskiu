@@ -1,0 +1,5 @@
+// EXPECT-ERROR: a lambda cannot call itself through the variable it initializes
+int main() {
+    fn(int)->int f = int(int n) { return n < 2 ? 1 : n * f(n - 1); };
+    return f(4);
+}

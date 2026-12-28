@@ -364,6 +364,7 @@ void Parser::parseTypeInto(std::string& out) {
         if (baseIsConst) out += "const ";
         out += leading;
         out += "fn(";
+        if (check(TokenType::IDENT)) fail("a function is written 'int add(int a, int b)', without 'fn' ('fn(int)->int' names a function type)");
         consume(TokenType::LPAREN, "Expected '(' in fn type");
         bool first = true;
         while (!check(TokenType::RPAREN) && !is_at_end()) {

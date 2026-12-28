@@ -203,6 +203,7 @@ public:
     std::map<std::string, std::vector<const FunctionDecl*>> fnDeclsAll;
     std::map<std::string, std::vector<ExprPtr>> paramDefaultCache;
     bool globalLookupOnly = false;
+    std::string initName;   // the variable a lambda being checked initializes
     const std::vector<ExprPtr>& paramDefaultsOf(const std::string& fn);
     ExprPtr foldParamDefault(Expr* def);
     // `src_file()`, `src_line()`, `src_col()` not hidden by a program's own function or

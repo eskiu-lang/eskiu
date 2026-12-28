@@ -1,0 +1,35 @@
+// A type parameter is inferred through a fn-typed parameter: from the return type and the
+// parameters of the function passed, a lambda or a named one.
+extern int printf(string fmt, ...);
+import <list>;
+
+struct P { int x; }
+
+U map<T, U>(T x, fn(T)->U f) { return f(x); }
+B fold<A, B>(List<A>* l, B init, fn(B, A)->B f) {
+    B acc = init;
+    for (x in l) { acc = f(acc, x); }
+    return acc;
+}
+V twice<K, V>(fn(K)->V f, fn(V)->K g, K k) { return f(g(f(k))); }
+
+double half(int a) { return a / 2.0; }
+int up(double d) { return (int)(d * 4.0); }
+P mk(int a) { return P{ a }; }
+fn(int)->int adder(int a) { return int(int b) { return a + b; }; }
+
+int main() {
+    printf("%g %g\n", map(3, half), map(3, double(int a) { return a / 4.0; }));
+    printf("%d %s\n", map(7, mk).x, map(1, string(int a) { return "one"; }));
+    List<int> l;
+    l.init(2);
+    defer l.free();
+    l.push(2);
+    l.push(5);
+    printf("%g\n", fold(&l, 0.5, double(double a, int b) { return a + b; }));
+    printf("%g\n", twice(half, up, 3));
+    printf("%d\n", map(3, adder)(4));
+    fn(int)->fn(int)->int g = fn(int)->int(int a) { return int(int b) { return a * b; }; };
+    printf("%d\n", g(3)(5));
+    return 0;
+}

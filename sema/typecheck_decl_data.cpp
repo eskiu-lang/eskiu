@@ -166,7 +166,10 @@ void TypeChecker::visit(VarDecl* node) {
         }
         hintIfaceTarget(node->initializer.get(), node->type);
         inferVariantTarget(node->initializer, node->type, true);
+        std::string savedInit = initName;
+        if (nodeCast<LambdaExpr>(node->initializer.get())) initName = node->name;
         node->initializer->accept(this);
+        initName = savedInit;
         // A lambda bound to a local that is only ever called does not outlive the call.
         if (auto* lam = nodeCast<LambdaExpr>(node->initializer.get());
             lam && scopes.size() > 1 && !node->isStatic && !inInstance) {
