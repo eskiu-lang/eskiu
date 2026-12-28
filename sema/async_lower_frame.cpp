@@ -101,7 +101,8 @@ void AsyncLowering::wrapState(size_t si) {
         std::vector<BlockItem> pend;
         if (!pendAwaits)
             for (size_t f = top; f-- > rg.base;)
-                for (auto it = frames[f].rbegin(); it != frames[f].rend(); ++it) pend.push_back(*it);
+                for (auto it = frames[f].rbegin(); it != frames[f].rend(); ++it)
+                    if (!errOnly(*it)) pend.push_back(*it);
         std::vector<TryStmt::CatchClause> cs;
         for (auto& c : rg.catches) {
             std::vector<BlockItem> hb = pend;

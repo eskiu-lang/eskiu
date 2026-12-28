@@ -1,0 +1,14 @@
+sum 3
+sum three
+sum three
+text zero
+text three
+ defer11 11
+ slow err11 defer10 three
+ defer16 explicit
+places 112
+places three
+generic 14
+[errdefer] generic range
+(finally) try 2
+(finally) try three

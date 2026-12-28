@@ -111,12 +111,21 @@ string al_type_of(*AlCtx c, *ExprNode e) {
     return mk_ident(tn);
 }
 
-*ExprNode al_rval(*AlCtx c, *ExprNode e, List<*StmtNode>* pre) {
+// A value used after a later await in the same expression: held when it has an effect or
+// when what it reads may change meanwhile. An array stays (it is passed by address).
+*ExprNode al_rval(*AlCtx c, *ExprNode e0, List<*StmtNode>* pre) {
+    *ExprNode e = e0;
     if (al_expr_has_await(e) == 1) {
-        return al_hoist(c, e, pre);
+        e = al_hoist(c, e, pre);
     }
     if (al_has_side(e) == 1) {
         return al_spill(c, e, pre);
+    }
+    if (al_reads_changing(c, e) == 1) {
+        string t = al_type_of(c, e);
+        if (t[0] != 0 && (sema_arr_bracket(t) < 0 || al_points_to(c, e) == 1)) {
+            return al_spill(c, e, pre);
+        }
     }
     return e;
 }
@@ -134,44 +143,38 @@ int al_place_shaped(*ExprNode e) {
     return 0;
 }
 
-*ExprNode al_place_sub(*AlCtx c, *ExprNode x, List<*StmtNode>* pre, int spill) {
-    if (al_expr_has_await(x) == 1) {
-        return al_hoist(c, x, pre);
+void al_place(*AlCtx c, *ExprNode e, List<*StmtNode>* pre);
+
+// What a member or an element is reached from, and a method's receiver: a place in turn,
+// or the pointer that reaches it.
+*ExprNode al_base(*AlCtx c, *ExprNode e, List<*StmtNode>* pre) {
+    if (al_place_shaped(e) == 1 && al_points_to(c, e) == 0) {
+        al_place(c, e, pre);
+        return e;
     }
-    if (spill == 1 && al_has_side(x) == 1) {
-        return al_spill(c, x, pre);
-    }
-    return x;
+    return al_rval(c, e, pre);
 }
 
 // An assignment target keeps its place; the sub-expressions that compute it are hoisted,
-// or held when a later await follows (`spill`).
-void al_place(*AlCtx c, *ExprNode e, List<*StmtNode>* pre, int spill) {
+// or held for the await that follows.
+void al_place(*AlCtx c, *ExprNode e, List<*StmtNode>* pre) {
     if (e == null || e.kind == EK_IDENT) {
         return;
     }
     if (e.kind == EK_MEMBER) {
-        if (al_place_shaped(e.a) == 1) {
-            al_place(c, e.a, pre, spill);
-        } else {
-            e.a = al_place_sub(c, e.a, pre, spill);
-        }
+        e.a = al_base(c, e.a, pre);
         return;
     }
     if (e.kind == EK_INDEX && al_has_opfn(e) == 0 && List_len<*ExprNode>(&e.kids) == 0) {
-        if (al_place_shaped(e.a) == 1) {
-            al_place(c, e.a, pre, spill);
-        } else {
-            e.a = al_place_sub(c, e.a, pre, spill);
-        }
-        e.b = al_place_sub(c, e.b, pre, spill);
+        e.a = al_base(c, e.a, pre);
+        e.b = al_rval(c, e.b, pre);
         return;
     }
     if (e.kind == EK_UNARY && str_eq(e.sval, "*") == 1 && al_has_opfn(e) == 0) {
-        e.a = al_place_sub(c, e.a, pre, spill);
+        e.a = al_rval(c, e.a, pre);
         return;
     }
-    if (al_expr_has_await(e) == 1 || (spill == 1 && al_has_side(e) == 1)) {
+    if (al_expr_has_await(e) == 1 || al_has_side(e) == 1) {
         al_error_at(c, e.line, e.col, "'await' is not supported with this assignment target; bind the value to a local first");
     }
 }
@@ -267,6 +270,9 @@ void al_slot_set(*ExprNode e, int sl, *ExprNode v) {
         List_push<*StmtNode>(pre, mk_vardecl(tn, ti, e, 0));
         return mk_ident(tn);
     }
+    if (k == EK_QUESTION) {
+        return al_question(c, e, pre);
+    }
     if (k == EK_LAMBDA || k == EK_SIZEOF) {       // not evaluated here
         return e;
     }
@@ -290,9 +296,8 @@ void al_slot_set(*ExprNode e, int sl, *ExprNode v) {
             return mk_ident(tn);
         }
         if (al_is_assign_op(e.sval) == 1) {
-            int raw = al_expr_has_await(e.b);
-            al_place(c, e.a, pre, raw);
-            if (raw == 1) {
+            al_place(c, e.a, pre);
+            if (al_expr_has_await(e.b) == 1) {
                 e.b = al_hoist(c, e.b, pre);
             }
             return e;
@@ -326,15 +331,15 @@ void al_slot_set(*ExprNode e, int sl, *ExprNode v) {
         return mk_ident(tn);
     }
     if (k == EK_INCDEC) {
-        al_place(c, e.a, pre, 0);
+        al_place(c, e.a, pre);
         return e;
     }
     if (k == EK_UNARY && str_eq(e.sval, "&") == 1 && al_has_opfn(e) == 0) {
-        al_place(c, e.a, pre, 0);
+        al_place(c, e.a, pre);
         return e;
     }
     // Any other node: its operands in evaluation order. Those before the last one that
-    // awaits are held when they have an effect; those after it run after it.
+    // awaits are held when that matters (al_rval); those after it run after it.
     List<int> sl;
     List_init<int>(&sl, 4);
     al_slots(e, &sl);
@@ -349,7 +354,8 @@ void al_slot_set(*ExprNode e, int sl, *ExprNode v) {
     i = 0;
     while (i < last) {
         int s0 = List_get<int>(&sl, i);
-        al_slot_set(e, s0, al_rval(c, al_slot_get(e, s0), pre));
+        *ExprNode op = al_slot_get(e, s0);
+        al_slot_set(e, s0, s0 == 0 - 3 ? al_base(c, op, pre) : al_rval(c, op, pre));
         i = i + 1;
     }
     if (last >= 0) {

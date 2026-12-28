@@ -21,8 +21,8 @@ struct AlCtx {
     // `defer` in a state-split block: the block no longer exists as a real scope, so its
     // defer bodies are kept here, one frame per split block (innermost last), and emitted
     // LIFO at each exit: fall-through (the block's frame), `return` (every frame),
-    // `break`/`continue` (frames above the target's depth, parallel to brk/cont). errdefer
-    // only runs on a `?` error exit, which async lowering never produces. A body without
+    // `break`/`continue` (frames above the target's depth, parallel to brk/cont). An errdefer
+    // only runs on a `?` error exit (al_err_only). A body without
     // an await is kept rewritten (al_rewrite_plain); one that awaits is kept as written and
     // lowered into states at each exit (al_run_frames).
     List<List<*StmtNode>> dfr;
@@ -67,6 +67,7 @@ struct AlCtx {
     List<int> exc_reg;             // region -> the frame field holding its captured exception
     List<string> exc_name;
     string errname;                // the async function's name, for diagnostics
+    List<string> changing;         // variables whose value may change between two reads
 }
 
 int al_lower_seq(*AlCtx c, List<*StmtNode>* items, int entry);
@@ -82,6 +83,13 @@ void al_desugar_items(*AlCtx c, List<*StmtNode>* inp, List<*StmtNode>* out);
 *ExprNode al_waker_noop();
 *ExprNode al_ondrop(*AlCtx c);
 int al_expr_has_await(*ExprNode e);
+int al_err_only(*StmtNode cleanup);
+void al_on_error(List<List<*StmtNode>>* out, List<List<*StmtNode>>* src);
+int al_is_assign_op(string op);
+string al_type_of(*AlCtx c, *ExprNode e);
+string al_fresh(*AlCtx c, string base);
+*ExprNode al_question(*AlCtx c, *ExprNode e, List<*StmtNode>* pre);
+string al_no_space(string t);
 void al_error_at(*AlCtx c, int line, int col, string msg);
 int al_lower_match(*AlCtx c, *StmtNode m, int cur);
 int al_lower_try(*AlCtx c, *StmtNode t, int cur);
@@ -150,14 +158,15 @@ void al_frames_copy(List<List<*StmtNode>>* out, List<List<*StmtNode>>* src, int 
     }
 }
 
-// Does a cleanup in frames [from, to) await?
-int al_frames_await(List<List<*StmtNode>>* frs, int from, int to) {
+// Does a cleanup in frames [from, to) await (`on_err`: errdefers count)?
+int al_frames_await(List<List<*StmtNode>>* frs, int from, int to, int on_err) {
     int f = from;
     while (f < to && f < List_len<List<*StmtNode>>(frs)) {
         List<*StmtNode> fr = List_get<List<*StmtNode>>(frs, f);
         int k = 0;
         while (k < List_len<*StmtNode>(&fr)) {
-            if (al_stmt_has_await_deep(List_get<*StmtNode>(&fr, k)) == 1) {
+            *StmtNode b = List_get<*StmtNode>(&fr, k);
+            if ((on_err == 1 || al_err_only(b) == 0) && al_stmt_has_await_deep(b) == 1) {
                 return 1;
             }
             k = k + 1;
@@ -225,7 +234,7 @@ void al_leave_loop(*AlCtx c) {
 
 // Append the pending split-block defer bodies of frames >= downTo to `out`, LIFO.
 void al_emit_defers(*AlCtx c, List<*StmtNode>* out, int downTo) {
-    if (al_frames_await(&c.dfr, downTo, List_len<List<*StmtNode>>(&c.dfr)) == 1) {
+    if (al_frames_await(&c.dfr, downTo, List_len<List<*StmtNode>>(&c.dfr), 0) == 1) {
         al_error_at(c, 0, 0, "internal error: an awaiting cleanup emitted in place");
     }
     int f = List_len<List<*StmtNode>>(&c.dfr) - 1;
@@ -233,7 +242,9 @@ void al_emit_defers(*AlCtx c, List<*StmtNode>* out, int downTo) {
         List<*StmtNode> fr = List_get<List<*StmtNode>>(&c.dfr, f);
         int k = List_len<*StmtNode>(&fr) - 1;
         while (k >= 0) {
-            List_push<*StmtNode>(out, List_get<*StmtNode>(&fr, k));
+            if (al_err_only(List_get<*StmtNode>(&fr, k)) == 0) {
+                List_push<*StmtNode>(out, List_get<*StmtNode>(&fr, k));
+            }
             k = k - 1;
         }
         f = f - 1;
@@ -272,9 +283,17 @@ void al_publish_state(List<*StmtNode>* out) {
 }
 
 // The completion sequence (fr.ret.value = v; if(atomic_swap(&fr.ret.state,2)==1) fr.ret.waker(); return;)
-void al_completion_items(*AlCtx c, *ExprNode v, List<*StmtNode>* out) {
+// `is_err`: a `?` error exit, whose errdefers run too.
+void al_completion_items(*AlCtx c, *ExprNode v, int is_err, List<*StmtNode>* out) {
     List_push<*StmtNode>(out, al_assign(al_member(al_fr(al_fret), "value"), v));
+    List<List<*StmtNode>> saved = c.dfr;
+    if (is_err == 1) {
+        List<List<*StmtNode>> all;
+        al_on_error(&all, &saved);
+        c.dfr = all;
+    }
     al_emit_defers(c, out, 0);                       // pending defers, before publishing
+    c.dfr = saved;
     al_publish(out);
 }
 
@@ -300,6 +319,10 @@ int al_run_frames(*AlCtx c, int st0, int downTo) {
         int k = List_len<*StmtNode>(&fr) - 1;
         while (k >= 0) {
             *StmtNode b = List_get<*StmtNode>(&fr, k);
+            if (al_err_only(b) == 1) {
+                k = k - 1;
+                continue;
+            }
             if (al_stmt_has_await_deep(b) == 0) {
                 al_push(c, st, b);
             }
@@ -359,7 +382,7 @@ void al_emit_exit(*AlCtx c, int st0, int downTo, int target, int complete) {
 void al_complete(*AlCtx c, int st, *ExprNode v) {
     List<*StmtNode> items;
     List_init<*StmtNode>(&items, 3);
-    al_completion_items(c, v, &items);
+    al_completion_items(c, v, 0, &items);
     int i = 0;
     while (i < List_len<*StmtNode>(&items)) {
         al_push(c, st, List_get<*StmtNode>(&items, i));
@@ -367,10 +390,10 @@ void al_complete(*AlCtx c, int st, *ExprNode v) {
     }
 }
 
-*StmtNode al_complete_block(*AlCtx c, *ExprNode v) {
+*StmtNode al_complete_block(*AlCtx c, *ExprNode v, int is_err) {
     List<*StmtNode> items;
     List_init<*StmtNode>(&items, 3);
-    al_completion_items(c, v, &items);
+    al_completion_items(c, v, is_err, &items);
     return al_block(&items);
 }
 
@@ -541,7 +564,7 @@ int al_has_return(*StmtNode s) {
             v = al_int(0);
         }
         al_rewrite(v, &c.vars);
-        return al_complete_block(c, v);
+        return al_complete_block(c, v, s.is_err);
     }
     if (s.kind == SK_EXPR) {
         al_rewrite(s.expr, &c.vars);

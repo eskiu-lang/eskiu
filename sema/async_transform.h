@@ -2,6 +2,7 @@
 #include "../ast/ast.h"
 #include <map>
 #include <string>
+#include <set>
 #include <vector>
 
 // AsyncTransform — lowers `async fn` + `await` into a resumable state machine
@@ -35,5 +36,6 @@ private:
     const InstanceArgs* instanceArgs;
     const std::map<Expr*, InstanceTypes>* instanceExprTypes;
     bool throws = false;   // Program::throws
+    std::set<std::string> globals;   // the program's variables (not its constants)
     std::string declType(const std::string& checked) const;
 };

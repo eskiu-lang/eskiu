@@ -139,15 +139,17 @@ int al_lower_seq(*AlCtx c, List<*StmtNode>* items, int entry) {
         *StmtNode it = List_get<*StmtNode>(items, i);
         i = i + 1;
         if (it.kind == SK_DEFER) {
+            *StmtNode body = it.s1;
+            if (al_stmt_has_await_deep(body) == 0) {
+                body = al_rewrite_plain(c, body);
+            }
+            if (it.is_err == 1) {
+                body = al_defer(body, 1);
+            }
+            List<*StmtNode> fr = List_get<List<*StmtNode>>(&c.dfr, top);
+            List_push<*StmtNode>(&fr, body);
+            List_set<List<*StmtNode>>(&c.dfr, top, fr);
             if (it.is_err == 0) {
-                List<*StmtNode> fr = List_get<List<*StmtNode>>(&c.dfr, top);
-                if (al_stmt_has_await_deep(it.s1) == 1) {
-                    List_push<*StmtNode>(&fr, it.s1);
-                }
-                else {
-                    List_push<*StmtNode>(&fr, al_rewrite_plain(c, it.s1));
-                }
-                List_set<List<*StmtNode>>(&c.dfr, top, fr);
                 // In a split try a state's pending defers are fixed: begin a new one.
                 int creg = List_get<int>(&c.st_region, cur);
                 if (creg != 0 - 1) {
@@ -189,7 +191,14 @@ int al_lower_stmt(*AlCtx c, *StmtNode s, int cur) {
         }
         al_rewrite(v, &c.vars);
         al_push(c, cur, al_assign(al_member(al_fr(al_fret), "value"), v));
+        List<List<*StmtNode>> saved = c.dfr;
+        if (s.is_err == 1) {
+            List<List<*StmtNode>> all;
+            al_on_error(&all, &saved);
+            c.dfr = all;
+        }
         al_emit_exit(c, cur, 0, 0, 1);
+        c.dfr = saved;
         return 0 - 1;
     }
     if (s.kind == SK_BREAK) {
@@ -200,15 +209,15 @@ int al_lower_stmt(*AlCtx c, *StmtNode s, int cur) {
         al_emit_exit(c, cur, List_get<int>(&c.cont_dd, List_len<int>(&c.cont_dd) - 1), List_get<int>(&c.cont, List_len<int>(&c.cont) - 1), 0);
         return 0 - 1;
     }
-    // No await, no escaping break/continue and (in a split try, or under a cleanup that
-    // awaits) no `return`, whose exit must leave the try's region or run the cleanup in
-    // states → emit verbatim in this state.
+    // No await, no escaping break/continue and (in a split try, under a cleanup that awaits
+    // or past a `defer` of its own) no `return`, whose exit must leave the try's region, run
+    // the cleanup in states or run that defer before the future completes → emit verbatim.
     int in_region = 0;
     int creg = List_get<int>(&c.st_region, cur);
     if (creg != 0 - 1 && creg != c.fn_region) {
         in_region = 1;
     }
-    if (al_frames_await(&c.dfr, 0, List_len<List<*StmtNode>>(&c.dfr)) == 1) {
+    if (al_frames_await(&c.dfr, 0, List_len<List<*StmtNode>>(&c.dfr), 1) == 1 || al_has_defer(s, 1) == 1) {
         in_region = 1;
     }
     if (al_stmt_has_await_deep(s) == 0 && al_loop_escapes(s) == 0 && (in_region == 0 || al_has_return(s) == 0)) {

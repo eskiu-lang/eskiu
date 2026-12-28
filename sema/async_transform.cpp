@@ -36,7 +36,10 @@ void AsyncTransform::run(Program* program) {
     throws = program->throws;
     std::vector<DeclPtr> out;
     std::set<std::string> topNames;   // top-level declarations (the frame type / resume fn avoid them)
-    for (auto& decl : program->declarations) topNames.insert(decl->name);
+    for (auto& decl : program->declarations) {
+        topNames.insert(decl->name);
+        if (auto* vd = nodeCast<VarDecl>(decl.get()); vd && !vd->isConst) globals.insert(vd->name);
+    }
 
     for (auto& decl : program->declarations) {
         auto* fn = nodeCast<FunctionDecl>(decl.get());

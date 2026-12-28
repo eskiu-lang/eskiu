@@ -1,0 +1,17 @@
+global 6 6
+argument 1005 1005
+compound 6 6
+field 6 6
+element 6 6
+target 502 502
+target element 50 50
+index3 index3 local 123 123
+index2 index2 nested 11 11
+two awaits 16016
+base index1 | base index1 
+base index1 index2 | base index1 index2 
+list 2 5 6
+fill 4 5
+fill 9 5
+through 617
+generic 10

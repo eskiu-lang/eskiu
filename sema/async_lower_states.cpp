@@ -3,9 +3,20 @@
 
 void AsyncLowering::goTo(int s, int target) { states[s].push_back(assign(fr(frn.st), intlit(target))); }
 
-bool AsyncLowering::cleanupAwaits(const Frames& frs, size_t from, size_t to) {
+// An `errdefer` waits in its frame as a DeferStmt; a `?` error exit takes the frames with
+// its body in place (onError), and every other exit skips it.
+bool AsyncLowering::errOnly(const StmtPtr& cleanup) { return nodeCast<DeferStmt>(cleanup.get()) != nullptr; }
+
+AsyncLowering::Frames AsyncLowering::onError(Frames frs) {
+    for (auto& frame : frs)
+        for (auto& b : frame)
+            if (auto* d = nodeCast<DeferStmt>(b.get())) b = StmtPtr(d->body);
+    return frs;
+}
+
+bool AsyncLowering::cleanupAwaits(const Frames& frs, size_t from, size_t to, bool onErr) {
     for (size_t f = from; f < to && f < frs.size(); ++f)
-        for (auto& b : frs[f]) if (stmtHasAwait(b)) return true;
+        for (auto& b : frs[f]) if ((onErr || !errOnly(b)) && stmtHasAwait(b)) return true;
     return false;
 }
 
@@ -91,7 +102,7 @@ void AsyncLowering::emitDefers(std::vector<BlockItem>& st, size_t downTo) {
             "cleanup emitted in place");
     for (size_t f = deferFrames.size(); f-- > downTo;)
         for (auto it = deferFrames[f].rbegin(); it != deferFrames[f].rend(); ++it)
-            st.push_back(*it);
+            if (!errOnly(*it)) st.push_back(*it);
 }
 
 bool AsyncLowering::escapesIn(const StmtPtr& s, bool contOnly) {
@@ -159,9 +170,12 @@ void AsyncLowering::publishState(std::vector<BlockItem>& st) {
     st.push_back(ret(nullptr));
 }
 
-void AsyncLowering::completeInto(std::vector<BlockItem>& st, ExprPtr v) {
+void AsyncLowering::completeInto(std::vector<BlockItem>& st, ExprPtr v, bool errorExit) {
     st.push_back(assign(std::make_shared<MemberExpr>(fr(frn.ret), "value"), v));
+    Frames saved = deferFrames;
+    if (errorExit) deferFrames = onError(std::move(deferFrames));
     emitDefers(st, 0);
+    deferFrames = std::move(saved);
     publish(st);
 }
 
@@ -176,6 +190,7 @@ int AsyncLowering::runFrames(int st, size_t downTo) {
         }
         const std::vector<StmtPtr> frame = deferFrames[f];
         for (size_t k = frame.size(); k-- > 0;) {
+            if (errOnly(frame[k])) continue;
             if (!stmtHasAwait(frame[k])) { states[st].push_back(frame[k]); continue; }
             Frames saved = deferFrames;
             int savedRegion = curRegion;
@@ -256,7 +271,7 @@ StmtPtr AsyncLowering::rewritePlainKind(const StmtPtr& s) {
     }
     if (auto* rs = nodeCast<ReturnStmt>(s.get())) {
         ExprPtr v = rs->value ? rs->value : intlit(0); rewrite(v, vars);
-        std::vector<BlockItem> cb; completeInto(cb, v);
+        std::vector<BlockItem> cb; completeInto(cb, v, rs->errorExit);
         return std::make_shared<BlockStmt>(cb);
     }
     if (auto* es = nodeCast<ExprStmt>(s.get())) { rewrite(es->expr, vars); return s; }

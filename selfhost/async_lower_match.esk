@@ -378,7 +378,7 @@ void al_wrap_state(*AlCtx c, int si, string cx) {
         int rbase = List_get<int>(&c.rg_base, r);
         int rstart = List_get<int>(&c.rg_start, r);
         int rpar = List_get<int>(&c.rg_parent, r);
-        int pend_aw = al_frames_await(&frames, rbase, top);
+        int pend_aw = al_frames_await(&frames, rbase, top, 0);
         List<*StmtNode> pend;
         List_init<*StmtNode>(&pend, 4);
         if (pend_aw == 0) {
@@ -387,7 +387,9 @@ void al_wrap_state(*AlCtx c, int si, string cx) {
                 List<*StmtNode> fr = List_get<List<*StmtNode>>(&frames, f);
                 int q = List_len<*StmtNode>(&fr) - 1;
                 while (q >= 0) {
-                    List_push<*StmtNode>(&pend, List_get<*StmtNode>(&fr, q));
+                    if (al_err_only(List_get<*StmtNode>(&fr, q)) == 0) {
+                        List_push<*StmtNode>(&pend, List_get<*StmtNode>(&fr, q));
+                    }
                     q = q - 1;
                 }
                 f = f - 1;
@@ -442,7 +444,7 @@ void al_wrap_state(*AlCtx c, int si, string cx) {
         }
         List<*StmtNode> ub;
         List_init<*StmtNode>(&ub, 4);
-        if (al_frames_await(&frames, rstart, top) == 1) {
+        if (al_frames_await(&frames, rstart, top, 0) == 1) {
             string ef = al_exc_field(c, r);
             int s0 = 0;
             int e = 0;
@@ -524,7 +526,7 @@ void al_build_drop(*AlCtx c, int i) {
     c.dfr = frames;
     c.cur_region = 0 - 1;
     c.cancel = 1;
-    int det = al_frames_await(&frames, 0, List_len<List<*StmtNode>>(&frames));
+    int det = al_frames_await(&frames, 0, List_len<List<*StmtNode>>(&frames), 0);
     int d = al_newst_in(c, 0 - 1, 0);
     int e = al_run_frames(c, d, 0);
     if (e != 0 - 1) {

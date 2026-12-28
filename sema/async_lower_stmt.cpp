@@ -93,7 +93,10 @@ int AsyncLowering::lowerSeq(const std::vector<BlockItem>& its, int entry) {
         if (cur == -1) break;            // rest is unreachable
         if (std::holds_alternative<StmtPtr>(it))
             if (auto* ds = nodeCast<DeferStmt>(std::get<StmtPtr>(it).get())) {
-                if (!ds->isErr) {
+                if (ds->isErr) {
+                    deferFrames.back().push_back(std::make_shared<DeferStmt>(
+                        stmtHasAwait(ds->body) ? ds->body : rewritePlain(ds->body), true));
+                } else {
                     deferFrames.back().push_back(stmtHasAwait(ds->body) ? ds->body : rewritePlain(ds->body));
                     // In a split try a state's pending defers are fixed: begin a new one.
                     if (stateRegion[cur] != -1) { int n = newStateIn(stateRegion[cur], deferFrames.size()); goTo(cur, n); cur = n; }
@@ -129,11 +132,12 @@ int AsyncLowering::lowerStmt(const StmtPtr& s, int cur) {
         return -1;
     }
     // Emit verbatim only if there's no await AND no break/continue that would
-    // escape into the resume loop, and (in a split try, or under a cleanup that
-    // awaits) no `return`, whose exit must leave the try's region or run the
-    // cleanup in states; otherwise fall through to structural lowering.
+    // escape into the resume loop, and (in a split try, under a cleanup that awaits or
+    // past a `defer` of its own) no `return`, whose exit must leave the try's region, run
+    // the cleanup in states or run that defer before the future completes; otherwise fall
+    // through to structural lowering.
     if (!stmtHasAwait(s) && !loopEscapes(s) && !(((stateRegion[cur] != -1 && stateRegion[cur] != fnRegion)
-            || cleanupAwaits(deferFrames, 0, deferFrames.size())) && stmtHasReturn(s))) {
+            || cleanupAwaits(deferFrames, 0, deferFrames.size(), true) || stmtHasDefer(s, true)) && stmtHasReturn(s))) {
         states[cur].push_back(rewritePlain(s));
         return stmtTerminates(s) ? -1 : cur;   // -1: control left this state
     }
@@ -154,7 +158,10 @@ int AsyncLowering::lowerReturn(ReturnStmt* rs, int cur) {
             "must be bound first (`let r = await ...; return r;`)");
     ExprPtr v = rs->value ? rs->value : intlit(0); rewrite(v, vars);
     states[cur].push_back(assign(std::make_shared<MemberExpr>(fr(frn.ret), "value"), v));
+    Frames saved = deferFrames;
+    if (rs->errorExit) deferFrames = onError(std::move(deferFrames));
     emitExit(cur, 0, 0, true);
+    deferFrames = std::move(saved);
     return -1;
 }
 

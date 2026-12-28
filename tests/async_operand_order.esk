@@ -1,0 +1,63 @@
+// Operands before an await keep the values they had when they were read, as in the same
+// expression without one; an indexed base is evaluated before its index.
+extern int printf(string fmt, ...);
+import <future>; import <executor>; import <eventloop>; import <timer>; import <list>; import <string>;
+
+struct Node { int n; *Node next; int[3] arr; }
+int g = 1;
+int[4] table;
+Node a;
+Node b;
+*Node cur;
+int bump() { g += 10; a.n += 10; table[1] += 10; cur = &b; return 5; }
+async int later(*EventLoop lp) { await timer_after(lp, 1); return bump(); }
+int two(int x, int y) { return x * 1000 + y; }
+int id3(int x, int y, int z) { return x * 100 + y * 10 + z; }
+void reset() { g = 1; a.n = 1; b.n = 2; a.arr[1] = 0; b.arr[1] = 0; table[1] = 1; cur = &a; }
+*int where() { printf("base "); return &table[0]; }
+int at(int k) { printf("index%d ", k); return k; }
+async int idx(*EventLoop lp, int k) { await timer_after(lp, 1); printf("index%d ", k); return k; }
+void fill(int[3] v, int k) { printf("fill %d %d\n", v[0], k); }
+
+async int through(*EventLoop lp, const *Node p, *Node q) {
+    q.n = 1;
+    int r = p.n + await later(lp);
+    q.n = 1;
+    return r * 100 + (p.n + await later(lp) + p.n);
+}
+async T sum<T>(*EventLoop lp, *List<T> l) { return l.data[0] + (T)await later(lp); }
+
+async void top(*EventLoop lp) {
+    reset(); int s = g + bump(); reset(); int w = g + await later(lp); printf("global %d %d\n", s, w);
+    reset(); s = two(g, bump()); reset(); w = two(g, await later(lp)); printf("argument %d %d\n", s, w);
+    reset(); g += bump(); s = g; reset(); g += await later(lp); printf("compound %d %d\n", s, g);
+    reset(); s = a.n + bump(); reset(); w = a.n + await later(lp); printf("field %d %d\n", s, w);
+    reset(); s = table[1] + bump(); reset(); w = table[1] + await later(lp); printf("element %d %d\n", s, w);
+    reset(); cur.n = bump(); s = a.n * 100 + b.n; reset(); cur.n = await later(lp);
+    printf("target %d %d\n", s, a.n * 100 + b.n);
+    reset(); cur.arr[1] = bump(); s = a.arr[1] * 10 + b.arr[1]; reset(); cur.arr[1] = await later(lp);
+    printf("target element %d %d\n", s, a.arr[1] * 10 + b.arr[1]);
+    int v = 1; s = id3(v, v = 2, at(3)); v = 1; w = id3(v, v = 2, await idx(lp, 3)); printf("local %d %d\n", s, w);
+    v = 1; s = v + (v = 5) * at(2); v = 1; w = v + (v = 5) * await idx(lp, 2); printf("nested %d %d\n", s, w);
+    // A call that already awaited runs before the next await.
+    reset(); w = two(await later(lp), g) + two(g, await later(lp)); printf("two awaits %d\n", w);
+    s = where()[at(1)]; printf("| "); s = where()[await idx(lp, 1)]; printf("\n");
+    where()[at(1)] = at(2); printf("| "); where()[at(1)] = await idx(lp, 2); printf("\n");
+    // A receiver and an array are places, not copies.
+    List<int> l; l.init(2); defer l.free();
+    l.push(await later(lp)); l.push(l.size + await later(lp));
+    printf("list %d %d %d\n", l.size, l.data[0], l.data[1]);
+    int[3] loc = {1, 2, 3}; loc[0] = 4;
+    fill(loc, await later(lp));
+    a.arr[0] = 9; fill(a.arr, await later(lp));
+    printf("through %d\n", await through(lp, &a, &a));
+    printf("generic %d\n", await sum<int>(lp, &l));
+    EventLoop_stop(lp);
+}
+int main() {
+    *EventLoop lp = el_new(16);
+    spawn(top(lp));
+    EventLoop_run(lp);
+    EventLoop_free(lp);
+    return 0;
+}

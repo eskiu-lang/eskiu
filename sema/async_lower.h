@@ -52,8 +52,8 @@ void placeItem(BlockItem& made, const ASTNode* from);
 // etc.) is covered.
 void rewrite(ExprPtr& e, const std::set<std::string>& vars);
 
-// True if an expression contains an AwaitExpr anywhere (used to require `await`
-// be bound in a `let` rather than nested inside a larger expression).
+// True if an expression contains an `await` or a `?` anywhere: the desugaring takes both
+// out of the larger expression (hoist).
 bool hasAwait(const ExprPtr& e);
 
 // True if a statement contains an `await` anywhere (decides plain vs state-split).
@@ -70,6 +70,13 @@ void collectAwaits(Expr* e, std::vector<AwaitExpr*>& out);
 
 void collectAwaits(Stmt* s, std::vector<AwaitExpr*>& out);
 
+// `f` on each expression a statement holds directly, in every block of it.
+void eachExpr(Stmt* s, const std::function<void(Expr*)>& f);
+
+// The variables a statement may change: the root of an assignment's target, of `++`/`--`,
+// of an address taken, of a slice and of a method's receiver.
+void collectChanged(Stmt* s, std::set<std::string>& out);
+
 // Whether evaluating `e` may have a side effect: a call (a user operator counts), an
 // assignment, `++`/`--`, an await, `?` (it may return), `alloc_with`, `thread_create` or
 // `free_closure`. A lambda body is not evaluated there; `sizeof` never evaluates.
@@ -79,7 +86,8 @@ bool hasSideEffects(Expr* e);
 
 // Whether a statement contains a `return` (a lambda is an expression: not descended).
 bool stmtHasReturn(const StmtPtr& s);
-bool stmtHasDefer(const StmtPtr& s);
+// A `defer` in a statement, in any block of it (`orErr`: or an `errdefer`).
+bool stmtHasDefer(const StmtPtr& s, bool orErr = false);
 
 // `t` with every subtree spelled `from` replaced by `to`.
 ty::Type replaceSubtree(const ty::Type& t, const std::string& from, const std::string& to);
@@ -362,6 +370,7 @@ private:
     bool isVoid = false;
     std::string Tret;            // the Future's value type (`async void` uses uint8)
     BlockStmt* block = nullptr;
+    std::set<std::string> changing;   // variables whose value may change between two reads
     std::vector<DeclPtr> statics;
     int tmpN = 0;
     int forinSeq = 0;
@@ -425,9 +434,14 @@ private:
 
     // Desugaring: every await the initializer of a let (async_lower_desugar.cpp).
     void spill(ExprPtr& c, std::vector<BlockItem>& pre);
+    bool pointsTo(Expr* base);
+    bool readsChanging(Expr* e);
+    bool placeReads(Expr* e);
     void rval(ExprPtr& c, std::vector<BlockItem>& pre);
+    void receiver(ExprPtr& c, std::vector<BlockItem>& pre);
+    void question(ExprPtr& e, std::vector<BlockItem>& pre);
     static bool placeShaped(Expr* x);
-    void place(ExprPtr& e, std::vector<BlockItem>& pre, bool spillParts);
+    void place(ExprPtr& e, std::vector<BlockItem>& pre);
     void hoist(ExprPtr& e, std::vector<BlockItem>& pre);
     std::vector<BlockItem> desugarItems(const std::vector<BlockItem>& its);
     StmtPtr breakUnless(ExprPtr c);
@@ -441,6 +455,7 @@ private:
     StmtPtr desugarWhile(WhileStmt* w);
     StmtPtr desugarDoWhile(DoWhileStmt* dw);
     StmtPtr desugarFor(ForStmt* f);
+    void stampForIn(ForInStmt* fi);
     StmtPtr desugarForIn(ForInStmt* fi, std::vector<BlockItem>& pre);
     StmtPtr desugarSwitch(SwitchStmt* sw, std::vector<BlockItem>& pre);
     StmtPtr desugarMatch(MatchStmt* m, std::vector<BlockItem>& pre);
@@ -449,7 +464,9 @@ private:
 
     // States, defer frames, exits and plain statements (async_lower_states.cpp).
     void goTo(int s, int target);
-    bool cleanupAwaits(const Frames& frs, size_t from, size_t to);
+    static bool errOnly(const StmtPtr& cleanup);
+    static Frames onError(Frames frs);
+    bool cleanupAwaits(const Frames& frs, size_t from, size_t to, bool onErr = false);
     std::string rewriteCatchExText(StmtPtr& root);
     int newStateIn(int region, size_t depth);
     int newState();
@@ -462,7 +479,7 @@ private:
     StmtPtr leave(int done);
     void publish(std::vector<BlockItem>& st);
     void publishState(std::vector<BlockItem>& st);
-    void completeInto(std::vector<BlockItem>& st, ExprPtr v);
+    void completeInto(std::vector<BlockItem>& st, ExprPtr v, bool errorExit = false);
     int runFrames(int st, size_t downTo);
     void emitExit(int st, size_t downTo, int target, bool complete);
     StmtPtr initField(VarDecl* vd);

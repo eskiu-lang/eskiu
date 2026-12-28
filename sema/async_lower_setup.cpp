@@ -59,6 +59,8 @@ bool AsyncLowering::setup() {
         sr.items(block->items);
         statics = std::move(sr.statics);
     }
+    changing = xf.globals;
+    collectChanged(fn->body.get(), changing);
     return true;
 }
 
@@ -79,6 +81,13 @@ void AsyncLowering::collectFrame() {
             if (!awIdx.count(aw))
                 throw locError(aw, "'await' is not supported here (a 'sizeof' operand, an 'asm' "
                     "input or a 'thread_join'); bind the value to a local first");
+        std::function<void(Expr*)> left = [&](Expr* e) {
+            if (!e || nodeCast<LambdaExpr>(e)) return;
+            if (nodeCast<QuestionExpr>(e))
+                throw locError(e, "'?' is not supported here; bind the value to a local first");
+            astwalk::forEachChildExprFlat(e, [&](ExprPtr& c) { left(c.get()); });
+        };
+        eachExpr(body.get(), left);
     }
     if (awaits.empty())
         throw std::runtime_error("async function '" + name + "': expected at least one `await`");

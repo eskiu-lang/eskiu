@@ -330,6 +330,7 @@ import "async_lower_throw.esk";
 import "async_lower_stmt.esk";
 import "async_lower_generalize.esk";
 import "async_lower_match.esk";
+import "async_lower_question.esk";
 import "async_lower_hoist.esk";
 import "async_lower_desugar.esk";
 import "async_lower_lambdas.esk";

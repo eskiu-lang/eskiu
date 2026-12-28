@@ -1,0 +1,47 @@
+// A defer in a block without an await, left by a `return`: it runs before the function's
+// own defers and before the future completes (its frame is still alive).
+extern int printf(string fmt, ...);
+import <future>; import <executor>; import <eventloop>; import <timer>; import <list>;
+
+async int branch(*EventLoop lp, int k) {
+    int own = 7;
+    defer printf("outer %d\n", own);
+    await timer_after(lp, 1);
+    if (k > 0) { int v = own + k; defer printf("inner %d\n", v); return k; }
+    return 0;
+}
+async int loop(*EventLoop lp, *List<int> l) {
+    defer printf("outer\n");
+    await timer_after(lp, 1);
+    for (x in l) { defer printf("inner %d\n", x); if (x == 2) { return x; } }
+    return 0;
+}
+async int generic<T>(*EventLoop lp, *List<T> l) {
+    await timer_after(lp, 1);
+    for (x in l) { defer printf("inner\n"); return 5; }
+    return 0;
+}
+async int cases(*EventLoop lp, int k) {
+    await timer_after(lp, 1);
+    switch (k) {
+        case 1: { defer printf("one\n"); return 10; }
+        default: { try { defer printf("other\n"); return 20; } finally { printf("finally\n"); } }
+    }
+}
+async void top(*EventLoop lp) {
+    printf("got %d\n", await branch(lp, 3));
+    List<int> l; l.init(4); defer l.free();
+    l.push(1); l.push(2); l.push(3);
+    printf("got %d\n", await loop(lp, &l));
+    printf("got %d\n", await generic<int>(lp, &l));
+    printf("got %d\n", await cases(lp, 1));
+    printf("got %d\n", await cases(lp, 2));
+    EventLoop_stop(lp);
+}
+int main() {
+    *EventLoop lp = el_new(16);
+    spawn(top(lp));
+    EventLoop_run(lp);
+    EventLoop_free(lp);
+    return 0;
+}

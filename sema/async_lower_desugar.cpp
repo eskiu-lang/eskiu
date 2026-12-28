@@ -11,9 +11,87 @@ void AsyncLowering::spill(ExprPtr& c, std::vector<BlockItem>& pre) {
     c = ident(tn);
 }
 
+// Whether a member or element of `base` is read through a pointer it holds (a slice and a
+// string too), not from a place of its own.
+bool AsyncLowering::pointsTo(Expr* base) {
+    std::string t = typeOf(base);
+    if (t.empty()) return false;
+    ty::Type k = ty::Type::parse(t);
+    return t == "string" || k.isPointer() || k.kind == ty::Type::Kind::Slice;
+}
+
+// Whether `e` reads a value that code run before the end of the expression may change:
+// a changing variable, or anything behind a pointer.
+bool AsyncLowering::readsChanging(Expr* e) {
+    if (!e || nodeCast<LambdaExpr>(e) || nodeCast<SizeofExpr>(e)) return false;
+    if (auto* id = nodeCast<IdentExpr>(e)) return changing.count(id->name) > 0;
+    if (auto* m = nodeCast<MemberExpr>(e)) return pointsTo(m->base.get()) || readsChanging(m->base.get());
+    if (auto* ix = nodeCast<IndexExpr>(e); ix && !ix->highIndex && pointsTo(ix->base.get())) return true;
+    if (auto* u = nodeCast<UnaryExpr>(e)) {
+        if (u->op == "*") return true;
+        if (u->op == "&") return placeReads(u->operand.get());
+    }
+    bool found = false;
+    astwalk::forEachChildExprFlat(e, [&](ExprPtr& c) { if (!found) found = readsChanging(c.get()); });
+    return found;
+}
+
+// The same for the address of a place.
+bool AsyncLowering::placeReads(Expr* e) {
+    if (nodeCast<IdentExpr>(e)) return false;
+    if (auto* m = nodeCast<MemberExpr>(e))
+        return pointsTo(m->base.get()) ? readsChanging(m->base.get()) : placeReads(m->base.get());
+    if (auto* ix = nodeCast<IndexExpr>(e); ix && !ix->highIndex)
+        return readsChanging(ix->index.get())
+            || (pointsTo(ix->base.get()) ? readsChanging(ix->base.get()) : placeReads(ix->base.get()));
+    if (auto* u = nodeCast<UnaryExpr>(e); u && u->op == "*") return readsChanging(u->operand.get());
+    return readsChanging(e);
+}
+
+// A value used after a later await in the same expression: held when it has an effect or
+// when what it reads may change meanwhile. An array stays (it is passed by address).
 void AsyncLowering::rval(ExprPtr& c, std::vector<BlockItem>& pre) {
     if (hasAwait(c)) hoist(c, pre);
-    else if (hasSideEffects(c.get())) spill(c, pre);
+    if (hasSideEffects(c.get())) { spill(c, pre); return; }
+    if (!readsChanging(c.get())) return;
+    std::string t = typeOf(c.get());
+    if (!t.empty() && ty::Type::parse(t).kind != ty::Type::Kind::Array) spill(c, pre);
+}
+
+// A method's receiver: a struct is passed by address, a pointer by value.
+void AsyncLowering::receiver(ExprPtr& c, std::vector<BlockItem>& pre) {
+    if (placeShaped(c.get()) && !pointsTo(c.get())) place(c, pre);
+    else rval(c, pre);
+}
+
+// `E?` -> `let __q = E; if (__q.ok) {} else return <its error>;`, and the value is __q.value.
+void AsyncLowering::question(ExprPtr& e, std::vector<BlockItem>& pre) {
+    auto* q = nodeCast<QuestionExpr>(e.get());
+    std::string t = typeOf(q->operand.get());
+    if (t.empty())
+        throw locError(q, "the type of the operand of '?' is not known here; bind it to a local first");
+    if (hasAwait(q->operand)) hoist(q->operand, pre);
+    std::string tn = fresh("__q_t");
+    letTmp(pre, tn, t, q->operand);
+    std::vector<BlockItem> fail;
+    ExprPtr out = ident(tn);
+    auto spelled = [](const std::string& s) { return ty::Type::parse(s).str(); };
+    if (spelled(t) != spelled(T)) {
+        // A Result with another success type: a fresh one takes the error.
+        std::string en = fresh("__qe_t");
+        letTmp(fail, en, T, nullptr);
+        for (const char* f : {"ok", "error"})
+            fail.push_back(assign(std::make_shared<MemberExpr>(ident(en), f),
+                                  std::make_shared<MemberExpr>(ident(tn), f)));
+        out = ident(en);
+    }
+    auto leaveErr = std::make_shared<ReturnStmt>(out);
+    leaveErr->errorExit = true;
+    placeAt(leaveErr.get(), q);
+    fail.push_back(StmtPtr(leaveErr));
+    pre.push_back(StmtPtr(std::make_shared<IfStmt>(std::make_shared<MemberExpr>(ident(tn), "ok"),
+                                                   blockOf({}), blockOf(fail))));
+    e = std::make_shared<MemberExpr>(ident(tn), "value");
 }
 
 bool AsyncLowering::placeShaped(Expr* x) {
@@ -22,26 +100,23 @@ bool AsyncLowering::placeShaped(Expr* x) {
     return u && u->op == "*";
 }
 
-void AsyncLowering::place(ExprPtr& e, std::vector<BlockItem>& pre, bool spillParts) {
-    auto sub = [&](ExprPtr& c) {
-        if (hasAwait(c)) hoist(c, pre);
-        else if (spillParts && hasSideEffects(c.get())) spill(c, pre);
+void AsyncLowering::place(ExprPtr& e, std::vector<BlockItem>& pre) {
+    // The base of a member or an element: a place in turn, or the pointer that reaches it.
+    auto base = [&](ExprPtr& b) {
+        if (placeShaped(b.get()) && !pointsTo(b.get())) place(b, pre); else rval(b, pre);
     };
     if (nodeCast<IdentExpr>(e.get())) return;
-    if (auto* m = nodeCast<MemberExpr>(e.get())) {
-        if (placeShaped(m->base.get())) place(m->base, pre, spillParts); else sub(m->base);
-        return;
-    }
+    if (auto* m = nodeCast<MemberExpr>(e.get())) { base(m->base); return; }
     if (auto* ix = nodeCast<IndexExpr>(e.get()); ix && ix->opFunc.empty() && !ix->highIndex) {
-        if (placeShaped(ix->base.get())) place(ix->base, pre, spillParts); else sub(ix->base);
-        sub(ix->index);
+        base(ix->base);
+        rval(ix->index, pre);
         return;
     }
     if (auto* u = nodeCast<UnaryExpr>(e.get()); u && u->op == "*" && u->opFunc.empty()) {
-        sub(u->operand);
+        rval(u->operand, pre);
         return;
     }
-    if (hasAwait(e) || (spillParts && hasSideEffects(e.get())))
+    if (hasAwait(e) || hasSideEffects(e.get()))
         throw locError(e.get(), "'await' is not supported with this assignment target; "
             "bind the value to a local first");
 }
@@ -54,6 +129,7 @@ void AsyncLowering::hoist(ExprPtr& e, std::vector<BlockItem>& pre) {
         e = ident(tn);
         return;
     }
+    if (nodeCast<QuestionExpr>(e.get())) { question(e, pre); return; }
     if (nodeCast<LambdaExpr>(e.get()) || nodeCast<SizeofExpr>(e.get())) return;   // not evaluated here
     if (auto* b = nodeCast<BinaryExpr>(e.get())) {
         if ((b->op == "&&" || b->op == "||") && hasAwait(b->right)) {
@@ -71,9 +147,8 @@ void AsyncLowering::hoist(ExprPtr& e, std::vector<BlockItem>& pre) {
             return;
         }
         if (isAssignOp(b->op)) {
-            bool rAwait = hasAwait(b->right);
-            place(b->left, pre, rAwait);
-            if (rAwait) hoist(b->right, pre);
+            place(b->left, pre);
+            if (hasAwait(b->right)) hoist(b->right, pre);
             return;
         }
     }
@@ -95,16 +170,17 @@ void AsyncLowering::hoist(ExprPtr& e, std::vector<BlockItem>& pre) {
         e = ident(tn);
         return;
     }
-    if (auto* id = nodeCast<IncDecExpr>(e.get())) { place(id->operand, pre, false); return; }
+    if (auto* id = nodeCast<IncDecExpr>(e.get())) { place(id->operand, pre); return; }
     if (auto* u = nodeCast<UnaryExpr>(e.get()); u && u->op == "&" && u->opFunc.empty()) {
-        place(u->operand, pre, false);
+        place(u->operand, pre);
         return;
     }
     // Any other node: its operands in evaluation order. Those before the last one
-    // that awaits are held when they have an effect; those after it run after it.
+    // that awaits are held when that matters (rval); those after it run after it.
     std::vector<ExprPtr*> ch;
+    ExprPtr* recv = nullptr;   // a method's receiver
     if (auto* call = nodeCast<CallExpr>(e.get())) {
-        if (auto* m = nodeCast<MemberExpr>(call->callee.get())) ch.push_back(&m->base);   // a method's receiver
+        if (auto* m = nodeCast<MemberExpr>(call->callee.get())) ch.push_back(recv = &m->base);
         else if (!nodeCast<IdentExpr>(call->callee.get())) ch.push_back(&call->callee);
         for (auto& a : call->args) ch.push_back(&a);
     } else {
@@ -112,7 +188,9 @@ void AsyncLowering::hoist(ExprPtr& e, std::vector<BlockItem>& pre) {
     }
     int last = -1;
     for (size_t k = 0; k < ch.size(); ++k) if (hasAwait(*ch[k])) last = (int)k;
-    for (int k = 0; k < last; ++k) rval(*ch[k], pre);
+    for (int k = 0; k < last; ++k) {
+        if (ch[k] == recv) receiver(*ch[k], pre); else rval(*ch[k], pre);
+    }
     if (last >= 0) hoist(*ch[last], pre);
 }
 
@@ -183,8 +261,9 @@ StmtPtr AsyncLowering::desugarExpr(ExprStmt* es, const StmtPtr& s, std::vector<B
         letTmp(pre, fresh("__aw_t"), awType(aw), ex);
         return blockOf(pre);
     }
+    bool q = nodeCast<QuestionExpr>(ex.get()) != nullptr;   // `E?;`: so is the value
     hoist(ex, pre);
-    if (!nodeCast<IdentExpr>(ex.get())) pre.push_back(StmtPtr(std::make_shared<ExprStmt>(ex)));
+    if (!q && !nodeCast<IdentExpr>(ex.get())) pre.push_back(StmtPtr(std::make_shared<ExprStmt>(ex)));
     return blockOf(pre);
 }
 
@@ -269,7 +348,24 @@ StmtPtr AsyncLowering::desugarFor(ForStmt* f) {
     return blockOf(outer);
 }
 
+// The types of a for-in in a generic function, which the checker records per instance.
+void AsyncLowering::stampForIn(ForInStmt* fi) {
+    fi->resolvedElemType = generalized(fi->instanceElemTypes);
+    fi->resolvedIterType = typeOf(fi->iterable.get());
+    ty::Type it = ty::Type::parse(fi->resolvedIterType);
+    bool slice = it.kind == ty::Type::Kind::Slice;
+    fi->isArrayIter = slice || it.kind == ty::Type::Kind::Array;
+    fi->arrayDim = it.dim;
+    std::function<bool(Expr*)> addressed = [&](Expr* e) {
+        if (auto* m = nodeCast<MemberExpr>(e)) return pointsTo(m->base.get()) || addressed(m->base.get());
+        auto* ix = nodeCast<IndexExpr>(e);
+        return placeShaped(e) && !(ix && ix->highIndex);
+    };
+    fi->iterByRef = !fi->isArrayIter && !it.isPointer() && addressed(fi->iterable.get());
+}
+
 StmtPtr AsyncLowering::desugarForIn(ForInStmt* fi, std::vector<BlockItem>& pre) {
+    if (generic) stampForIn(fi);
     // The iterable is evaluated once, before the loop (an await in it is hoisted).
     ExprPtr iterable = fi->iterable;
     if (hasAwait(iterable)) hoist(iterable, pre);

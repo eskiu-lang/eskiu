@@ -1,0 +1,109 @@
+// `?` in an async function: it returns the error, runs defers and errdefers, and works
+// inside any expression and beside an await.
+extern int printf(string fmt, ...);
+import <future>; import <executor>; import <eventloop>; import <timer>;
+import <result>; import <list>; import <string>;
+
+Result<int, string> check(int i) {
+    if (i == 3) { return Err<int, string>("three"); }
+    return Ok<int, string>(i);
+}
+async Result<int, string> later(*EventLoop lp, int i) {
+    await timer_after(lp, 1);
+    return check(i);
+}
+async Result<int, string> sum(*EventLoop lp, int n) {
+    int v = check(n)?;
+    await timer_after(lp, 1);
+    v += check(n + 1)?;
+    return Ok<int, string>(v);
+}
+// Another success type: only the error travels.
+async Result<String, string> text(*EventLoop lp, int n) {
+    int v = (await later(lp, n))?;
+    let s: String;
+    s.from(v == 0 ? "zero" : "some");
+    return Ok<String, string>(s);
+}
+// The cleanups of both kinds, last one first; an errdefer only on the error exit.
+async Result<int, string> cleanups(*EventLoop lp, int n) {
+    int own = 10;
+    defer printf(" defer%d", own);
+    errdefer printf(" err%d", own + 1);
+    await timer_after(lp, 1);
+    {
+        errdefer { await timer_after(lp, 1); printf(" slow"); }
+        int v = check(n)?;
+        own += v;
+    }
+    if (n > 5) {
+        int k = n;
+        errdefer printf(" inner%d", k);
+        return Err<int, string>("explicit");
+    }
+    return Ok<int, string>(own);
+}
+// In conditions, arms, loops and short circuits.
+async Result<int, string> places(*EventLoop lp, int n) {
+    int t = 0;
+    for (i in 0..check(n)?) { t += (await later(lp, i))? + 1; }
+    if (n > 0 && check(n - 1)? > 0) { t += 100; }
+    int u = n == 1 ? (check(3)?) : (check(n)?);
+    while (check(t)? < 110) { t += 7; }
+    t += u;
+    check(n)?;
+    return Ok<int, string>(t);
+}
+async Result<T, string> pick<T>(*EventLoop lp, *List<T> l, int i) {
+    await timer_after(lp, 1);
+    if (i >= l.size) { return Err<T, string>("range"); }
+    return Ok<T, string>(l.data[i]);
+}
+async Result<int, string> generic<T>(*EventLoop lp, *List<T> l, int i, fn(T) -> int f) {
+    errdefer printf("[errdefer] ");
+    T v = (await pick<T>(lp, l, i))?;
+    return Ok<int, string>(f(v));
+}
+// A `?` inside a try leaves by the finally.
+async Result<int, string> in_try(*EventLoop lp, int n) {
+    try {
+        await timer_after(lp, 1);
+        return Ok<int, string>(check(n)? + 1);
+    } catch (int e) {
+        return Ok<int, string>(e);
+    } finally {
+        printf("(finally) ");
+    }
+}
+void show(string what, Result<int, string> r) {
+    if (r.ok) { printf("%s %d\n", what, r.value); } else { printf("%s %s\n", what, r.error); }
+}
+async void top(*EventLoop lp) {
+    for (i in 1..4) { show("sum", await sum(lp, i)); }
+    Result<String, string> s = await text(lp, 0);
+    printf("text %s\n", s.value.data);
+    s.value.free();
+    s = await text(lp, 3);
+    printf("text %s\n", s.error);
+    show("", await cleanups(lp, 1));
+    show("", await cleanups(lp, 3));
+    show("", await cleanups(lp, 6));
+    show("places", await places(lp, 2));
+    show("places", await places(lp, 1));
+    List<int> l;
+    l.init(2);
+    defer l.free();
+    l.push(7);
+    show("generic", await generic<int>(lp, &l, 0, int(int x) { return x * 2; }));
+    show("generic", await generic<int>(lp, &l, 1, int(int x) { return x * 2; }));
+    show("try", await in_try(lp, 1));
+    show("try", await in_try(lp, 3));
+    EventLoop_stop(lp);
+}
+int main() {
+    *EventLoop lp = el_new(16);
+    spawn(top(lp));
+    EventLoop_run(lp);
+    EventLoop_free(lp);
+    return 0;
+}

@@ -1,0 +1,230 @@
+// async_lower_question.esk: what an expression reads before an await, and `?` (part of async_lower.esk, imported in order)
+
+*ExprNode al_hoist(*AlCtx c, *ExprNode e, List<*StmtNode>* pre);
+*ExprNode al_rval(*AlCtx c, *ExprNode e, List<*StmtNode>* pre);
+
+// ── The variables a statement may change (mirrors the C++ collectChanged) ────────
+// The root of an assignment's target, of `++`/`--`, of an address taken, of a slice and of
+// a method's receiver.
+void al_changed_root(*ExprNode e0, List<string>* out) {
+    *ExprNode e = e0;
+    while (e != null && (e.kind == EK_MEMBER || e.kind == EK_INDEX)) {
+        e = e.a;
+    }
+    if (e != null && e.kind == EK_IDENT && al_in(out, e.sval) == 0) {
+        List_push<string>(out, e.sval);
+    }
+}
+
+void al_changed_s(*StmtNode s, List<string>* out);
+void al_changed_e(*ExprNode e, List<string>* out) {
+    if (e == null) {
+        return;
+    }
+    if (e.kind == EK_LAMBDA) {
+        al_changed_s(e.stmt, out);
+        return;
+    }
+    if ((e.kind == EK_BINARY && al_is_assign_op(e.sval) == 1) || (e.kind == EK_UNARY && str_eq(e.sval, "&") == 1)
+        || e.kind == EK_INCDEC || (e.kind == EK_INDEX && List_len<*ExprNode>(&e.kids) > 0)) {
+        al_changed_root(e.a, out);
+    } else if (e.kind == EK_CALL && e.a != null && e.a.kind == EK_MEMBER) {
+        al_changed_root(e.a.a, out);
+    }
+    List<*ExprNode> ch;
+    List_init<*ExprNode>(&ch, 4);
+    al_children(e, &ch);
+    for (x in ch) {
+        al_changed_e(x, out);
+    }
+    ch.free();
+}
+
+void al_changed_s(*StmtNode s, List<string>* out) {
+    if (s == null) {
+        return;
+    }
+    al_changed_e(s.expr, out);
+    al_changed_e(s.expr2, out);
+    al_changed_s(s.s1, out);
+    al_changed_s(s.s2, out);
+    for (x in s.items) {
+        al_changed_s(x, out);
+    }
+}
+
+// The program's variables (not its constants) and those the body may change.
+void al_changing(*AlCtx c, *StmtNode body) {
+    List_init<string>(&c.changing, 16);
+    for (d in c.prog.decls) {
+        if (d.kind == DK_VARDECL && d.is_const == 0) {
+            List_push<string>(&c.changing, d.name);
+        }
+    }
+    al_changed_s(body, &c.changing);
+}
+
+// Whether a member or element of `base` is read through a pointer it holds (a slice and a
+// string too), not from a place of its own.
+int al_points_to(*AlCtx c, *ExprNode base) {
+    string t = al_type_of(c, base);
+    int n = cstr_len(t);
+    if (n > 1 && t[n - 1] == ']') {
+        return t[n - 2] == '[' && sema_arr_bracket(t) == n - 2 ? 1 : 0;
+    }
+    return n > 0 ? sema_is_ptrish(t) : 0;
+}
+
+int al_place_reads(*AlCtx c, *ExprNode e);
+
+// Whether `e` reads a value that code run before the end of the expression may change: a
+// changing variable, or anything behind a pointer.
+int al_reads_changing(*AlCtx c, *ExprNode e) {
+    if (e == null || e.kind == EK_LAMBDA || e.kind == EK_SIZEOF) {
+        return 0;
+    }
+    if (e.kind == EK_IDENT) {
+        return al_in(&c.changing, e.sval);
+    }
+    if (e.kind == EK_MEMBER) {
+        return al_points_to(c, e.a) == 1 ? 1 : al_reads_changing(c, e.a);
+    }
+    if (e.kind == EK_INDEX && List_len<*ExprNode>(&e.kids) == 0 && al_points_to(c, e.a) == 1) {
+        return 1;
+    }
+    if (e.kind == EK_UNARY && str_eq(e.sval, "*") == 1) {
+        return 1;
+    }
+    if (e.kind == EK_UNARY && str_eq(e.sval, "&") == 1) {
+        return al_place_reads(c, e.a);
+    }
+    List<*ExprNode> ch;
+    List_init<*ExprNode>(&ch, 4);
+    defer ch.free();
+    al_children(e, &ch);
+    for (x in ch) {
+        if (al_reads_changing(c, x) == 1) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+// The same for the address of a place.
+int al_place_reads(*AlCtx c, *ExprNode e) {
+    if (e == null || e.kind == EK_IDENT) {
+        return 0;
+    }
+    if (e.kind == EK_MEMBER || (e.kind == EK_INDEX && List_len<*ExprNode>(&e.kids) == 0)) {
+        if (e.kind == EK_INDEX && al_reads_changing(c, e.b) == 1) {
+            return 1;
+        }
+        return al_points_to(c, e.a) == 1 ? al_reads_changing(c, e.a) : al_place_reads(c, e.a);
+    }
+    if (e.kind == EK_UNARY && str_eq(e.sval, "*") == 1) {
+        return al_reads_changing(c, e.a);
+    }
+    return al_reads_changing(c, e);
+}
+
+// `E?` -> `let __q = E; if (__q.ok) {} else return <its error>;`, and the value is __q.value.
+*ExprNode al_question(*AlCtx c, *ExprNode e, List<*StmtNode>* pre) {
+    string t = al_type_of(c, e.a);
+    if (t[0] == 0) {
+        al_error_at(c, e.line, e.col, "the type of the operand of '?' is not known here; bind it to a local first");
+    }
+    if (al_expr_has_await(e.a) == 1) {
+        e.a = al_hoist(c, e.a, pre);
+    }
+    string tn = al_fresh(c, "__q_t");
+    List_push<*StmtNode>(pre, mk_vardecl(tn, t, e.a, 0));
+    List<*StmtNode> fail;
+    List_init<*StmtNode>(&fail, 4);
+    *ExprNode out = mk_ident(tn);
+    if (str_eq(al_no_space(t), al_no_space(c.curfn.ret_type)) == 0) {
+        // A Result with another success type: a fresh one takes the error.
+        string en = al_fresh(c, "__qe_t");
+        List_push<*StmtNode>(&fail, mk_vardecl(en, c.curfn.ret_type, null, 0));
+        List_push<*StmtNode>(&fail, al_assign(al_member(mk_ident(en), "ok"), al_member(mk_ident(tn), "ok")));
+        List_push<*StmtNode>(&fail, al_assign(al_member(mk_ident(en), "error"), al_member(mk_ident(tn), "error")));
+        out = mk_ident(en);
+    }
+    *StmtNode rs = al_return(out);
+    rs.is_err = 1;                 // the error exit: it runs errdefers too
+    rs.line = e.line;
+    rs.col = e.col;
+    List_push<*StmtNode>(&fail, rs);
+    List<*StmtNode> ok;
+    List_init<*StmtNode>(&ok, 1);
+    List_push<*StmtNode>(pre, al_if(al_member(mk_ident(tn), "ok"), al_block(&ok), al_block(&fail)));
+    return al_member(mk_ident(tn), "value");
+}
+
+// `t` without its spaces, to compare two spellings of a type.
+string al_no_space(string t) {
+    string out = "";
+    int st = 0;
+    int n = cstr_len(t);
+    for (i in 0..n + 1) {
+        if (i == n || t[i] == ' ') {
+            out = str_concat(out, al_substr(t, st, i));
+            st = i + 1;
+        }
+    }
+    return out;
+}
+
+// The first `?` left in an expression / statement subtree (a place the desugaring does not
+// reach), or null.
+*ExprNode al_left_question_e(*ExprNode e) {
+    if (e == null || e.kind == EK_LAMBDA) {
+        return null;
+    }
+    if (e.kind == EK_QUESTION) {
+        return e;
+    }
+    List<*ExprNode> ch;
+    List_init<*ExprNode>(&ch, 4);
+    defer ch.free();
+    al_children(e, &ch);
+    for (x in ch) {
+        *ExprNode q = al_left_question_e(x);
+        if (q != null) {
+            return q;
+        }
+    }
+    return null;
+}
+
+*ExprNode al_left_question(*StmtNode s) {
+    if (s == null) {
+        return null;
+    }
+    *ExprNode q = al_left_question_e(s.expr);
+    if (q == null) { q = al_left_question_e(s.expr2); }
+    if (q == null) { q = al_left_question(s.s1); }
+    if (q == null) { q = al_left_question(s.s2); }
+    for (x in s.items) {
+        if (q == null) { q = al_left_question(x); }
+    }
+    return q;
+}
+
+// ── Error cleanups ──────────────────────────────────────────────────────────────
+// An `errdefer` waits in its frame as a SK_DEFER; a `?` error exit takes the frames with
+// its body in place (al_on_error), and every other exit skips it (the C++ errOnly).
+int al_err_only(*StmtNode cleanup) {
+    return cleanup.kind == SK_DEFER ? 1 : 0;
+}
+
+void al_on_error(List<List<*StmtNode>>* out, List<List<*StmtNode>>* src) {
+    al_frames_copy(out, src, List_len<List<*StmtNode>>(src), 0 - 1);
+    for (f in 0..out.size) {
+        for (k in 0..out.data[f].size) {
+            *StmtNode b = out.data[f].data[k];
+            if (al_err_only(b) == 1) {
+                out.data[f].data[k] = b.s1;
+            }
+        }
+    }
+}

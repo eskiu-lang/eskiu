@@ -12,19 +12,20 @@
     return al_return(null);
 }
 
-// A `defer` in a statement, in any block of it (mirrors the C++ stmtHasDefer).
-int al_has_defer(*StmtNode s) {
+// A `defer` in a statement, in any block of it (`or_err`: or an `errdefer`; mirrors the
+// C++ stmtHasDefer).
+int al_has_defer(*StmtNode s, int or_err) {
     if (s == null) {
         return 0;
     }
     if (s.kind == SK_DEFER) {
-        return s.is_err == 0 ? 1 : 0;
+        return or_err == 1 || s.is_err == 0 ? 1 : 0;
     }
-    if (al_has_defer(s.s1) == 1 || al_has_defer(s.s2) == 1) {
+    if (al_has_defer(s.s1, or_err) == 1 || al_has_defer(s.s2, or_err) == 1) {
         return 1;
     }
     for (i in 0..List_len<*StmtNode>(&s.items)) {
-        if (al_has_defer(List_get<*StmtNode>(&s.items, i)) == 1) {
+        if (al_has_defer(List_get<*StmtNode>(&s.items, i), or_err) == 1) {
             return 1;
         }
     }
@@ -39,7 +40,7 @@ void al_fn_defers(*AlCtx c, List<*StmtNode>* body) {
     }
     int defers = 0;
     for (i in 0..List_len<*StmtNode>(body)) {
-        if (al_has_defer(List_get<*StmtNode>(body, i)) == 1) {
+        if (al_has_defer(List_get<*StmtNode>(body, i), 0) == 1) {
             defers = 1;
         }
     }

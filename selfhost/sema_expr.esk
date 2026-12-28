@@ -54,30 +54,9 @@ void sema_stamp_captures(Sema* s, *ExprNode e) {
 
 // --test-eir: the type of `e` (a generic instance's apart) and the operator it calls, as
 // the C++ expressionTypes and opFunc the EIR builder reads.
-// The type the C++ checker records where sema_infer_type leaves it open: `r?` is its
-// Result's value type and `*s` of a string a char.
+// The type the C++ checker records where sema_infer_type leaves it open: `*s` of a string
+// is a char.
 string sema_eir_type(Sema* s, *ExprNode e) {
-    if (e.kind == EK_QUESTION) {
-        string qt = sema_infer_type(s, e.a);
-        *DeclNode qd = sema_find_struct(s, sema_struct_of_type(qt));
-        if (qd != null) {
-            int qi = 0;
-            while (qi < List_len<Param>(&qd.params)) {
-                Param f = List_get<Param>(&qd.params, qi);
-                if (sema_streq(f.name, "value") == 1) {
-                    string vt = f.ty;
-                    if (List_len<TypeParam>(&qd.type_params) > 0) {
-                        List<string> targs;
-                        List_init<string>(&targs, 2);
-                        sema_parse_targs(qt, &targs);
-                        vt = sema_subst_params(vt, &qd.type_params, &targs);
-                    }
-                    return vt;
-                }
-                qi = qi + 1;
-            }
-        }
-    }
     if (e.kind == EK_TERNARY) {           // bound for an interface: that interface
         int ti = 0;
         while (ti < List_len<*ExprNode>(&s.tern_ifn)) {
@@ -125,7 +104,7 @@ void sema_expr(Sema* s, *ExprNode e) {
         sema_tool_expr(s, e);
     }
     if (s.in_async == 1) {                 // the async lowering's temporaries
-        e.aty = sema_infer_type(s, e);
+        e.aty = sema_eir_type(s, e);
         if (s.in_inst == 1) {
             e.ainst = sema_inst_rec(s, e.ainst, e.aty);
         }

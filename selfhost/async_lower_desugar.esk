@@ -1,5 +1,13 @@
 // async_lower_desugar.esk: desugaring statements, and closure locals owning their env (part of async_lower.esk, imported in order)
 
+// Whether `e` names a place in memory (sema_has_address, by the lowering's types).
+int al_addressed(*AlCtx c, *ExprNode e) {
+    if (e.kind == EK_MEMBER) {
+        return al_points_to(c, e.a) == 1 ? 1 : al_addressed(c, e.a);
+    }
+    return al_place_shaped(e) == 1 && List_len<*ExprNode>(&e.kids) == 0 ? 1 : 0;
+}
+
 *StmtNode al_desugar_stmt(*AlCtx c, *StmtNode s) {
     return al_place_at(al_desugar_stmt_k(c, s), s);
 }
@@ -23,8 +31,9 @@
             List_push<*StmtNode>(&pre, mk_vardecl(al_fresh(c, "__aw_t"), ti, s.expr, 0));
             return al_block(&pre);
         }
+        int q = s.expr.kind == EK_QUESTION ? 1 : 0;      // `E?;`: so is the value
         *ExprNode ex = al_hoist(c, s.expr, &pre);
-        if (ex.kind != EK_IDENT) {
+        if (q == 0 && ex.kind != EK_IDENT) {
             List_push<*StmtNode>(&pre, al_exprstmt(ex));
         }
         return al_block(&pre);
@@ -134,6 +143,11 @@
     if (s.kind == SK_FORIN) {
         // The iterable is evaluated once, before the loop (an await in it is hoisted).
         *ExprNode iter = s.expr;
+        if (List_len<TypeParam>(&c.curfn.type_params) > 0) {   // not stamped in a generic body
+            s.resolved_iter = al_type_of(c, iter);
+            s.iter_ref = al_points_to(c, iter) == 0 && sema_arr_bracket(s.resolved_iter) < 0
+                ? al_addressed(c, iter) : 0;
+        }
         string ity = "";
         if (al_expr_has_await(iter) == 1) {
             if (iter.aty != null) {

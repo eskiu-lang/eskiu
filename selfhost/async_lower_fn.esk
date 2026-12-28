@@ -133,6 +133,7 @@ void al_transform(*Program prog, *DeclNode d, List<*DeclNode>* out) {
         pi = pi + 1;
     }
     al_ren_items(&ren, &d.body.items);
+    al_changing(&c, d.body);
     // Desugar awaits to let-bindings, then hoist all locals to frame fields.
     List<*StmtNode> dbody;
     List_init<*StmtNode>(&dbody, 8);
@@ -148,6 +149,10 @@ void al_transform(*Program prog, *DeclNode d, List<*DeclNode>* out) {
         *ExprNode ua = al_unplaced_await(List_get<*StmtNode>(&dbody, bi));
         if (ua != null) {
             al_error_at(&c, ua.line, ua.col, "'await' is not supported here (a 'sizeof' operand, an 'asm' input or a 'thread_join'); bind the value to a local first");
+        }
+        *ExprNode uq = al_left_question(List_get<*StmtNode>(&dbody, bi));
+        if (uq != null) {
+            al_error_at(&c, uq.line, uq.col, "'?' is not supported here; bind the value to a local first");
         }
         bi = bi + 1;
     }
@@ -422,7 +427,7 @@ int al_expr_has_await(*ExprNode e) {
     if (e == null) {
         return 0;
     }
-    if (e.kind == EK_AWAIT) {
+    if (e.kind == EK_AWAIT || e.kind == EK_QUESTION) {   // the desugaring takes both out
         return 1;
     }
     List<*ExprNode> ch;

@@ -50,7 +50,7 @@ void rewrite(ExprPtr& e, const std::set<std::string>& vars) {
 
 bool hasAwait(const ExprPtr& e) {
     if (!e) return false;
-    if (nodeCast<AwaitExpr>(e.get())) return true;
+    if (nodeCast<AwaitExpr>(e.get()) || nodeCast<QuestionExpr>(e.get())) return true;
     bool found = false;
     astwalk::forEachChildExprFlat(e.get(), [&](ExprPtr& c) { if (hasAwait(c)) found = true; });
     return found;
@@ -146,10 +146,10 @@ void collectAwaits(Expr* e, std::vector<AwaitExpr*>& out) {
     astwalk::forEachChildExprFlat(e, [&](ExprPtr& c) { collectAwaits(c.get(), out); });
 }
 
-void collectAwaits(Stmt* s, std::vector<AwaitExpr*>& out) {
+void eachExpr(Stmt* s, const std::function<void(Expr*)>& f) {
     if (!s) return;
-    auto E = [&](const ExprPtr& e) { collectAwaits(e.get(), out); };
-    auto S = [&](const StmtPtr& st) { collectAwaits(st.get(), out); };
+    auto E = [&](const ExprPtr& e) { if (e) f(e.get()); };
+    auto S = [&](const StmtPtr& st) { eachExpr(st.get(), f); };
     if (auto* b = nodeCast<BlockStmt>(s)) {
         for (auto& it : b->items) {
             if (std::holds_alternative<StmtPtr>(it)) { S(std::get<StmtPtr>(it)); continue; }
@@ -157,7 +157,7 @@ void collectAwaits(Stmt* s, std::vector<AwaitExpr*>& out) {
         }
     }
     else if (auto* i = nodeCast<IfStmt>(s))        { E(i->condition); S(i->thenBranch); S(i->elseBranch); }
-    else if (auto* f = nodeCast<ForStmt>(s))       { S(f->init); E(f->condition); E(f->step); S(f->body); }
+    else if (auto* fs = nodeCast<ForStmt>(s))      { S(fs->init); E(fs->condition); E(fs->step); S(fs->body); }
     else if (auto* fi = nodeCast<ForInStmt>(s))    { E(fi->iterable); S(fi->body); }
     else if (auto* w = nodeCast<WhileStmt>(s))     { E(w->condition); S(w->body); }
     else if (auto* dw = nodeCast<DoWhileStmt>(s))  { S(dw->body); E(dw->condition); }
@@ -182,6 +182,43 @@ void collectAwaits(Stmt* s, std::vector<AwaitExpr*>& out) {
         for (auto& o : as->outputs) E(o.second);
         for (auto& in : as->inputs) E(in.second);
     }
+}
+
+void collectAwaits(Stmt* s, std::vector<AwaitExpr*>& out) {
+    eachExpr(s, [&](Expr* e) { collectAwaits(e, out); });
+}
+
+namespace {
+
+// The variable a place is reached from (`x` in `x.a[i]`), or null.
+IdentExpr* placeRoot(Expr* e) {
+    while (e) {
+        if (auto* id = nodeCast<IdentExpr>(e)) return id;
+        if (auto* m = nodeCast<MemberExpr>(e)) e = m->base.get();
+        else if (auto* ix = nodeCast<IndexExpr>(e)) e = ix->base.get();
+        else return nullptr;
+    }
+    return nullptr;
+}
+
+void collectChanged(Expr* e, std::set<std::string>& out) {
+    if (!e) return;
+    auto root = [&](Expr* p) { if (auto* id = placeRoot(p)) out.insert(id->name); };
+    if (auto* b = nodeCast<BinaryExpr>(e); b && isAssignOp(b->op)) root(b->left.get());
+    else if (auto* u = nodeCast<UnaryExpr>(e); u && u->op == "&") root(u->operand.get());
+    else if (auto* id = nodeCast<IncDecExpr>(e)) root(id->operand.get());
+    else if (auto* c = nodeCast<CallExpr>(e)) {
+        if (auto* m = nodeCast<MemberExpr>(c->callee.get())) root(m->base.get());   // a method's receiver
+    }
+    else if (auto* ix = nodeCast<IndexExpr>(e); ix && ix->highIndex) root(ix->base.get());   // a slice of an array
+    else if (auto* lam = nodeCast<LambdaExpr>(e)) { asynclower::collectChanged(lam->body.get(), out); return; }
+    astwalk::forEachChildExprFlat(e, [&](ExprPtr& c) { collectChanged(c.get(), out); });
+}
+
+} // namespace
+
+void collectChanged(Stmt* s, std::set<std::string>& out) {
+    eachExpr(s, [&](Expr* e) { collectChanged(e, out); });
 }
 
 bool isAssignOp(const std::string& op) {
@@ -231,32 +268,31 @@ bool stmtHasReturn(const StmtPtr& s) {
     return false;
 }
 
-// A `defer` in a statement, in any block of it (a lambda's body is its own).
-bool stmtHasDefer(const StmtPtr& s) {
+bool stmtHasDefer(const StmtPtr& s, bool orErr) {
     if (!s) return false;
-    if (auto* d = nodeCast<DeferStmt>(s.get())) return !d->isErr;
-    auto items = [](const std::vector<BlockItem>& its) {
+    if (auto* d = nodeCast<DeferStmt>(s.get())) return orErr || !d->isErr;
+    auto items = [orErr](const std::vector<BlockItem>& its) {
         for (auto& it : its)
-            if (std::holds_alternative<StmtPtr>(it) && stmtHasDefer(std::get<StmtPtr>(it))) return true;
+            if (std::holds_alternative<StmtPtr>(it) && stmtHasDefer(std::get<StmtPtr>(it), orErr)) return true;
         return false;
     };
     if (auto* b = nodeCast<BlockStmt>(s.get())) return items(b->items);
-    if (auto* i = nodeCast<IfStmt>(s.get())) return stmtHasDefer(i->thenBranch) || stmtHasDefer(i->elseBranch);
-    if (auto* w = nodeCast<WhileStmt>(s.get())) return stmtHasDefer(w->body);
-    if (auto* d = nodeCast<DoWhileStmt>(s.get())) return stmtHasDefer(d->body);
-    if (auto* f = nodeCast<ForStmt>(s.get())) return stmtHasDefer(f->body);
-    if (auto* fi = nodeCast<ForInStmt>(s.get())) return stmtHasDefer(fi->body);
+    if (auto* i = nodeCast<IfStmt>(s.get())) return stmtHasDefer(i->thenBranch, orErr) || stmtHasDefer(i->elseBranch, orErr);
+    if (auto* w = nodeCast<WhileStmt>(s.get())) return stmtHasDefer(w->body, orErr);
+    if (auto* d = nodeCast<DoWhileStmt>(s.get())) return stmtHasDefer(d->body, orErr);
+    if (auto* f = nodeCast<ForStmt>(s.get())) return stmtHasDefer(f->body, orErr);
+    if (auto* fi = nodeCast<ForInStmt>(s.get())) return stmtHasDefer(fi->body, orErr);
     if (auto* sw = nodeCast<SwitchStmt>(s.get())) {
         for (auto& c : sw->cases) if (items(c.stmts)) return true;
         return false;
     }
     if (auto* m = nodeCast<MatchStmt>(s.get())) {
-        for (auto& a : m->arms) if (stmtHasDefer(a.body)) return true;
+        for (auto& a : m->arms) if (stmtHasDefer(a.body, orErr)) return true;
         return false;
     }
     if (auto* t = nodeCast<TryStmt>(s.get())) {
-        if (stmtHasDefer(t->body) || stmtHasDefer(t->finally)) return true;
-        for (auto& c : t->catches) if (stmtHasDefer(c.body)) return true;
+        if (stmtHasDefer(t->body, orErr) || stmtHasDefer(t->finally, orErr)) return true;
+        for (auto& c : t->catches) if (stmtHasDefer(c.body, orErr)) return true;
     }
     return false;
 }

@@ -1,0 +1,14 @@
+inner 10
+outer 7
+got 3
+inner 1
+inner 2
+outer
+got 2
+inner
+got 5
+one
+got 10
+other
+finally
+got 20

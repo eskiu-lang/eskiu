@@ -1,5 +1,26 @@
 // sema_base_infer_raw.esk: ternary types and raw type inference (part of sema_base.esk, imported in order)
 
+// The type of `r?`, with `r` of type `t`: its Result's value type ("" when unknown).
+string sema_question_type(Sema* s, string t) {
+    string qt = sema_canon(s, t);
+    *DeclNode qd = sema_find_struct(s, sema_struct_of_type(qt));
+    if (qd == null) {
+        return "";
+    }
+    for (f in qd.params) {
+        if (sema_streq(f.name, "value") == 1) {
+            if (List_len<TypeParam>(&qd.type_params) == 0) {
+                return f.ty;
+            }
+            List<string> targs;
+            List_init<string>(&targs, 2);
+            sema_parse_targs(qt, &targs);
+            return sema_subst_params(f.ty, &qd.type_params, &targs);
+        }
+    }
+    return "";
+}
+
 // The common type of a `?:`'s arms ("" when unknown), for sema_infer_type_raw.
 string sema_ternary_type(Sema* s, *ExprNode e) {
     string tt = sema_infer_type(s, e.b);
@@ -344,6 +365,9 @@ string sema_infer_type_raw(Sema* s, *ExprNode e) {
             return e.sval;
         }
         return "";
+    }
+    if (e.kind == EK_QUESTION) {
+        return sema_question_type(s, sema_infer_type(s, e.a));
     }
     if (e.kind == EK_TERNARY) {
         // Memoized per node while no binding, scope or narrowing changes: each level of a
