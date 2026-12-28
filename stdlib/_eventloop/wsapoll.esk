@@ -63,7 +63,7 @@ int _el_set_find(*_ElPollSet set, int fd) {
     return -1;
 }
 
-// Set fd's interest: mode 0 = none (drop), 1 = readable, 2 = writable.
+// Set fd's interest: mode 0 = none (drop), 1 = readable, 2 = writable, 3 = both.
 void _el_ctl(int64 backend, int fd, int mode, int wasActive) {
     *_ElPollSet set = (*_ElPollSet)backend;
     int idx = _el_set_find(set, fd);
@@ -74,7 +74,7 @@ void _el_ctl(int64 backend, int fd, int mode, int wasActive) {
         }
         return;
     }
-    const int16 ev = (int16)(mode == 2 ? _EL_POLLWR : _EL_POLLRD);
+    const int16 ev = (int16)(((mode & 1) != 0 ? _EL_POLLRD : 0) | ((mode & 2) != 0 ? _EL_POLLWR : 0));
     if (idx < 0) {                                     // first registration
         _el_pfds_reserve(set);
         idx = set.n;
@@ -85,7 +85,7 @@ void _el_ctl(int64 backend, int fd, int mode, int wasActive) {
     set.pfds[idx].revents = 0;
 }
 
-int _el_wait(int64 backend, *EvNative evs, *int fds, int max, int64 timeout_ms) {
+int _el_wait(int64 backend, *EvNative evs, *int fds, *int modes, int max, int64 timeout_ms) {
     *_ElPollSet set = (*_ElPollSet)backend;
     if (set.n == 0) {                  // WSAPoll rejects a 0-length set
         return 0;
@@ -98,6 +98,9 @@ int _el_wait(int64 backend, *EvNative evs, *int fds, int max, int64 timeout_ms) 
     for (int i = 0; i < set.n && cnt < max; i++) {
         if (set.pfds[i].revents != 0) {
             fds[cnt] = (int)set.pfds[i].fd;
+            const int got = (int)set.pfds[i].revents;
+            const int ready = ((got & _EL_POLLRD) != 0 ? 1 : 0) | ((got & _EL_POLLWR) != 0 ? 2 : 0);
+            modes[cnt] = (got & ~(_EL_POLLRD | _EL_POLLWR)) != 0 ? 3 : ready;    // an error: both
             cnt++;
         }
     }

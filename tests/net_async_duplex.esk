@@ -1,0 +1,65 @@
+// A read and a write wait on the same socket at once: the read started first, the write fills
+// the socket's buffer and has to wait too, and dropping one leaves the other.
+import <io>;
+import <mem>;
+import <executor>;
+import <net_async>;
+
+const int BIG = 4000000;
+int done = 0;
+int total = 0;
+
+int main() {
+    EventLoop* lp = el_new(16);
+    int ls = net_tcp_listen((uint16)18437);
+    int a = net_tcp_connect("127.0.0.1", (uint16)18437);
+    int b = net_accept(ls);
+    net_set_nonblocking(a);
+    net_set_nonblocking(b);
+
+    uint8[16] got;
+    Future<int>* rd = net_read_async(lp, a, &got[0], 16);
+    *uint8 big = alloc<uint8>(BIG);
+    Future<int>* wr = net_write_async(lp, a, big, BIG);
+    Future_poll<int>(rd, void() { done++; if (done == 2) lp.stop(); });
+    Future_poll<int>(wr, void() { done++; if (done == 2) lp.stop(); });
+
+    // the other end answers once it has everything
+    *uint8 sink = alloc<uint8>(65536);
+    lp.add_read(b, void(EventLoop* l, int fd) {
+        int64 n = net_recv(fd, (*void)sink, 65536);
+        if (n > 0) total += (int)n;
+        if (total == BIG) net_send(fd, (*void)"pong", 4);
+    });
+    lp.run();
+    printf("read %d, wrote %d\n", rd.value, wr.value);
+
+    // the read dropped, the write goes on
+    Future<int>* rd2 = net_read_async(lp, a, &got[0], 16);
+    Future<int>* wr2 = net_write_async(lp, a, big, 4);
+    Future_drop((FutureHdr*)rd2);
+    Future_poll<int>(wr2, void() { lp.stop(); });
+    lp.run();
+    printf("wrote %d\n", wr2.value);
+
+    // the write dropped, the read goes on
+    Future<int>* rd3 = net_read_async(lp, a, &got[0], 16);
+    Future<int>* wr3 = net_write_async(lp, a, big, 4);
+    Future_drop((FutureHdr*)wr3);
+    Future_poll<int>(rd3, void() { lp.stop(); });
+    net_send(b, (*void)"ab", 2);
+    lp.run();
+    printf("read %d\n", rd3.value);
+
+    Future_free_polled<int>(rd);
+    Future_free_polled<int>(wr);
+    Future_free_polled<int>(wr2);
+    Future_free_polled<int>(rd3);
+    net_close(a);
+    net_close(b);
+    net_close(ls);
+    free((*void)big);
+    free((*void)sink);
+    lp.free();
+    return 0;
+}

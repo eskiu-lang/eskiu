@@ -45,11 +45,14 @@ struct EventLoop {
     int64 backend;   // kqueue / epoll descriptor, or the poll set (Windows, WebAssembly)
     int running;
     *EvHandler slots;     // indexed by fd
+    *EvHandler writers;   // the async writes, beside what `slots` has for the fd
     int cap;
     *EvTimer timers;    // timer slots [0, tcap)
     int tcap;
+    int first_free;    // no timer slot below it is free
     int last_timer;    // the last timer id given
     int dispatching;   // the fd whose callback EventLoop_run is running, or -1
+    int dispatching_writer;   // the same for `writers`
 }
 
 // ── Platform backend ─────────────────────────────────────────────────────────
@@ -90,24 +93,13 @@ void _el_kev(int kq, int fd, int filter, int flag) {
     kevent(kq, (*void)&ev, 1, null, 0, null);
 }
 
-// Set fd's interest: mode 0 = none, 1 = readable, 2 = writable. kqueue filters
-// are independent, so we add the wanted one and delete the other (ENOENT on a
+// Set fd's interest: mode 0 = none, 1 = readable, 2 = writable, 3 = both. kqueue filters
+// are independent, so we add the wanted ones and delete the others (ENOENT on a
 // not-registered filter is harmless). `wasActive` is unused here (epoll needs it).
 void _el_ctl(int64 backend, int fd, int mode, int wasActive) {
     const int kq = (int)backend;
-    if (mode == 0) {
-        _el_kev(kq, fd, -1, 2);
-        _el_kev(kq, fd, -2, 2);
-        return;
-    }
-    if (mode == 2) {   // want write
-        _el_kev(kq, fd, -2, 1);
-        _el_kev(kq, fd, -1, 2);
-    }
-    else {   // want read
-        _el_kev(kq, fd, -1, 1);
-        _el_kev(kq, fd, -2, 2);
-    }
+    _el_kev(kq, fd, -1, (mode & 1) != 0 ? 1 : 2);
+    _el_kev(kq, fd, -2, (mode & 2) != 0 ? 1 : 2);
 }
 
 // struct timespec (64-bit macOS): { time_t tv_sec; long tv_nsec; } = 16 bytes.
@@ -117,8 +109,9 @@ struct EvTimespec {
 }
 
 // Wait for readiness (or until `timeout_ms`, -1 = forever); fill fds[0..) with
-// ready descriptors, return the count (0 on timeout).
-int _el_wait(int64 kq, *EvNative evs, *int fds, int max, int64 timeout_ms) {
+// ready descriptors and modes[0..) with what each is ready for (1 = reading, 2 = writing,
+// 3 = both, or an error for either to find). Returns the count (0 on timeout).
+int _el_wait(int64 kq, *EvNative evs, *int fds, *int modes, int max, int64 timeout_ms) {
     let ts: EvTimespec;
     *void tsp = null;                     // NULL timeout = wait forever
     if (timeout_ms >= 0) {
@@ -129,6 +122,7 @@ int _el_wait(int64 kq, *EvNative evs, *int fds, int max, int64 timeout_ms) {
     const int n = kevent((int)kq, null, 0, (*void)evs, max, tsp);
     for (i in 0..n) {
         fds[i] = (int)evs[i].ident;
+        modes[i] = evs[i].filter == -2 ? 2 : 1;
     }
     return n;
 }
@@ -168,7 +162,7 @@ void _el_backend_free(int64 ep) {
 }
 
 // Set fd's interest: mode 0 = none (DEL), 1 = readable (EPOLLIN), 2 = writable
-// (EPOLLOUT). epoll keeps one entry per fd, so switching read<->write is a MOD
+// (EPOLLOUT), 3 = both. epoll keeps one entry per fd, so switching read<->write is a MOD
 // (the fd was already registered) and the first registration is an ADD. Closing an fd drops
 // its entry without the loop knowing, so a MOD of a number in use again becomes an ADD.
 void _el_ctl(int64 backend, int fd, int mode, int wasActive) {
@@ -178,7 +172,7 @@ void _el_ctl(int64 backend, int fd, int mode, int wasActive) {
         return;
     }
     let ev: EvNative;
-    ev.events = mode == 2 ? 4 : 1;                               // EPOLLOUT=4, EPOLLIN=1
+    ev.events = (uint32)((mode & 1) | (mode & 2) * 2);           // EPOLLIN=1, EPOLLOUT=4
     ev.data = (uint64)fd;
     const int op = wasActive != 0 ? 3 : 1;                       // MOD=3 (EPOLL_CTL_MOD), ADD=1
     if (epoll_ctl(ep, op, fd, (*void)&ev) < 0) {
@@ -186,10 +180,12 @@ void _el_ctl(int64 backend, int fd, int mode, int wasActive) {
     }
 }
 
-int _el_wait(int64 ep, *EvNative evs, *int fds, int max, int64 timeout_ms) {
+int _el_wait(int64 ep, *EvNative evs, *int fds, *int modes, int max, int64 timeout_ms) {
     const int n = epoll_wait((int)ep, (*void)evs, max, (int)timeout_ms);   // -1 = forever
     for (i in 0..n) {
         fds[i] = (int)evs[i].data;
+        const int e = (int)evs[i].events;
+        modes[i] = (e & ~5) != 0 ? 3 : (e & 1) | (e & 4) / 2;    // EPOLLERR, EPOLLHUP: both
     }
     return n;
 }
@@ -205,16 +201,19 @@ EventLoop* el_new(int max_fds) {
     lp.backend = _el_backend_new();
     lp.running = 0;
     lp.dispatching = -1;
+    lp.dispatching_writer = -1;
     if (max_fds < 1) {              // the tables grow by doubling: never from 0
         max_fds = 1;
     }
     lp.cap = max_fds;
     lp.slots = alloc<EvHandler>(max_fds);
+    lp.writers = alloc<EvHandler>(max_fds);
     // alloc zeroes the slot (active/gen/isWrite = 0, on_read = null). A null on_read is
     // never dispatched (the loop guards on `active == 0`), but install a no-op closure so
     // that even a stray dispatch is a safe no-op rather than a null-function-pointer call.
     for (i in 0..max_fds) {
         lp.slots[i].on_read = void(EventLoop* e, int fd) {};
+        lp.writers[i].on_read = void(EventLoop* e, int fd) {};
     }
     lp.tcap = max_fds;
     lp.timers = alloc<EvTimer>(max_fds);
@@ -246,7 +245,7 @@ void _el_grow_timers(EventLoop* lp) {
 // id (above 0, a new one each time); the table grows when every slot is armed. `EventLoop_run` fires it
 // once, then frees `on_fire`.
 int EventLoop_add_timer(EventLoop* lp, int64 deadline, escaping fn()->void on_fire) {
-    int t = 0;
+    int t = lp.first_free;
     while (t < lp.tcap && lp.timers[t].active != 0) {
         t++;
     }
@@ -256,9 +255,17 @@ int EventLoop_add_timer(EventLoop* lp, int64 deadline, escaping fn()->void on_fi
     lp.timers[t].deadline = deadline;
     lp.timers[t].on_fire = on_fire;
     lp.timers[t].active = 1;
+    lp.first_free = t + 1;
     lp.last_timer = lp.last_timer == 2147483647 ? 1 : lp.last_timer + 1;
     lp.timers[t].id = lp.last_timer;
     return lp.last_timer;
+}
+
+void _el_free_timer(EventLoop* lp, int t) {
+    lp.timers[t].active = 0;
+    if (t < lp.first_free) {
+        lp.first_free = t;
+    }
 }
 
 // Cancel a pending timer and free its env. Safe to call after it has fired
@@ -267,7 +274,7 @@ void EventLoop_del_timer(EventLoop* lp, int id) {
     for (t in 0..lp.tcap) {
         if (lp.timers[t].active != 0 && lp.timers[t].id == id) {
             free_closure(lp.timers[t].on_fire);
-            lp.timers[t].active = 0;
+            _el_free_timer(lp, t);
             return;
         }
     }
@@ -285,16 +292,31 @@ void _el_ensure_slots(EventLoop* lp, int fd) {
     while (newcap <= fd) {
         newcap *= 2;
     }
+    lp.slots = _el_grown(lp.slots, lp.cap, newcap);
+    lp.writers = _el_grown(lp.writers, lp.cap, newcap);
+    lp.cap = newcap;
+}
+
+// `old`'s registrations in a table of `newcap`, the rest no-ops.
+EvHandler* _el_grown(EvHandler* old, int cap, int newcap) {
     EvHandler* ns = alloc<EvHandler>(newcap);
-    for (i in 0..lp.cap) {                            // keep existing registrations
-        ns[i] = lp.slots[i];
+    for (i in 0..cap) {
+        ns[i] = old[i];
     }
-    for (i in lp.cap..newcap) {   // no-op the rest
+    for (i in cap..newcap) {
         ns[i].on_read = void(EventLoop* e, int fd) {};
     }
-    free((*void)lp.slots);
-    lp.slots = ns;
-    lp.cap = newcap;
+    free((*void)old);
+    return ns;
+}
+
+// What the loop waits for on fd: 1 = readable, 2 = writable, 3 = both, 0 = nothing.
+int _el_mode(EventLoop* lp, int fd) {
+    int mode = 0;
+    if (lp.slots[fd].active != 0) {
+        mode = lp.slots[fd].isWrite != 0 ? 2 : 1;
+    }
+    return lp.writers[fd].active != 0 ? mode | 2 : mode;
 }
 
 // Replacing an active registration releases the old callback's env, unless the
@@ -312,13 +334,13 @@ void EventLoop_add_read(EventLoop* lp, int fd, escaping fn(EventLoop*, int)->voi
         return;
     }
     _el_ensure_slots(lp, fd);
-    const int was = lp.slots[fd].active;
+    const int was = _el_mode(lp, fd);
     _el_release_old(lp, fd);
     lp.slots[fd].on_read = cb;
     lp.slots[fd].active = 1;
     lp.slots[fd].isWrite = 0;
     lp.slots[fd].gen++;                            // new registration identity
-    _el_ctl(lp.backend, fd, 1, was);
+    _el_ctl(lp.backend, fd, _el_mode(lp, fd), was);
 }
 
 // Register `fd` for write-readiness; `cb` fires once it is writable. Used by the
@@ -329,13 +351,13 @@ void EventLoop_add_write(EventLoop* lp, int fd, escaping fn(EventLoop*, int)->vo
         return;
     }
     _el_ensure_slots(lp, fd);
-    const int was = lp.slots[fd].active;
+    const int was = _el_mode(lp, fd);
     _el_release_old(lp, fd);
     lp.slots[fd].on_read = cb;
     lp.slots[fd].active = 1;
     lp.slots[fd].isWrite = 1;
     lp.slots[fd].gen++;
-    _el_ctl(lp.backend, fd, 2, was);
+    _el_ctl(lp.backend, fd, _el_mode(lp, fd), was);
 }
 
 // Stop watching `fd`. (Does not free the callback env — on the normal path the
@@ -345,7 +367,51 @@ void EventLoop_del(EventLoop* lp, int fd) {
         return;
     }
     lp.slots[fd].active = 0;
+    if (lp.writers[fd].active != 0) {
+        lp.writers[fd].active = 0;
+        if (lp.dispatching_writer != fd) {
+            free_closure(lp.writers[fd].on_read);
+        }
+    }
     _el_ctl(lp.backend, fd, 0, 1);
+}
+
+// EventLoop_del for the callback of an async read: a write waiting on fd stays.
+void _el_done(EventLoop* lp, int fd) {
+    lp.slots[fd].active = 0;
+    _el_ctl(lp.backend, fd, _el_mode(lp, fd), 1);
+}
+
+// Register `cb` for write-readiness beside what `slots` has for fd, so that a read and a
+// write may wait on one socket. One writer per fd: another replaces it. Returns its identity.
+int _el_add_writer(EventLoop* lp, int fd, escaping fn(EventLoop*, int)->void cb) {
+    if (fd < 0) {
+        return -1;
+    }
+    _el_ensure_slots(lp, fd);
+    const int was = _el_mode(lp, fd);
+    if (lp.writers[fd].active != 0 && lp.dispatching_writer != fd) {
+        free_closure(lp.writers[fd].on_read);
+    }
+    lp.writers[fd].on_read = cb;
+    lp.writers[fd].active = 1;
+    lp.writers[fd].gen++;
+    _el_ctl(lp.backend, fd, _el_mode(lp, fd), was);
+    return lp.writers[fd].gen;
+}
+
+// The writer's _el_done, from its callback.
+void _el_writer_done(EventLoop* lp, int fd) {
+    lp.writers[fd].active = 0;
+    _el_ctl(lp.backend, fd, _el_mode(lp, fd), 1);
+}
+
+// The writer's _el_drop.
+void _el_writer_drop(EventLoop* lp, int fd, int reg) {
+    if (fd >= 0 && fd < lp.cap && lp.writers[fd].active != 0 && lp.writers[fd].gen == reg) {
+        free_closure(lp.writers[fd].on_read);
+        _el_writer_done(lp, fd);
+    }
 }
 
 // Deregister `fd` and free its callback's heap env. For deregistering from
@@ -366,15 +432,18 @@ int _el_reg(EventLoop* lp, int fd) {
     return fd < 0 || fd >= lp.cap ? -1 : lp.slots[fd].gen;
 }
 
-// EventLoop_del_free, only while `reg` is still fd's registration: a newer one is not the
+// Drops fd's registration and its env, only while `reg` is still it: a newer one is not the
 // caller's to drop.
 void _el_drop(EventLoop* lp, int fd, int reg) {
     if (fd >= 0 && fd < lp.cap && lp.slots[fd].active != 0 && lp.slots[fd].gen == reg) {
-        EventLoop_del_free(lp, fd);
+        free_closure(lp.slots[fd].on_read);
+        _el_done(lp, fd);
     }
 }
 
-// Ask the loop to return from EventLoop_run after the current batch.
+// Ask the loop to return from EventLoop_run after the current batch. Call it from the loop's
+// own thread, in a callback: from another one it does not wake a loop that waits (Executor_stop,
+// in <executor>, does), and before EventLoop_run it has no effect.
 void EventLoop_stop(EventLoop* lp) {
     lp.running = 0;
 }
@@ -384,10 +453,14 @@ void EventLoop_run(EventLoop* lp) {
     const int max = 64;
     *EvNative evs = alloc<EvNative>(max);
     *int fds = alloc<int>(max);
+    *int modes = alloc<int>(max);
     *int regs = alloc<int>(max);
+    *int wregs = alloc<int>(max);
     defer free((*void)evs);
     defer free((*void)fds);
+    defer free((*void)modes);
     defer free((*void)regs);
+    defer free((*void)wregs);
     lp.running = 1;
     while (lp.running != 0) {
         // Block only until the nearest timer deadline (forever if none), so the
@@ -405,15 +478,20 @@ void EventLoop_run(EventLoop* lp) {
                 }
             }
         }
-        const int n = _el_wait(lp.backend, evs, fds, max, timeout);
+        const int n = _el_wait(lp.backend, evs, fds, modes, max, timeout);
         // The events are for the registrations of now: a callback may close an fd of this
         // batch and register its number again, for a descriptor that is not ready.
         for (i in 0..n) {
             regs[i] = _el_reg(lp, fds[i]);
+            wregs[i] = regs[i] < 0 ? -1 : lp.writers[fds[i]].gen;
         }
         for (i in 0..n) {
             const int fd = fds[i];
-            if (fd >= 0 && fd < lp.cap && lp.slots[fd].active != 0 && lp.slots[fd].gen == regs[i]) {
+            if (fd < 0 || fd >= lp.cap) {
+                continue;
+            }
+            const int wants = lp.slots[fd].isWrite != 0 ? 2 : 1;
+            if (lp.slots[fd].active != 0 && lp.slots[fd].gen == regs[i] && (modes[i] & wants) != 0) {
                 let cb: fn(EventLoop*, int)->void = lp.slots[fd].on_read;
                 const int g = lp.slots[fd].gen;
                 lp.dispatching = fd;
@@ -427,6 +505,15 @@ void EventLoop_run(EventLoop* lp) {
                     free_closure(cb);
                 }
             }
+            if (lp.writers[fd].active != 0 && lp.writers[fd].gen == wregs[i] && (modes[i] & 2) != 0) {
+                let wcb: fn(EventLoop*, int)->void = lp.writers[fd].on_read;
+                lp.dispatching_writer = fd;
+                wcb(lp, fd);
+                lp.dispatching_writer = -1;
+                if (lp.writers[fd].active == 0 || lp.writers[fd].gen != wregs[i]) {
+                    free_closure(wcb);
+                }
+            }
         }
         // Fire expired timers. Deactivate before firing so on_fire (-> resume) can
         // reuse the slot; free the snapshot env afterwards (one-shot, now spent).
@@ -435,7 +522,7 @@ void EventLoop_run(EventLoop* lp) {
         for (int t = 0; t < lp.tcap; t++) {
             if (lp.timers[t].active != 0 && lp.timers[t].deadline <= now) {
                 let fire: fn()->void = lp.timers[t].on_fire;
-                lp.timers[t].active = 0;
+                _el_free_timer(lp, t);
                 fire();
                 free_closure(fire);
             }
@@ -458,9 +545,13 @@ void EventLoop_free(EventLoop* lp) {
         if (lp.slots[f].active != 0) {
             free_closure(lp.slots[f].on_read);
         }
+        if (lp.writers[f].active != 0) {
+            free_closure(lp.writers[f].on_read);
+        }
     }
     free((*void)lp.timers);
     free((*void)lp.slots);
+    free((*void)lp.writers);
     _el_backend_free(lp.backend);    // close the kqueue / epoll descriptor
     free((*void)lp);
 }

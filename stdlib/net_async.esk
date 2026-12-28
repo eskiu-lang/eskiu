@@ -9,6 +9,9 @@
 // pending future points at its loop, so drop (or finish) it before
 // EventLoop_free; its on_drop would otherwise deregister from freed memory.
 //
+// One read and one write may wait on a socket at the same time. A second read (or a second
+// write) replaces the first, whose future then never completes: start it after the first ends.
+//
 //   Future<int>* f = net_read_async(lp, fd, buf, 4096);
 //   // await f  ->  number of bytes read (0 = EOF, <0 = error)
 
@@ -65,7 +68,7 @@ int64 _net_write(int fd, *void buf, int64 n) {
 Future<int>* net_write_async(EventLoop* lp, int fd, *uint8 buf, int64 len) {
     Future<int>* f = future_new<int>();
     *int64 sent = alloc<int64>(1);   // bytes written so far (alloc zeroes it)
-    EventLoop_add_write(lp, fd, void(EventLoop* l, int wfd) {
+    const int reg = _el_add_writer(lp, fd, void(EventLoop* l, int wfd) {
         while (*sent < len) {
             const int64 w = _net_write(wfd, (*void)(buf + *sent), len - *sent);
             if (w > 0) {
@@ -75,21 +78,20 @@ Future<int>* net_write_async(EventLoop* lp, int fd, *uint8 buf, int64 len) {
                 return;
             }
             else {   // hard error / 0
-                EventLoop_del(l, wfd);
+                _el_writer_done(l, wfd);
                 free((*void)sent);
                 Future_complete<int>(f, -1);
                 return;
             }
         }
-        EventLoop_del(l, wfd);                          // all sent; one-shot
+        _el_writer_done(l, wfd);                          // all sent; one-shot
         free((*void)sent);                       // completed: on_drop will not run, so free it here
         Future_complete<int>(f, (int)len);
     });
-    const int reg = _el_reg(lp, fd);
     // on_drop (cancel before completion): release the loop registration and the
     // counter. On completion the callback frees the counter itself.
     f.on_drop = void() {
-        _el_drop(lp, fd, reg);
+        _el_writer_drop(lp, fd, reg);
         free((*void)sent);
     };
     return f;
@@ -101,7 +103,7 @@ Future<int>* net_write_async(EventLoop* lp, int fd, *uint8 buf, int64 len) {
 Future<int>* net_readable_async(EventLoop* lp, int fd) {
     Future<int>* f = future_new<int>();
     EventLoop_add_read(lp, fd, void(EventLoop* l, int rfd) {
-        EventLoop_del(l, rfd);
+        _el_done(l, rfd);
         Future_complete<int>(f, 0);
     });
     const int reg = _el_reg(lp, fd);
@@ -113,13 +115,12 @@ Future<int>* net_readable_async(EventLoop* lp, int fd) {
 
 Future<int>* net_writable_async(EventLoop* lp, int fd) {
     Future<int>* f = future_new<int>();
-    EventLoop_add_write(lp, fd, void(EventLoop* l, int wfd) {
-        EventLoop_del(l, wfd);
+    const int reg = _el_add_writer(lp, fd, void(EventLoop* l, int wfd) {
+        _el_writer_done(l, wfd);
         Future_complete<int>(f, 0);
     });
-    const int reg = _el_reg(lp, fd);
     f.on_drop = void() {
-        _el_drop(lp, fd, reg);
+        _el_writer_drop(lp, fd, reg);
     };
     return f;
 }
@@ -133,7 +134,7 @@ Future<int>* net_read_async(EventLoop* lp, int fd, *uint8 buf, int64 cap) {
         if (n < 0 && _net_errno() == _NET_EAGAIN) {   // nothing there after all: keep waiting
             return;
         }
-        EventLoop_del(l, rfd);                          // one-shot; EventLoop_run frees this env on return
+        _el_done(l, rfd);                          // one-shot; EventLoop_run frees this env on return
         Future_complete<int>(f, (int)n);         // resumes the awaiter (loop thread)
     });
     const int reg = _el_reg(lp, fd);
@@ -229,7 +230,7 @@ Future<int>* net_accept_async(EventLoop* lp, int listen_fd) {
         if (c < 0 && _net_errno() == _NET_EAGAIN) {   // another acceptor took it: keep waiting
             return;
         }
-        EventLoop_del(l, sfd);
+        _el_done(l, sfd);
         Future_complete<int>(f, c);
     });
     const int reg = _el_reg(lp, listen_fd);

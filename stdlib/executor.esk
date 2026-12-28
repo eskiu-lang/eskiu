@@ -14,6 +14,7 @@
 import <ctypes>;
 import <c/unistd>;   // pipe, read, write, close, fcntl
 import <c/socket>;   // ioctlsocket, getsockname (Windows)
+import <atomic>;
 import <mem>;
 import <eventloop>;
 import <threading>;
@@ -184,8 +185,12 @@ void Executor_run(Executor* ex) {
     EventLoop_run(ex.lp);
 }
 
+// Make Executor_run return. Thread-safe: it wakes a loop that waits. One made before
+// Executor_run has no effect; to stop a run that may not have started yet, schedule it:
+// Executor_schedule(ex, void() { Executor_stop(ex); }).
 void Executor_stop(Executor* ex) {
-    EventLoop_stop(ex.lp);
+    atomic_store(&ex.lp.running, 0);
+    _ex_wake_send(ex);
 }
 
 void Executor_free(Executor* ex) {

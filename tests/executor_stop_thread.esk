@@ -1,0 +1,21 @@
+// Executor_stop from another thread returns from a loop that waits with nothing to do, and a
+// stop scheduled before the run is not lost.
+import <io>;
+import <time>;
+import <executor>;
+
+int main() {
+    Executor* ex = executor_new(el_new(16));
+    *void t = thread_create(void() {
+        time_sleep_ms(50);
+        ex.stop();
+    });
+    ex.run();
+    thread_join(t);
+    printf("stopped\n");
+    ex.schedule(void() { ex.stop(); });
+    ex.run();
+    printf("stopped before\n");
+    ex.free();
+    return 0;
+}

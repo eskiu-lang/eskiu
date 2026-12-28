@@ -69,6 +69,10 @@ project follows the compatibility rules in [docs/lang/stability.md](docs/lang/st
 
 ### Fixed
 
+- A read and a write of `<net_async>` may wait on the same socket: the second one silently
+  replaced the first, whose future never completed.
+- `Executor_stop` works from another thread; it left a loop with nothing to do waiting forever.
+- Adding a timer to an event loop no longer searches the whole table.
 - `<log>` may be used from several threads while its file rotates: lines were lost to stderr and
   the program could abort.
 - `url_decode`, `path_basename` and `path_extension` accept their output's own text.
