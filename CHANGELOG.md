@@ -71,6 +71,16 @@ project follows the compatibility rules in [docs/lang/stability.md](docs/lang/st
 
 ### Fixed
 
+- `?` works in `async` functions, which did not compile with one, and runs the pending
+  `errdefer`s and `defer`s.
+- An operand read before an `await` keeps the value it had (`n + await f()` when `f` changes
+  `n`), and a call that already awaited runs before the next await of the expression.
+- A `defer` in a block without an await that leaves an `async` function by `return` runs
+  before the future completes. It ran after it, on freed memory.
+- A `for`-`in` over a `List<*T>` gives the pointers, not a `T`, and one in a generic `async`
+  function may await and `return` past a `defer`.
+- `base()[index()]` evaluates the base first. The order was the opposite, and unspecified.
+- Self-hosted compiler: fields of type `const T*`, and elements of an array of them.
 - `HashMap<int, V>` and `Set<int>` with keys that are multiples of 65536 were quadratic.
 - A UTF-8 byte order mark at the start of a CSV, JSON or `.env` text is skipped.
 - `JsonValue_as_int`, `_as_double`, `_as_bool` and `_as_cstr` read a missing value as 0, false

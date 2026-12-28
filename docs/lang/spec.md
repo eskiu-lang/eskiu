@@ -717,7 +717,7 @@ Short-circuit evaluation applies: in `a && b`, `b` is not evaluated if `a` is fa
 
 The left-hand side must be an lvalue: a named variable, a pointer dereference (`*ptr = value`), or a field access. A field or element of a temporary (`mk().x`, `arr()[0]`) is not an lvalue: it can be read, but not assigned, have its address taken, or (an array) be sliced. Assigning through a dereferenced pointer parameter works correctly. `*ptr = value` stores through the pointer as expected.
 
-Evaluation order: the address of the left-hand side is computed first (its index, pointer and call subexpressions run), then the right-hand side, then the store. So `a[f()] = g()` calls `f` before `g`, and `getp().x = g()` calls `getp` first. A compound assignment `x op= e` evaluates the address of `x` once, in the same order.
+Evaluation order: the address of the left-hand side is computed first (its index, pointer and call subexpressions run), then the right-hand side, then the store. So `a[f()] = g()` calls `f` before `g`, and `getp().x = g()` calls `getp` first. A compound assignment `x op= e` evaluates the address of `x` once, in the same order. In `base[i]` and `base[lo..hi]`, read or written, the base is evaluated before the index or the bounds.
 
 ### 5.5.1 Increment and Decrement
 
@@ -1302,9 +1302,9 @@ An `await` may appear anywhere in an expression: a `let` initializer, a `return`
 an assignment or compound assignment (`x += await f();`), a call argument, an operand
 (`a + await f()`), a condition (`while (await more())`), a `switch` or `match` subject, a
 `for-in` iterable and a range bound (`for (i in 0..await n())`). Evaluation keeps the
-order of the synchronous expression: an operand with a side effect written before the
-await is evaluated before it, an assignment target (`a[i()] += await f()`) is evaluated
-once, before the await, and an await in the right operand of `&&`/`||` or in an arm of
+order of the synchronous expression: an operand written before the await is evaluated
+before it, so `n + await f()` adds the value `n` had before `f` ran even when `f` changes
+it, an assignment target (`a[i()] += await f()`) is evaluated once, before the await, and an await in the right operand of `&&`/`||` or in an arm of
 `?:` runs only when that operand is evaluated. A switch subject, a `for-in` iterable and
 a range bound are evaluated once, before the statement; a loop condition or step is
 evaluated on every pass.
@@ -1314,7 +1314,8 @@ exception thrown before or after a suspension is caught by the handler of the tr
 thrown in, and the `finally` runs exactly once on every exit: normal completion, a caught
 or uncaught exception, an early `return`, `break` or `continue`, and cancellation. A
 `defer` in a block split by an await runs at every exit of that block, as in a plain
-function, and its body may await too. An `await` in a `finally` or a `defer` suspends like
+function, and its body may await too. A `?` returns its error as in a plain function, and
+runs the pending `errdefer`s and `defer`s. An `await` in a `finally` or a `defer` suspends like
 any other: a `return` value is kept while the cleanup awaits, several defers still run
 last-registered first, and an exception unwinding through the try is thrown again once
 the `finally` finishes.
