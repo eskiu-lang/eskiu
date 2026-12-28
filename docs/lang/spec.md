@@ -352,6 +352,10 @@ int sum(int[] s) {
 sum(a[0..6]);            // the whole array as a slice
 ```
 
+Slicing an array of arrays gives a slice of its rows. The leftmost bracket is the outer
+dimension, so with `int[4][3] m`, `m[1..3]` has the type `int[][3]` and its elements are
+`int[3]`. An array of slices is written `int[2][]`.
+
 `int[]` lowers to `{ ptr, i64 }` in LLVM IR. By default an out-of-range slice or array
 index is undefined, as in C; compile with `--safe` to bounds-check every index at runtime
 (an out-of-range access reports its location, index and length on stderr and aborts instead
@@ -1223,7 +1227,9 @@ int first = List_get(&nums, 0);
 Inference unifies each parameter type against the concrete argument type
 structurally (peeling pointers, matching generic instances and slice element types),
 so a `*List<T>` parameter binds `T` from a `*List<int>` argument and a `T[]` parameter
-binds `T` from an `int[]` slice (`sum(a[0..4])`). If a type parameter cannot be
+binds `T` from an `int[]` slice (`sum(a[0..4])`). A parameter of function type binds from the
+parameters and the result of the function or lambda passed: with `U map<T, U>(T x, fn(T)->U f)`
+and `double half(int a)`, `map(3, half)` is `map<int, double>(3, half)`. If a type parameter cannot be
 inferred from any argument, pass the type arguments explicitly. Each unique set
 of type arguments generates a separate monomorphic instantiation.
 

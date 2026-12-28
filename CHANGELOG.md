@@ -56,6 +56,13 @@ project follows the compatibility rules in [docs/lang/stability.md](docs/lang/st
   by value on Linux x86-64. Existing projects keep the clang convention.
 - Common CPU and feature overrides now use the LLVM C API directly.
 
+- A type parameter is inferred through a parameter of function type: `map(3, half)` for
+  `U map<T, U>(T x, fn(T)->U f)`, from a function's name or a lambda.
+- A lambda may return a function type without a cast: `fn(int)->int(int a) { ... }`.
+- Common mistakes say what to write: `p->x`, `fn name(...)`, `int a = 1, b = 2`, an array
+  where a slice is expected, `alloc` without `import <mem>`, a lambda that calls itself, a
+  function inside another, and a program without `main`.
+
 ### Changed
 
 - The self-hosted driver compiles faster and with less memory. On macOS arm64, building
@@ -68,6 +75,9 @@ project follows the compatibility rules in [docs/lang/stability.md](docs/lang/st
   only a pointer can be nullable, so use `?*fn()->int` or a separate flag. A struct pointer
   does not convert to a pointer to interface storage (`A*` for an interface `A`): declare
   an interface value first and pass its address.
+- A `try` without a `catch` or a `finally` is an error, as the specification says, and so is
+  a method argument whose literal does not fit its parameter (`s.put(5000000000)` for an
+  `int`). Both were accepted.
 
 ### Fixed
 
@@ -80,7 +90,17 @@ project follows the compatibility rules in [docs/lang/stability.md](docs/lang/st
 - A `for`-`in` over a `List<*T>` gives the pointers, not a `T`, and one in a generic `async`
   function may await and `return` past a `defer`.
 - `base()[index()]` evaluates the base first. The order was the opposite, and unspecified.
-- Self-hosted compiler: fields of type `const T*`, and elements of an array of them.
+- Slicing an array of arrays gives a slice of rows, `int[][3]`. It compiled to a program that
+  crashed.
+- A `const` string, struct or array may initialize a global or a `static` local.
+- Renaming, hovering and going to the definition work on the names a `match` arm binds, on
+  lambda parameters and on generic functions and methods. Renaming a `match` name damaged the
+  file.
+- A syntax error inside the arguments of a generic call is reported where it is.
+- `eskiuc fmt --width` gives the same text when it runs again on a list with a trailing comma.
+- "undefined method" names a generic type as it is written, `List<int>`.
+- Self-hosted compiler: fields of type `const T*` and elements of an array of them, the result
+  type of `operator !`, and a lambda passed to a call in an initializer.
 - `HashMap<int, V>` and `Set<int>` with keys that are multiples of 65536 were quadratic.
 - A UTF-8 byte order mark at the start of a CSV, JSON or `.env` text is skipped.
 - `JsonValue_as_int`, `_as_double`, `_as_bool` and `_as_cstr` read a missing value as 0, false
