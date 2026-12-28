@@ -1,0 +1,10 @@
+// The error is in the argument of the generic call, not at its type arguments.
+// EXPECT-ERROR: 6:44: Expected expression, got RPAREN
+import <result>;
+
+Result<int,string> f(int t) {
+    if (t > 1) { return Ok<int,string>(t + ); }
+    return Ok<int,string>(1);
+}
+
+int main() { return 0; }

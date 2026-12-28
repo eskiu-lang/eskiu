@@ -363,43 +363,44 @@ ExprPtr Parser::parsePostfix() {
         // (function, enum variant or type) or every argument can only be a type.
         if (auto* ident = nodeCast<IdentExpr>(expr.get())) {
             if (check(TokenType::LT) && !templateCallRuledOut()) {
-                ExprPtr templExpr = speculate([&]() -> ExprPtr {
+                // Only the head is a guess: past `Name<T, ...>(` or `{` the rest is parsed for
+                // good, so an error in an argument is reported where it is.
+                std::vector<std::string> typeArgs;
+                bool head = speculate([&]() -> bool {
                     advance(); // consume <
-                    std::vector<std::string> typeArgs;
                     do { typeArgs.push_back(parseType()); } while (match(TokenType::COMMA));
                     bool knownGeneric = sharedGenericNames->count(ident->name) || isTypeName(ident->name);
                     bool allTypes = true;
                     for (const auto& ta : typeArgs) allTypes = allTypes && typeArgIsEvident(ta);
                     if ((knownGeneric || allTypes) && (check(TokenType::GT) || check(TokenType::RSHIFT))) {
                         consumeTemplateClose("Expected '>'");
-                        if (match(TokenType::LPAREN)) {
-                            // Template function call: Name<T,...>(args)
-                            std::vector<ExprPtr> args;
-                            if (!check(TokenType::RPAREN)) {
-                                do { args.push_back(parseExpression()); } while (match(TokenType::COMMA));
-                            }
-                            consume(TokenType::RPAREN, "Expected ')'");
-                            lastCallClose = current - 1;
-                            auto tc = std::make_shared<TemplateCallExpr>(ident->name, typeArgs, std::move(args));
-                            tc->line = ident->line; tc->col = ident->col;
-                            return tc;
-                        }
-                        if (check(TokenType::LBRACE)) {
-                            // Template struct literal: Name<T,...> { ... }
-                            std::string typeStr = ident->name + "<";
-                            for (size_t i = 0; i < typeArgs.size(); ++i) {
-                                if (i) typeStr += ",";
-                                typeStr += typeArgs[i];
-                            }
-                            typeStr += ">";
-                            noteTypeRef(ident->line, ident->col, ident->name);
-                            return parseStructInit(typeStr);
-                        }
+                        if (check(TokenType::LPAREN) || check(TokenType::LBRACE)) return true;
                     }
                     throw ParseError("not a template call");
                 });
-                if (templExpr) {
-                    expr = templExpr;
+                if (head && match(TokenType::LPAREN)) {
+                    // Template function call: Name<T,...>(args)
+                    std::vector<ExprPtr> args;
+                    if (!check(TokenType::RPAREN)) {
+                        do { args.push_back(parseExpression()); } while (match(TokenType::COMMA));
+                    }
+                    consume(TokenType::RPAREN, "Expected ')'");
+                    lastCallClose = current - 1;
+                    auto tc = std::make_shared<TemplateCallExpr>(ident->name, typeArgs, std::move(args));
+                    tc->line = ident->line; tc->col = ident->col;
+                    expr = tc;
+                    continue;
+                }
+                if (head) {
+                    // Template struct literal: Name<T,...> { ... }
+                    std::string typeStr = ident->name + "<";
+                    for (size_t i = 0; i < typeArgs.size(); ++i) {
+                        if (i) typeStr += ",";
+                        typeStr += typeArgs[i];
+                    }
+                    typeStr += ">";
+                    noteTypeRef(ident->line, ident->col, ident->name);
+                    expr = parseStructInit(typeStr);
                     continue;
                 }
             }
