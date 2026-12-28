@@ -497,7 +497,7 @@ void fmt_wrap_line(*uint8 s, int n, int width, List<String>* out) {
         if (a == b) {
             continue;
         }
-        if ((int)cur.len + 1 + (b - a) <= width) {
+        if (s[a] == '}' || (int)cur.len + 1 + (b - a) <= width) {   // `}` after a trailing comma stays
             String_push(&cur, ' ');
             fmt_put(&cur, s, a, b);
         } else {

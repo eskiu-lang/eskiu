@@ -294,7 +294,7 @@ std::string formatSource(const std::string& src) {
 // longer than `width` bytes is broken after the commas of its outermost bracketed list
 // (the commas at the smallest depth of `(`, `[` or `{` inside the line, at least 1): the
 // pieces fill each line up to the width, and the lines after the first are indented 8
-// more than it. A resulting line that is still too long is broken the same way, so
+// more than it (a `}` after a trailing comma stays on its line). A resulting line that is still too long is broken the same way, so
 // the output is a fixed point. A line is left as written when it holds a comment, is a
 // directive, or starts or ends inside a string or a block comment.
 static void wrapLine(const std::string& line, int width, std::vector<std::string>& out) {
@@ -336,7 +336,7 @@ static void wrapLine(const std::string& line, int width, std::vector<std::string
         while (lead < p.size() && p[lead] == ' ') lead++;
         p = p.substr(lead);
         if (p.empty()) continue;
-        if ((int)(cur.size() + 1 + p.size()) <= width) cur += " " + p;
+        if (p[0] == '}' || (int)(cur.size() + 1 + p.size()) <= width) cur += " " + p;
         else { lines.push_back(cur); cur = cont + p; }
     }
     lines.push_back(cur);
