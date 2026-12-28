@@ -4,6 +4,9 @@
 //   *uint8 out = alloc<uint8>(base64_encoded_len(n) + 1);
 //   int m = base64_encode(src, n, out);   // out[m] is left as a NUL terminator
 //
+// base64url_encode and base64url_decode use the alphabet for URLs and tokens ('-' and '_' for
+// '+' and '/').
+//
 // The caller owns the buffers. Use the *_len helpers to size them.
 
 // The 64 Base64 digits, in order.
@@ -324,4 +327,38 @@ int base64_decode(*uint8 src, int n, *uint8 out) {
         return -1;
     }
     return (int)o;
+}
+
+// base64_encode with the URL-safe alphabet and no padding (RFC 4648 §5), as JWTs use. Returns
+// the number of characters; out must hold base64_encoded_len(n) + 1 bytes.
+int base64url_encode(*uint8 src, int n, *uint8 out) {
+    int m = base64_encode(src, n, out);
+    while (m > 0 && out[m - 1] == '=') {
+        m--;
+    }
+    out[m] = 0;
+    for (i in 0..m) {
+        if (out[i] == '+') {
+            out[i] = '-';
+        }
+        else if (out[i] == '/') {
+            out[i] = '_';
+        }
+    }
+    return m;
+}
+
+// base64_decode for the URL-safe alphabet, padded or not: '+' and '/' are not digits of it.
+// out must hold base64_decoded_len(n) bytes and not overlap src.
+int base64url_decode(*uint8 src, int n, *uint8 out) {
+    *uint8 std = alloc<uint8>((int64)n + 1);
+    defer free((*void)std);
+    for (i in 0..n) {
+        const uint8 c = src[i];
+        if (c == '+' || c == '/') {
+            return -1;
+        }
+        std[i] = c == '-' ? '+' : c == '_' ? '/' : c;
+    }
+    return base64_decode(std, n, out);
 }

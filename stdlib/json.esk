@@ -323,7 +323,8 @@ int JsonValue_len(JsonValue* v) {
     return c;
 }
 
-// The object member whose key equals `key`, or null.
+// The object member whose key equals `key`, or null. It looks through the members in order: to
+// look up many keys of an object with thousands, put its members in a Map (<map>) first.
 *JsonValue JsonValue_get(JsonValue* v, string key) {
     for (*JsonValue c = v.child; c != null; c = c.next) {
         if (c.key.data != null && c.key.eq_cstr(key) == 1) {
@@ -333,21 +334,30 @@ int JsonValue_len(JsonValue* v) {
     return null;
 }
 
+// The JsonValue_as_* functions read a missing value (null, what JsonValue_get and json_get
+// give for one that is not there) as 0, 0.0, false and "".
+
 // The number as an integer: exact for one written without a fraction or exponent that fits
 // an int64 (and for JsonValue_int), else num truncated.
 int64 JsonValue_as_int(JsonValue* v) {
+    if (v == null) {
+        return 0;
+    }
     return (double)v._int == v.num ? v._int : (int64)v.num;
 }
 
 double JsonValue_as_double(JsonValue* v) {
-    return v.num;
+    return v == null ? 0.0 : v.num;
 }
 
 int JsonValue_as_bool(JsonValue* v) {
-    return v.boolean;
+    return v == null ? 0 : v.boolean;
 }
 
 *char JsonValue_as_cstr(JsonValue* v) {
+    if (v == null) {
+        return (*char)"";
+    }
     return v.str.cstr();
 }
 

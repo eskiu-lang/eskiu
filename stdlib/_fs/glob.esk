@@ -307,9 +307,13 @@ int fs_glob(string pattern, List<String>* out) {
     }
     for (int64 i = start; i <= n; i++) {
         if (i == n || _fs_is_sep(pattern[i])) {
-            let c: String;
-            c.from(cur.cstr());
-            List_push<String>(&comps, c);
+            // `**/**` matches what `**` does, without walking the tree once more for each
+            const int nc = List_len<String>(&comps);
+            if (cur.eq_cstr("**") == 0 || nc == 0 || comps.data[nc - 1].eq_cstr("**") == 0) {
+                let c: String;
+                c.from(cur.cstr());
+                List_push<String>(&comps, c);
+            }
             cur.clear();
         } else {
             cur.push(pattern[i]);

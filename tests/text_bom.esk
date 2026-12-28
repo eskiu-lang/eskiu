@@ -1,0 +1,30 @@
+// A UTF-8 byte order mark at the start of a CSV, a JSON or a .env text is skipped.
+import <io>;
+import <csv>;
+import <json>;
+import <dotenv>;
+
+int main() {
+    CsvTable t;
+    csv_parse("\xEF\xBB\xBFname,age\nAna,3\n", &t);
+    printf("%d %s\n", t.col("name"), t.get(1, "name"));
+    t.free();
+    csv_parse("\xEF\xBB\xBF", &t);
+    printf("rows %d\n", t.len());
+    t.free();
+    *JsonValue v = json_parse("\xEF\xBB\xBF{\"a\": 5}");
+    printf("%lld\n", v.get("a").as_int());
+    // what is not there reads as nothing, not as a crash
+    *JsonValue no = v.get("missing");
+    printf("%lld %.1f %d [%s]\n", no.as_int(), no.as_double(), no.as_bool(), no.as_cstr());
+    JsonValue_free(v);
+    JsonDoc d = json_parse_doc("\xEF\xBB\xBF[1]");
+    printf("%d\n", d.root != null ? 1 : 0);
+    d.free();
+    Map<string> m;
+    Map_init<string>(&m, 8);
+    printf("%d\n", dotenv_parse("\xEF\xBB\xBFKEY=value\n", &m));
+    printf("%s\n", Map_get_or<string>(&m, "KEY", "none"));
+    dotenv_free(&m);
+    return 0;
+}

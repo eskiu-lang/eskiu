@@ -376,9 +376,11 @@ int HashMap_get<K, V>(HashMap<K, V>* m, K key, *V out) {
     return 0;
 }
 
-// Built-in hash/eq for int keys (Knuth multiplicative hash).
+// Built-in hash/eq for int keys (Knuth multiplicative hash; the tables use the low bits, so
+// the high ones are folded in: keys that are multiples of 65536 spread too).
 uint64 int_hash(*int k) {
-    return (uint64)k[0] * 2654435761;
+    const uint64 h = (uint64)k[0] * 11400714819323198485;
+    return h ^ (h >> 32);
 }
 
 int int_eq(*int a, *int b) {

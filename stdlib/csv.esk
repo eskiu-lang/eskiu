@@ -75,17 +75,20 @@ struct CsvReader {
 }
 
 // Read the `n` bytes at `data` (which may hold NULs, and must outlive the reader) with
-// delimiter `delim`.
+// delimiter `delim`. A UTF-8 byte order mark at the start, as Excel writes, is skipped.
 void CsvReader_init(CsvReader* r, *uint8 data, int64 n, char delim) {
     r.p = (*char)data;
     r.n = n;
     r.i = 0;
+    if (n >= 3 && data[0] == 239 && data[1] == 187 && data[2] == 191) {   // a byte order mark
+        r.i = 3;
+    }
     r.delim = delim;
     r.buf.init(64);
     List_init<int64>(&r.offs, 8);
     List_init<int64>(&r.lens, 8);
     r.line = 1;
-    r.line_start = 0;
+    r.line_start = r.i;
     r.done = 0;
     r.err_line = 0;
     r.err_col = 0;

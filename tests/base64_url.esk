@@ -1,0 +1,28 @@
+// The URL-safe alphabet, and decoding that tells malformed text from empty text.
+import <io>;
+import <mem>;
+import <base64>;
+import <bytes>;
+
+int main() {
+    uint8[4] raw = {251, 255, 254, 62};
+    uint8[16] out;
+    int n = base64url_encode(&raw[0], 4, &out[0]);
+    printf("%d %s\n", n, (string)&out[0]);
+    uint8[16] back;
+    n = base64url_decode(&out[0], n, &back[0]);
+    printf("%d %d %d %d %d\n", n, (int)back[0], (int)back[1], (int)back[2], (int)back[3]);
+    Bytes b;
+    b.init(4);
+    printf("%d", b.decode_base64("-__-Pg"));
+    printf(" %lld\n", b.len);
+    printf("%d", b.decode_base64("-_/+"));      // the two alphabets mixed
+    printf(" %d", b.decode_base64("not*base64!"));
+    printf(" %lld\n", b.len);
+    printf("%d", b.decode_base64(""));
+    printf(" %lld\n", b.len);
+    printf("%d", b.decode_base64("aGk="));
+    printf(" %s\n", b.cstr());
+    b.free();
+    return 0;
+}

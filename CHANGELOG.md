@@ -11,6 +11,8 @@ project follows the compatibility rules in [docs/lang/stability.md](docs/lang/st
 
 ### Added
 
+- `base64url_encode` and `base64url_decode`, and `Bytes_decode_base64`, which tells malformed
+  text from empty text.
 - `<random>`: `random_bytes` reads the system's cryptographic generator and `Rng_seed_random`
   seeds an `Rng` from it. Seeding from the clock, as `<random>` and `<uuid>` advised, gave
   programs started in the same millisecond the same UUIDs.
@@ -69,6 +71,12 @@ project follows the compatibility rules in [docs/lang/stability.md](docs/lang/st
 
 ### Fixed
 
+- `HashMap<int, V>` and `Set<int>` with keys that are multiples of 65536 were quadratic.
+- A UTF-8 byte order mark at the start of a CSV, JSON or `.env` text is skipped.
+- `JsonValue_as_int`, `_as_double`, `_as_bool` and `_as_cstr` read a missing value as 0, false
+  or "" instead of crashing.
+- `time_sleep_ms` sleeps the whole time when a signal arrives, `String_repeat` with a huge
+  count no longer writes past its buffer, and `fs_glob` walks a tree once for `**/**`.
 - The HTTP/1.1 servers and `http_recv` answer `Expect: 100-continue`; curl waited a second
   before sending a large body.
 - `http_reply` leaves out a content type with a line break, which added headers.

@@ -515,12 +515,17 @@ void _JParser_word(_JParser* self, string word) {
     return null;
 }
 
+// How many bytes of `src` are a UTF-8 byte order mark: 3 or 0.
+int _json_bom(string src) {
+    return (uint8)src[0] == 239 && (uint8)src[1] == 187 && (uint8)src[2] == 191 ? 3 : 0;
+}
+
 // Parse `src` into a value tree. Returns null on malformed input (any partial
 // tree is freed first). Free the result with JsonValue_free.
 *JsonValue json_parse(string src) {
     let p: _JParser;
     p.src = src;
-    p.pos = 0;
+    p.pos = _json_bom(src);
     p.err = 0;
     p.depth = 0;
     p.arena = null;
@@ -553,7 +558,7 @@ JsonDoc json_parse_doc(string src) {
     let d: JsonDoc;
     let p: _JParser;
     p.src = src;
-    p.pos = 0;
+    p.pos = _json_bom(src);
     p.err = 0;
     p.depth = 0;
     p.arena = &d._arena;

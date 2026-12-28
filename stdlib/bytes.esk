@@ -122,7 +122,29 @@ Bytes Bytes_slice(Bytes* self, int64 start, int64 n) {
 
 // ── base64 convenience (the common reason you hold raw bytes) ──────────────────
 
-// Decode a base64 string into a fresh owned Bytes.
+// Replace the contents with what the base64 text `s` encodes, standard or URL-safe, padded or
+// not. Returns 0, or -1 (and leaves the contents alone) when `s` is not base64.
+int Bytes_decode_base64(Bytes* self, string s) {
+    const int n = strlen(s);
+    let out: Bytes;
+    out.init((int64)(base64_decoded_len(n) + 1));
+    int got = base64_decode((*uint8)s, n, out.data);
+    if (got < 0) {
+        got = base64url_decode((*uint8)s, n, out.data);
+    }
+    if (got < 0) {
+        out.free();
+        return -1;
+    }
+    out.len = (int64)got;
+    out.data[out.len] = 0;
+    self.free();
+    *self = out;
+    return 0;
+}
+
+// Decode a base64 string into a fresh owned Bytes, empty when it is malformed: to tell that
+// from an empty text use Bytes_decode_base64.
 Bytes Bytes_from_base64(string s) {
     let out: Bytes;
     const int n = strlen(s);

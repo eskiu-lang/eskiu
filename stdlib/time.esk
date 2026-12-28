@@ -79,12 +79,17 @@ int64 time_monotonic_ms() {
     return ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
 }
 
-// Sleep for the given number of milliseconds.
+// Sleep for the given number of milliseconds, also when a signal arrives meanwhile.
 void time_sleep_ms(int64 ms) {
     let req: timespec;
     req.tv_sec = ms / 1000;
     req.tv_nsec = (ms % 1000) * 1000000;
-    nanosleep(&req, null);
+    let left: timespec;
+    left.tv_sec = -1;
+    while (nanosleep(&req, &left) != 0 && left.tv_sec >= 0) {   // only an interrupted one sets it
+        req = left;
+        left.tv_sec = -1;
+    }
 }
 #endif
 

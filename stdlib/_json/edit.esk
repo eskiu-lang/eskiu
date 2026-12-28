@@ -18,8 +18,8 @@
 // JsonValue_set and JsonValue_remove free the member they replace or remove, and
 // JsonValue_free on the root frees the whole document. JsonValue_get,
 // JsonValue_at and json_get return borrowed pointers into the tree, valid until
-// that node is removed, replaced or freed. Numbers are doubles, so an integer
-// beyond 2^53 loses precision.
+// that node is removed, replaced or freed. A number is a double, and an integer
+// that fits an int64 is kept exactly too (JsonValue_int, JsonValue_as_int).
 
 *JsonValue JsonValue_object() {
     return JsonValue_new(JObject);
@@ -76,8 +76,8 @@ void _json_free_one(JsonValue* v) {
 
 // Set member `key` of object `obj` to `val`, which `obj` then owns. A member
 // with that key is freed and replaced in its position; otherwise the member is
-// appended. Returns 0, or -1 (and leaves `val` with the caller) when `obj` is
-// not an object or `val` is null.
+// appended, after looking through all of them. Returns 0, or -1 (and leaves `val` with
+// the caller) when `obj` is not an object or `val` is null.
 int JsonValue_set(JsonValue* obj, string key, JsonValue* val) {
     if (obj == null || val == null || obj.kind != JObject || obj._arena == 1 || val._arena == 1) {
         return -1;

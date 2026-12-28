@@ -2796,8 +2796,8 @@ Eskiu ships a set of standard library files in the `stdlib/` directory. Import a
 | `stdlib/dns.esk`      | `dns_resolve(host, &list)` (IPv4 and IPv6 addresses as numeric strings, through `getaddrinfo`), `dns_free_list`, `dns_last_error` |
 | `stdlib/fetch.esk`    | HTTP/1.1 client for `http://` and `https://` URLs: `fetch`, `fetch_with` with `FetchOptions` (`FetchOptions_init`, `_method`, `_header`, `_body_text`, `_body_bytes`, `_body_json`, `_free`), `fetch_async` over an `EventLoop`; `Response` (`Response_header`, `Response_text`, `Response_bytes`, `Response_json`, `Response_ok`, `Response_free`); `fetch_last_error`; the incremental response parser `FetchParser` (see [HTTP client](#1415-http-client-fetch)) |
 | `stdlib/fetch_tls.esk`| The HTTPS side of `<fetch>`: an OpenSSL client loaded at run time (`dlopen`/`LoadLibraryA`), `fetch_tls_available` |
-| `stdlib/base64.esk`   | `base64_encode` / `base64_decode` over byte buffers (decoding rejects bad padding and truncated input), plus `base64_encoded_len` / `base64_decoded_len` and the `base64_value` / `base64_digit` primitives |
-| `stdlib/bytes.esk`    | `Bytes`, a growable, binary-safe byte buffer (`*uint8` + length; embedded NULs survive, unlike `String`): `Bytes_init`/`_free`/`_push`/`_append`/`_append_raw`/`_slice` (non-owning view)/`_eq`/`_from_str`/`_cstr`, plus `Bytes_from_base64`/`Bytes_to_base64` |
+| `stdlib/base64.esk`   | `base64_encode` / `base64_decode` (and `base64url_encode` / `base64url_decode`, the URL-safe alphabet) over byte buffers (decoding rejects bad padding and truncated input), plus `base64_encoded_len` / `base64_decoded_len` and the `base64_value` / `base64_digit` primitives |
+| `stdlib/bytes.esk`    | `Bytes`, a growable, binary-safe byte buffer (`*uint8` + length; embedded NULs survive, unlike `String`): `Bytes_init`/`_free`/`_push`/`_append`/`_append_raw`/`_slice` (non-owning view)/`_eq`/`_from_str`/`_cstr`, plus `Bytes_from_base64`/`Bytes_to_base64`; `Bytes_decode_base64` returns -1 for malformed text |
 | `stdlib/path.esk`     | Unix path manipulation: `path_join`, `path_basename`, `path_dirname`, `path_extension`, `path_is_absolute` |
 | `stdlib/http.esk`     | HTTP/1.1: request parsing (`HttpRequest`, `HttpRequest_parse`), responses (`HttpResponse`, `HttpResponse_header`, `_set_body`, `_render`), the threaded server `http_serve(port, nworkers, handler)` and `http_serve_with`, `HttpLimits` (timeouts and size limits shared by every server), the chunked decoder `http_chunked_step`, and the binary-safe reader `HttpReq` + `http_recv`. See [§14.8](#148-http-server-http) |
 | `stdlib/multipart.esk`| Extract a named part from a `multipart/form-data` body over raw bytes: `multipart_boundary(ct, out)` and `multipart_part(body, len, boundary, name, *out_ptr, *out_len)` (the part whose `Content-Disposition` `name` parameter is `name`; returns a slice into the body) |
@@ -3484,8 +3484,8 @@ functions (a child appended through `next` by hand is found too).
 indent, &out)` the indented form (`JSON.stringify(v, null, indent)` layout); `out` is
 cleared first. Strings escape `"`, `\` and control bytes (a NUL is `\u0000`); numbers
 use the shortest of `%.15g`/`%.16g`/`%.17g` that reads back as the same double, and NaN
-or an infinity prints as `null`. Numbers are doubles, so integers beyond 2^53 lose
-precision. The printer keeps its own stack, so a document of any depth prints.
+or an infinity prints as `null`. Numbers are doubles, and an integer that fits an
+`int64` is kept exactly. The printer keeps its own stack, so a document of any depth prints.
 
 `json_get(v, path)` follows a path of `name` / `.name` member steps, `[N]` array
 indices and `["key"]` steps for keys that hold dots or brackets (`\"` and `\\` escape

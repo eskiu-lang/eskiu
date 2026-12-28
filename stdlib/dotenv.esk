@@ -98,6 +98,9 @@ int _dotenv_parse_buf(*char p, int64 n, Map<string>* m) {
     int line = 1;
     int count = 0;
     int64 i = 0;
+    if (n >= 3 && (uint8)p[0] == 239 && (uint8)p[1] == 187 && (uint8)p[2] == 191) {   // a byte order mark
+        i = 3;
+    }
     let key: String;
     key.init(32);
     let value: String;

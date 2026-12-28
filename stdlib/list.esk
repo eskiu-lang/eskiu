@@ -239,7 +239,8 @@ int List_contains<T>(List<T>* self, T item, fn(*T, *T)->int eq) {
 }
 
 // Drop every element equal (under `eq`) to an earlier one, in place, keeping
-// the first occurrences in order. O(n^2) comparisons.
+// the first occurrences in order. O(n^2) comparisons: for thousands of elements use a
+// Set (<map>).
 void List_unique<T>(List<T>* self, fn(*T, *T)->int eq) {
     int kept = 0;
     for (i in 0..self.size) {

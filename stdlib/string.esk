@@ -602,7 +602,8 @@ void String_repeat(String* self, int64 n) {
         return;
     }
     const int64 one = self.len;
-    String_reserve(self, one * n + 1);
+    // a size past an int64 asks for more than there is, instead of wrapping to a small one
+    String_reserve(self, n > (9223372036854775807 - 1) / one ? 9223372036854775807 : one * n + 1);
     for (int64 k = 1; k < n; k++) {
         memcpy(self.data + k * one, self.data, one);
     }

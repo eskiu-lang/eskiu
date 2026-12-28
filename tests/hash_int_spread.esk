@@ -1,0 +1,18 @@
+// int_hash spreads keys that only differ in their high bits (packed ids): no quadratic map.
+import <io>;
+import <map>;
+import <time>;
+
+int main() {
+    HashMap<int, int> m;
+    HashMap_init<int, int>(&m, 16, int_hash, int_eq);
+    int64 t = time_monotonic_ms();
+    for (i in 0..30000) {
+        int k = i * 65536;
+        int created = 0;
+        HashMap_at<int, int>(&m, k, &created)[0] = i;
+    }
+    printf("%d %s\n", m.count, time_monotonic_ms() - t < 500 ? "fast" : "slow");
+    HashMap_free<int, int>(&m);
+    return 0;
+}
