@@ -390,7 +390,7 @@ void CodeGen::visit(IndexExpr* node) {
         llvm::Value* hi = toI64(indexAsI64(node->highIndex));
         if (safeChecks & SafeBounds) emitSliceBoundsCheck(lo, hi, baseLen, node);
         llvm::Value* len = builder->CreateSub(hi, lo);
-        llvm::Type* sliceTy = getTypeFromString(elemStr + "[]");
+        llvm::Type* sliceTy = getTypeFromString(ty::sliceOf(elemStr));
         llvm::Value* s = llvm::UndefValue::get(sliceTy);
         s = builder->CreateInsertValue(s, data, {0});
         s = builder->CreateInsertValue(s, len,  {1});

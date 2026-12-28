@@ -230,9 +230,7 @@ TypePtr EIRBuilder::getExprEirType(const Expr* expr) {
                 if (it != resolvedExprTypes->end()) {
                     std::string et = it->second;
                     if (!typeParamOverride.empty()) et = substType(et, typeParamOverride);
-                    if (et.size() >= 2 && et.substr(et.size() - 2) == "[]") {
-                        elemTy = toEirType(et.substr(0, et.size() - 2));
-                    }
+                    if (std::string el = ty::sliceElem(et); !el.empty()) elemTy = toEirType(el);
                 }
             }
             if (!elemTy) elemTy = Type::getI32();

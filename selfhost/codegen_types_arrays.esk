@@ -31,6 +31,15 @@ string cg_array_elem(string t) {
     return (string)buf;
 }
 
+// The slice type of `elem`s: a slice of rows `int[3]` is `int[][3]`.
+string cg_slice_of(string elem) {
+    if (cg_is_array(elem) == 0) {
+        return cg_cat(elem, "[]");
+    }
+    int at = cg_arr_open(elem);
+    return cg_cat(cg_cat(cg_sub_str(elem, 0, at), "[]"), cg_sub_str(elem, at, cg_strlen(elem)));
+}
+
 // The return type a lambda initializing a `t` value takes: a fn type's return, through
 // any array dimensions (`fn(int)->int[2]` holds fns returning int), else "".
 string cg_lam_ret_of(string t) {

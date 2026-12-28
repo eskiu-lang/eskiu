@@ -91,6 +91,12 @@ struct Type {
     }
 };
 
+// The spelling of a slice of `elem`s: `int` -> `int[]`, and a slice of rows `int[3]` is
+// `int[][3]`, its own bracket first.
+std::string sliceOf(const std::string& elem);
+// The element type of the slice type `t`, "" when it is not a slice (`int[2][]` is an array).
+std::string sliceElem(const std::string& t);
+
 // `s` with every type alias in it replaced by its target (`aliases`: name -> spelling),
 // recursively, inside pointers, arrays, template arguments and fn types: `Box<F>` with
 // `type F = int` is `Box<int>`. `s` itself is returned when it names no alias.

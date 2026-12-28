@@ -47,9 +47,11 @@ void eb_unify(EB* b, string pattern0, string concrete0, List<string>* tps, SMap*
         }
         return;
     }
-    if (et_len(pattern) > 2 && et_sfx(pattern, "[]") == 1) {
-        if (et_len(concrete) > 2 && et_sfx(concrete, "[]") == 1) {
-            eb_unify(b, et_sub(pattern, 0, et_len(pattern) - 2), et_sub(concrete, 0, et_len(concrete) - 2), tps, subs);
+    string pe = ast_slice_elem(pattern);
+    if (pe[0] != 0) {
+        string ce = ast_slice_elem(concrete);
+        if (ce[0] != 0) {
+            eb_unify(b, pe, ce, tps, subs);
         }
         return;
     }

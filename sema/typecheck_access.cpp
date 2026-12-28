@@ -120,7 +120,7 @@ void TypeChecker::visit(IndexExpr* node) {
     }
 
     // `base[lo..hi]` yields a slice of the element type; `base[i]` yields the element.
-    expressionTypes[node] = node->highIndex ? (elem + "[]") : elem;
+    expressionTypes[node] = node->highIndex ? ty::sliceOf(elem) : elem;
 }
 
 void TypeChecker::visit(MemberExpr* node) {

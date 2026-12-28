@@ -318,7 +318,7 @@ string sema_infer_type_raw(Sema* s, *ExprNode e) {
         string bc = sema_canon(s, bt);
         if (List_len<*ExprNode>(&e.kids) > 0) {           // a[lo..hi] → a slice of the elements
             if (sema_arr_bracket(bc) > 0 && sema_slice_elem(bc)[0] == 0) {
-                return sema_cat(sema_arr_elem(bc), "[]");
+                return sema_slice_of(sema_arr_elem(bc));
             }
             if (sema_slice_elem(bc)[0] != 0) {
                 return bc;
@@ -328,7 +328,7 @@ string sema_infer_type_raw(Sema* s, *ExprNode e) {
             }
             return "";
         }
-        if (sema_slice_elem(bc)[0] != 0 && sema_arr_bracket(bc) == sema_slen(bc) - 2) {
+        if (sema_slice_elem(bc)[0] != 0) {
             return sema_slice_elem(bc);
         }
         // A pointer to an array or slice (`int[]*`, from `*IS`) indexes its pointee.

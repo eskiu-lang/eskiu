@@ -270,7 +270,7 @@ string cg_etype_raw(Codegen* g, *ExprNode e) {
         }
         // `base[lo..hi]` (kids has the hi bound) is a slice of the element type.
         if (List_len<*ExprNode>(&e.kids) > 0) {
-            return cg_cat(elem, "[]");
+            return cg_slice_of(elem);
         }
         return elem;
     }

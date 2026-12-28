@@ -323,8 +323,9 @@ string eb_targs_name(string sval, List<string>* args) {
                 if (SMap_len(&b.tpo) > 0) {
                     et = ty_subst_type(et, &b.tpo);
                 }
-                if (et_sfx(et, "[]") == 1) {
-                    el = eb_type(b, et_sub(et, 0, et_len(et) - 2));
+                string se = ast_slice_elem(et);
+                if (se[0] != 0) {
+                    el = eb_type(b, se);
                 }
             }
             if (el == null) {

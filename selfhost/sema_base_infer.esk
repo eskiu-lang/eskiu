@@ -213,12 +213,22 @@ string sema_pointee(string t0) {
     return r;
 }
 
+// The slice type of `elem`s: "int" -> "int[]", and rows "int[3]" -> "int[][3]".
+string sema_slice_of(string elem) {
+    int at = sema_arr_bracket(elem);
+    int n = sema_slen(elem);
+    if (at < 0 || elem[n - 1] != ']') {
+        return sema_cat(elem, "[]");
+    }
+    return sema_cat(sema_cat(sema_sub_str(elem, 0, at), "[]"), sema_sub_str(elem, at, n));
+}
+
 // Element type of slice type `t` ("int[]" -> "int"), "" when not a slice.
 string sema_slice_elem(string t0) {
     string t = sema_strip_const(sema_strip_nullable(t0));
-    int n = sema_slen(t);
-    if (n > 2 && (int)t[n - 2] == 91 && (int)t[n - 1] == 93) {
-        return sema_sub_str(t, 0, n - 2);
+    int at = sema_arr_bracket(t);              // `int[][3]` is a slice of rows, `int[2][]` an array
+    if (at > 0 && t[at + 1] == ']' && t[sema_slen(t) - 1] == ']') {
+        return sema_arr_elem(t);
     }
     return "";
 }

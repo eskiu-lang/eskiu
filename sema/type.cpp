@@ -465,6 +465,23 @@ std::string Type::str() const {
     return out;
 }
 
+std::string sliceOf(const std::string& elem) {
+    Type e = Type::parse(elem);
+    if ((e.kind != Type::Kind::Array && e.kind != Type::Kind::Slice) || e.nullable) return elem + "[]";
+    Type s;
+    s.kind = Type::Kind::Slice;
+    s.leadingQuals = std::move(e.leadingQuals);
+    e.leadingQuals.clear();
+    s.elem = std::make_shared<Type>(std::move(e));
+    return s.str();
+}
+
+std::string sliceElem(const std::string& t) {
+    if (t.find("[]") == std::string::npos) return "";
+    Type s = Type::parse(t);
+    return s.kind == Type::Kind::Slice ? s.elem->str() : "";
+}
+
 Type Type::substitute(const std::map<std::string, std::string>& subs) const {
     // Full-string hit at this node (mirrors substType's `subs.find(t)` at every
     // recursion level): a param/named/decorated spelling present as a key wins.
