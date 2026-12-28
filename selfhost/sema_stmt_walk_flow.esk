@@ -538,11 +538,11 @@ void sema_stmt_forin(Sema* s, *StmtNode st, int k) {
                 sema_parse_targs(itc, &targs);
                 dt = sema_subst_params(dt, &lsd.type_params, &targs);
             }
-            while (dt[0] == '*') {
-                dt = sema_sub_str(dt, 1, sema_slen(dt));
-            }
-            while (sema_slen(dt) > 0 && dt[sema_slen(dt) - 1] == '*') {
-                dt = sema_sub_str(dt, 0, sema_slen(dt) - 1);
+            int dn = sema_slen(dt);        // one star: the elements of a List<*T> are pointers
+            if (dn > 0 && dt[dn - 1] == '*') {
+                dt = sema_sub_str(dt, 0, dn - 1);
+            } else if (dt[0] == '*') {
+                dt = sema_sub_str(dt, 1, dn);
             }
             st.resolved_elem = dt;
         }

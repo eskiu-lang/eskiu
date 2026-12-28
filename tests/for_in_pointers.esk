@@ -1,0 +1,37 @@
+// The elements of a List<*T> are pointers: a for-in binds each one as it is stored.
+extern int printf(string fmt, ...);
+import <list>;
+
+struct Node { int v; }
+struct Table { **Node data; int size; }
+
+int total<T>(*List<*T> l) {
+    int n = 0;
+    for (x in l) { n += x.v; }
+    return n;
+}
+
+int main() {
+    Node a;
+    a.v = 1;
+    Node b;
+    b.v = 2;
+    List<*Node> l;
+    l.init(2);
+    defer l.free();
+    l.push(&a);
+    l.push(&b);
+    for (x in l) { printf("%d\n", x.v); x.v += 10; }
+    printf("%d %d %d\n", a.v, b.v, total<Node>(&l));
+    *Node p = &b;
+    List<**Node> d;
+    d.init(1);
+    defer d.free();
+    d.push(&p);
+    for (q in d) { printf("%d\n", (*q).v); }
+    Table t;
+    t.data = l.data;
+    t.size = 2;
+    for (x in t) { printf("%d\n", x.v); }
+    return 0;
+}

@@ -66,6 +66,9 @@ public:
     bool        iterByRef = false;  // held there by a pointer to it: a List-like value that has an address
     bool        isArrayIter = false;
     std::string arrayDim;
+    // In a generic function: each checked instance's type arguments and element type (the
+    // async lowering generalizes them, as for a match binding).
+    std::vector<std::pair<std::map<std::string, std::string>, std::string>> instanceElemTypes;
     std::string label;   // labeled-loop name ("" = unlabeled)
 
     ForInStmt(std::string varName, ExprPtr iterable, StmtPtr body)
@@ -105,6 +108,8 @@ class ReturnStmt : public Stmt {
 public:
     ESKIU_NODE_KIND(ReturnStmt)
     ExprPtr value;
+    // An async function's `?` error exit (made by the lowering): it runs errdefers too.
+    bool errorExit = false;
 
     explicit ReturnStmt(ExprPtr val = nullptr) : value(std::move(val)) {}
 

@@ -238,8 +238,9 @@ void TypeChecker::visit(ForInStmt* node) {
                 if (f.name == "data") dataType = f.type;
             }
             if (hasSize && !dataType.empty()) {
-                while (!dataType.empty() && dataType.front() == '*') dataType = dataType.substr(1);
-                while (!dataType.empty() && dataType.back()  == '*') dataType.pop_back();
+                // One star: the elements of a List<*T> are pointers.
+                if (dataType.back() == '*') dataType.pop_back();
+                else if (dataType.front() == '*') dataType.erase(0, 1);
                 elemType = normalizeType(dataType);
             }
         }
@@ -250,6 +251,8 @@ void TypeChecker::visit(ForInStmt* node) {
         node->resolvedIterType = itType;
         node->iterByRef = itT.kind != ty::Type::Kind::Array && itT.kind != ty::Type::Kind::Slice
                           && !itT.isPointer() && hasAddress(node->iterable.get());
+    } else {
+        node->instanceElemTypes.push_back({instSubs, elemType});
     }
     dropAssignedIn(node->body.get()); markAddrTakenIn(node->body.get());   // later iterations see assignments in the body
     pushScope();
