@@ -1,0 +1,21 @@
+// A field and an element of a pointer-to-const type, in each spelling.
+extern int printf(string fmt, ...);
+struct Item { int n; int[3] arr; }
+struct Refs { const *Item a; const Item* b; const *int c; const *Item[2] many; }
+
+int main() {
+    Item it;
+    it.n = 5;
+    it.arr[1] = 6;
+    int k = 7;
+    Refs r;
+    r.a = &it;
+    r.b = &it;
+    r.c = &k;
+    r.many[1] = &it;
+    *Refs p = &r;
+    printf("%d %d %d\n", p.a.n, p.b.n, *p.c);
+    printf("%d %d %d\n", p.a.arr[1], (*r.b).arr[1], r.c[0]);
+    printf("%d\n", r.many[1].n);
+    return 0;
+}

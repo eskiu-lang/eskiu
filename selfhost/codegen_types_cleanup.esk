@@ -351,9 +351,19 @@ string cg_lltype(Codegen* g, string t) {
 
 // The pointee/base name of a pointer type, stripping '*' and spaces from BOTH ends
 // (Eskiu writes pointers either way: "*P" and "P*"). "*P"/"P*" -> "P".
+int cg_is_ptr_ty(string t);
 // `T*const` (a const pointer binding: `T* const`, `*T const`) as the plain `T*` it is to
 // codegen; the const only stops the binding's reassignment, which sema checks.
-string cg_drop_bind_const(string t) {
+string cg_drop_bind_const(string t0) {
+    string t = t0;
+    int a = 0;             // `const *T`, `const T*`: codegen has no use for the pointee's const
+    if (cg_is_ptr_ty(t) == 1 && t[0] == 'c' && t[1] == 'o' && t[2] == 'n' && t[3] == 's' && t[4] == 't' && t[5] == ' ') {
+        a = 6;
+        while (t[a] == ' ') {
+            a = a + 1;
+        }
+        t = cg_sub_str(t, a, cg_strlen(t));
+    }
     int b = 0;
     while (t[b] != 0) {
         b = b + 1;
