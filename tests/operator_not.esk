@@ -9,7 +9,7 @@ int main() {
     A a = A{ 5 };
     A b = !a;
     A c = ~a * a;
-    let d = !!a;
+    A d = !!a;
     *A p = null;
     bool none = !p;
     printf("%d %d %d %d %d\n", b.v, c.v, (!a).v, d.v, none);
