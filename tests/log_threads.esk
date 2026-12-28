@@ -1,0 +1,50 @@
+// Four threads log to a file that rotates: every line whole, in the file or its rotated ones.
+import <io>;
+import <fs>;
+import <log>;
+import <threading>;
+
+void writer(int id) {
+    for (i in 0..2000) log_info("thread %d line %d end", id, i);
+}
+
+int main() {
+    String dir;
+    fs_temp_dir("eskiu_log", &dir);
+    String path;
+    path.format("%s/a.log", dir.cstr());
+    log_set_file(path.cstr());
+    log_set_rotation(20000, 100);
+    *void[4] t;
+    for (k in 0..4) {
+        int id = k;
+        t[k] = thread_create(void() { writer(id); });
+    }
+    for (k in 0..4) thread_join(t[k]);
+    log_set_stderr();
+    int lines = 0;
+    int whole = 0;
+    List<String> files;
+    fs_list_dir(dir.cstr(), &files);
+    for (f in 0..files.size) {
+        String p;
+        p.format("%s/%s", dir.cstr(), files.data[f].cstr());
+        String text;
+        fs_read_text(p.cstr(), &text);
+        List<String> rows;
+        text.lines(&rows);
+        for (r in 0..rows.size) {
+            lines++;
+            if (rows.data[r].ends_with(" end") && rows.data[r].find("thread ", 0) == 31) whole++;
+        }
+        fs_list_free(&rows);
+        text.free();
+        p.free();
+    }
+    printf("%d %d\n", lines, whole);
+    fs_list_free(&files);
+    fs_remove_all(dir.cstr());
+    path.free();
+    dir.free();
+    return 0;
+}

@@ -32,7 +32,10 @@
 // (PATH.1 to PATH.2 and so on, the oldest past PATH.keep removed) and starts
 // a new PATH. keep 0 truncates PATH instead of keeping old files. A single
 // line longer than max_bytes still goes whole into a fresh file.
+//
+// Every thread may log: lines go out one at a time, also while the file rotates.
 
+import <atomic>;
 import <c/stdio>;   // fopen, fclose
 import <term>;
 import <time>;
@@ -122,6 +125,19 @@ int log_enabled(int level) {
     return level >= log_level() && level < LOG_OFF ? 1 : 0;
 }
 
+int _log_busy = 0;
+
+// One thread at a time uses the destination. Held only for a write or a rotation.
+void _log_lock() {
+    while (!atomic_cas(&_log_busy, 0, 1)) {
+        time_sleep_ms(0);
+    }
+}
+
+void _log_unlock() {
+    atomic_store(&_log_busy, 0);
+}
+
 // Append to the file at `path` (created if missing) instead of stderr.
 // 0, or -1 if it cannot be opened (the destination is then unchanged).
 int log_set_file(string path) {
@@ -129,6 +145,8 @@ int log_set_file(string path) {
     if (fp == null) {
         return -1;
     }
+    _log_lock();
+    defer _log_unlock();
     if (_log_fp != null) {
         fclose(_log_fp);
     }
@@ -145,6 +163,8 @@ int log_set_file(string path) {
 
 // Write to stderr again (closing a file set with log_set_file).
 void log_set_stderr() {
+    _log_lock();
+    defer _log_unlock();
     if (_log_fp != null) {
         fclose(_log_fp);
     }
@@ -293,6 +313,9 @@ void _log_emit(int level, String* msg) {
     }
     let line: String;
     line.init(msg.len + 48);
+    defer line.free();
+    _log_lock();
+    defer _log_unlock();
     if (_log_time != LOG_TIME_NONE) {
         _log_timestamp(&line);
         line.push(' ');
@@ -330,7 +353,6 @@ void _log_emit(int level, String* msg) {
         fwrite((*void)line.data, 1, line.len, err);
         fflush(err);
     }
-    line.free();
 }
 
 // After a first vsnprintf into `m` that reported `n` bytes: 1 when the text did
