@@ -50,6 +50,7 @@ int _map_streq(*char a, string b) {
     return a[i] == b[i] ? 1 : 0;
 }
 
+// A copy of the text `s`, to free with `free`.
 *char map_dup(string s) {
     const int n = strlen(s);
     *char d = alloc<char>(n + 1);
@@ -57,6 +58,7 @@ int _map_streq(*char a, string b) {
     return d;
 }
 
+// An empty map with room for some `cap` keys (at least 8). Release it with Map_free.
 void Map_init<V>(Map<V>* m, int cap) {
     if (cap < 8) {
         cap = 8;
@@ -68,6 +70,7 @@ void Map_init<V>(Map<V>* m, int cap) {
     m.count = 0;
 }
 
+// Release the map and its copies of the keys. What the values point to is not freed.
 void Map_free<V>(Map<V>* m) {
     for (i in 0..m.cap) {
         if (m.keys[i] != null) {
@@ -277,6 +280,8 @@ struct HashMap<K, V> {
     fn(*K, *K)->int eq;
 }
 
+// An empty map keyed on `K` by `hash` and `eq` (1 when equal): int_hash and int_eq, cstr_hash and
+// cstr_eq, or your own. Release it with HashMap_free.
 void HashMap_init<K, V>(HashMap<K, V>* m, int cap,
                         fn(*K)->uint64 hash, fn(*K, *K)->int eq) {
     if (cap < 8) {
@@ -291,6 +296,7 @@ void HashMap_init<K, V>(HashMap<K, V>* m, int cap,
     m.eq = eq;
 }
 
+// Release the map. What keys and values point to is not freed.
 void HashMap_free<K, V>(HashMap<K, V>* m) {
     free((*void)m.keys);
     free((*void)m.vals);
@@ -383,6 +389,7 @@ uint64 int_hash(*int k) {
     return h ^ (h >> 32);
 }
 
+// 1 when both ints are equal, else 0.
 int int_eq(*int a, *int b) {
     return a[0] == b[0] ? 1 : 0;
 }
@@ -398,6 +405,7 @@ uint64 cstr_hash(*string k) {
     return h;
 }
 
+// 1 when both strings have the same text, else 0.
 int cstr_eq(*string a, *string b) {
     return _map_streq((*char)a[0], b[0]);
 }
@@ -507,10 +515,12 @@ struct Set<T> {
     HashMap<T, uint8> table;
 }
 
+// An empty set, compared by `hash` and `eq` as HashMap_init does. Release it with Set_free.
 void Set_init<T>(Set<T>* s, int cap, fn(*T)->uint64 hash, fn(*T, *T)->int eq) {
     HashMap_init<T, uint8>(&s.table, cap, hash, eq);
 }
 
+// Release the set. What the items point to is not freed.
 void Set_free<T>(Set<T>* s) {
     HashMap_free<T, uint8>(&s.table);
 }

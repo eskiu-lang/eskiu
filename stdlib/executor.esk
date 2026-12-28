@@ -18,6 +18,7 @@ import <atomic>;
 import <mem>;
 import <eventloop>;
 import <threading>;
+import <future>;
 
 #ifdef _WIN32
 // WSAPoll (the Windows <eventloop>) only takes sockets, so the wake channel is a UDP
@@ -193,6 +194,40 @@ void Executor_stop(Executor* ex) {
     _ex_wake_send(ex);
 }
 
+// Run the executor until `f` finishes; frees `f` and returns its value, or throws the
+// exception it failed with. For the thread that owns the executor, outside its callbacks:
+//
+//   int n = Executor_block_on(ex, count_rows(ex.lp));
+T Executor_block_on<T>(Executor* ex, Future<T>* f) {
+    if (Future_poll<T>(f, void() {
+        Executor_schedule(ex, void() {
+            Executor_stop(ex);
+        });
+    }) == 0) {
+        Executor_run(ex);
+    }
+    return _ex_take<T>(f);
+}
+
+// The same over an event loop that has no executor: `f` must finish on this thread.
+T EventLoop_block_on<T>(EventLoop* lp, Future<T>* f) {
+    if (Future_poll<T>(f, void() {
+        EventLoop_stop(lp);
+    }) == 0) {
+        EventLoop_run(lp);
+    }
+    return _ex_take<T>(f);
+}
+
+T _ex_take<T>(Future<T>* f) {
+    Future_check<T>(f);
+    T v = f.value;
+    Future_free_polled<T>(f);
+    return v;
+}
+
+// Release the executor and its event loop, with the wakers that never ran. Not while another
+// thread may still schedule.
 void Executor_free(Executor* ex) {
     ex.lp.del_free(ex.wake_r);       // free the drain-callback env too
     _ex_wake_close(ex);              // the self-pipe

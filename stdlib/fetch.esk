@@ -213,6 +213,8 @@ struct FetchOptions {
     *int64 body_sent;        // the body's bytes sent so far, stored as they go (null: not kept)
 }
 
+// The defaults: GET, a 30 s limit, up to 10 redirects, a 64 MiB response cap and verified
+// certificates. Release them with FetchOptions_free.
 void FetchOptions_init(FetchOptions* self) {
     String_from(&self.method, "GET");
     String_init(&self.headers, 64);
@@ -229,6 +231,7 @@ void FetchOptions_init(FetchOptions* self) {
     self.body_sent = null;
 }
 
+// Release the options, once the request that uses them returned.
 void FetchOptions_free(FetchOptions* self) {
     String_free(&self.method);
     String_free(&self.headers);
@@ -292,6 +295,7 @@ struct Response {
     int redirects;   // redirects followed
 }
 
+// An empty response, with status 0. The fetch functions return one already initialized.
 void Response_init(Response* self) {
     self.status = 0;
     String_init(&self.reason, 16);
@@ -301,6 +305,7 @@ void Response_init(Response* self) {
     self.redirects = 0;
 }
 
+// Release the headers, the body and the URL.
 void Response_free(Response* self) {
     String_free(&self.reason);
     String_free(&self.headers);

@@ -45,10 +45,12 @@ import <result>;
     return _fs_fopen(path, mode);
 }
 
+// Close the file, writing what is still buffered.
 void fs_close(*void fp) {
     fclose(fp);
 }
 
+// Hand what is buffered to the system.
 void fs_flush(*void fp) {
     fflush(fp);
 }
@@ -67,10 +69,12 @@ int64 fs_read(*void fp, *uint8 buf, int64 n) {
 
 // ── Write ─────────────────────────────────────────────────────────────────
 
+// Write `n` bytes. Returns how many were written; fewer than `n` is an error.
 int64 fs_write(*void fp, *uint8 buf, int64 n) {
     return fwrite(buf, 1, n, fp);
 }
 
+// Write a string, without adding a newline. Negative on error.
 int fs_puts(*void fp, string s) {
     return fputs(s, fp);
 }
@@ -82,6 +86,7 @@ int fs_seek(*void fp, int64 offset, int whence) {
     return fseek(fp, offset, whence);
 }
 
+// The current position in bytes, or -1 on error.
 int64 fs_tell(*void fp) {
     return ftell(fp);
 }
@@ -174,10 +179,12 @@ int fs_write_all(string path, *uint8 buf, int64 n) {
 
 // ── EOF / error checks ────────────────────────────────────────────────────
 
+// Nonzero once a read went past the end of the file.
 int fs_eof(*void fp) {
     return feof(fp);
 }
 
+// Nonzero once a read or a write failed.
 int fs_error(*void fp) {
     return ferror(fp);
 }

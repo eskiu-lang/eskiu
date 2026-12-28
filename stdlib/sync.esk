@@ -1,0 +1,183 @@
+// sync.esk: waits with a time limit, and a queue that hands values from some threads to
+// others. The locks are in <threading>; a channel between async tasks is in <channel>.
+//
+//   import <sync>;
+//   ThreadQueue<int> jobs;
+//   jobs.init(64);
+//   *ThreadQueue<int> q = &jobs;
+//   *void t = thread_create(void() {
+//       int job = 0;
+//       while (q.pop(&job)) { work(job); }
+//   });
+//   jobs.push(1);
+//   jobs.close();          // pop returns false once the queue is empty
+//   thread_join(t);
+//   jobs.free();
+
+import <mem>;
+import <time>;
+import <threading>;
+
+struct _sync_timespec {
+    int64 sec;
+    int64 nsec;
+}
+
+extern int pthread_cond_timedwait(*void c, *void m, *void until);
+
+// Cond_wait for at most `ms` milliseconds: false when the time ran out. As with Cond_wait,
+// the mutex is held on return and the condition has to be checked again: a wait may end with
+// no signal. It follows the system's clock, so changing the date changes the wait.
+bool Cond_wait_ms(Cond* self, Mutex* m, int64 ms) {
+    const int64 until = time_now_ms() + (ms < 0 ? 0 : ms);
+    _sync_timespec ts;
+    ts.sec = until / 1000;
+    ts.nsec = (until % 1000) * 1000000;
+    return pthread_cond_timedwait((*void)self, (*void)m, (*void)&ts) == 0;
+}
+
+// Sem_wait for at most `ms` milliseconds: false, with nothing taken, when the time ran out.
+bool Sem_wait_ms(Sem* self, int64 ms) {
+    const int64 end = time_monotonic_ms() + ms;
+    self.m.lock();
+    defer self.m.unlock();
+    while (self.count <= 0) {
+        const int64 left = end - time_monotonic_ms();
+        if (left <= 0) {
+            return false;
+        }
+        self.c.wait_ms(&self.m, left);
+    }
+    self.count--;
+    return true;
+}
+
+// A bounded queue any number of threads may push to and pop from. Values come out in the
+// order they went in. Pass its address to the threads.
+struct ThreadQueue<T> {
+    *T _buf;
+    int _cap;
+    int _head;
+    int _count;
+    bool _closed;
+    Mutex _m;
+    Cond _items;     // signaled when a value arrives
+    Cond _room;      // signaled when a value leaves
+}
+
+// An empty queue that holds up to `cap` values (at least 1).
+void ThreadQueue_init<T>(ThreadQueue<T>* self, int cap) {
+    self._cap = cap < 1 ? 1 : cap;
+    self._buf = alloc<T>(self._cap);
+    self._head = 0;
+    self._count = 0;
+    self._closed = false;
+    self._m.init();
+    self._items.init();
+    self._room.init();
+}
+
+void _tq_put<T>(ThreadQueue<T>* self, T item) {
+    self._buf[(int)(((int64)self._head + (int64)self._count) % (int64)self._cap)] = item;
+    self._count++;
+    self._items.signal();
+}
+
+void _tq_take<T>(ThreadQueue<T>* self, *T out) {
+    out[0] = self._buf[self._head];
+    self._head = (self._head + 1) % self._cap;
+    self._count--;
+    self._room.signal();
+}
+
+// Add a value, waiting while the queue is full. False, with nothing added, once it is closed.
+bool ThreadQueue_push<T>(ThreadQueue<T>* self, T item) {
+    self._m.lock();
+    defer self._m.unlock();
+    while (self._count == self._cap && !self._closed) {
+        self._room.wait(&self._m);
+    }
+    if (self._closed) {
+        return false;
+    }
+    _tq_put<T>(self, item);
+    return true;
+}
+
+// Add a value without waiting: false when the queue is full or closed.
+bool ThreadQueue_try_push<T>(ThreadQueue<T>* self, T item) {
+    self._m.lock();
+    defer self._m.unlock();
+    if (self._closed || self._count == self._cap) {
+        return false;
+    }
+    _tq_put<T>(self, item);
+    return true;
+}
+
+// Take the oldest value, waiting for one. False once the queue is closed and empty.
+bool ThreadQueue_pop<T>(ThreadQueue<T>* self, *T out) {
+    self._m.lock();
+    defer self._m.unlock();
+    while (self._count == 0 && !self._closed) {
+        self._items.wait(&self._m);
+    }
+    if (self._count == 0) {
+        return false;
+    }
+    _tq_take<T>(self, out);
+    return true;
+}
+
+// ThreadQueue_pop for at most `ms` milliseconds (0 does not wait): false when no value
+// arrived. ThreadQueue_done tells a closed queue from a slow one.
+bool ThreadQueue_pop_ms<T>(ThreadQueue<T>* self, *T out, int64 ms) {
+    const int64 end = time_monotonic_ms() + ms;
+    self._m.lock();
+    defer self._m.unlock();
+    while (self._count == 0 && !self._closed) {
+        const int64 left = end - time_monotonic_ms();
+        if (left <= 0) {
+            return false;
+        }
+        self._items.wait_ms(&self._m, left);
+    }
+    if (self._count == 0) {
+        return false;
+    }
+    _tq_take<T>(self, out);
+    return true;
+}
+
+// How many values wait in the queue now.
+int ThreadQueue_len<T>(ThreadQueue<T>* self) {
+    self._m.lock();
+    defer self._m.unlock();
+    return self._count;
+}
+
+// Whether the queue is closed and empty: no value will come out of it.
+bool ThreadQueue_done<T>(ThreadQueue<T>* self) {
+    self._m.lock();
+    defer self._m.unlock();
+    return self._closed && self._count == 0;
+}
+
+// Take no more values. The ones inside may still be popped, and every thread that waits
+// wakes up.
+void ThreadQueue_close<T>(ThreadQueue<T>* self) {
+    self._m.lock();
+    defer self._m.unlock();
+    self._closed = true;
+    self._items.broadcast();
+    self._room.broadcast();
+}
+
+// Release the queue once no thread uses it. The values still inside are not freed.
+void ThreadQueue_free<T>(ThreadQueue<T>* self) {
+    self._items.destroy();
+    self._room.destroy();
+    self._m.destroy();
+    free((*void)self._buf);
+    self._buf = null;
+}

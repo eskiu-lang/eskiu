@@ -113,6 +113,7 @@ Future<int>* net_readable_async(EventLoop* lp, int fd) {
     return f;
 }
 
+// Complete once `fd` is writable, as net_readable_async.
 Future<int>* net_writable_async(EventLoop* lp, int fd) {
     Future<int>* f = future_new<int>();
     const int reg = _el_add_writer(lp, fd, void(EventLoop* l, int wfd) {

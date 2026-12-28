@@ -8,17 +8,21 @@
 //   if (Option_is_some<int>(&o)) { int v = Option_unwrap_or<int>(&o, 0); }
 //   match o { Some(v) -> ...; None -> ...; }
 
+// A value or nothing.
 enum Option<T> {
     None,
     Some(T),
 }
 
+// One of two values, of different types.
 enum Either<A, B> {
     Left(A),
     Right(B),
 }
 
 // ── Option helpers ──────────────────────────────────────────────────────────
+
+// Whether it holds a value.
 bool Option_is_some<T>(Option<T>* o) {
     match *o {
         Some(v) -> return true;
@@ -26,6 +30,7 @@ bool Option_is_some<T>(Option<T>* o) {
     }
 }
 
+// Whether it holds nothing.
 bool Option_is_none<T>(Option<T>* o) {
     match *o {
         Some(v) -> return false;

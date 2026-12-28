@@ -36,42 +36,53 @@ struct Mutex {
     int64[8] _opaque;
 }
 
+// A condition variable: threads wait on it, holding a Mutex, until another one signals.
 struct Cond {
     int64[6] _opaque;
 }
 
+// Prepare the mutex. Release it with Mutex_destroy.
 void Mutex_init(Mutex* self) {
     pthread_mutex_init((*void)self, null);
 }
 
+// Take the mutex, waiting while another thread has it. Not recursive.
 void Mutex_lock(Mutex* self) {
     pthread_mutex_lock((*void)self);
 }
 
+// Release the mutex, from the thread that took it.
 void Mutex_unlock(Mutex* self) {
     pthread_mutex_unlock((*void)self);
 }
 
+// Release the mutex once no thread uses it.
 void Mutex_destroy(Mutex* self) {
     pthread_mutex_destroy((*void)self);
 }
 
+// Prepare the condition. Release it with Cond_destroy.
 void Cond_init(Cond* self) {
     pthread_cond_init((*void)self, null);
 }
 
+// Release `m`, wait for a signal and take `m` again. It may return with no signal, so wait in a loop
+// that checks the condition. Cond_wait_ms (<sync>) has a time limit.
 void Cond_wait(Cond* self, Mutex* m) {
     pthread_cond_wait((*void)self, (*void)m);
 }
 
+// Wake one waiting thread, if any.
 void Cond_signal(Cond* self) {
     pthread_cond_signal((*void)self);
 }
 
+// Wake every waiting thread.
 void Cond_broadcast(Cond* self) {
     pthread_cond_broadcast((*void)self);
 }
 
+// Release the condition once no thread uses it.
 void Cond_destroy(Cond* self) {
     pthread_cond_destroy((*void)self);
 }
@@ -84,6 +95,7 @@ struct Sem {
     int count;
 }
 
+// A semaphore with that count. Release it with Sem_destroy.
 void Sem_init(Sem* self, int initial) {
     self.m.init();
     self.c.init();
@@ -108,6 +120,7 @@ void Sem_post(Sem* self) {
     self.c.signal();
 }
 
+// Release the semaphore once no thread uses it.
 void Sem_destroy(Sem* self) {
     self.c.destroy();
     self.m.destroy();

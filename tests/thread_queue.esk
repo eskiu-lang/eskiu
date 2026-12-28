@@ -1,0 +1,52 @@
+// ThreadQueue between threads, and the waits with a time limit.
+import <io>;
+import <sync>;
+
+int main() {
+    ThreadQueue<int> tq;
+    tq.init(4);
+    *ThreadQueue<int> q = &tq;
+    int64[3] sums = {0, 0, 0};
+    *int64 sp = &sums[0];
+    *void[3] workers;
+    for (w in 0..3) {
+        workers[w] = thread_create(void() {
+            int x = 0;
+            while (q.pop(&x)) { sp[w] += x; }
+        });
+    }
+    *void[2] makers;
+    for (k in 0..2) {
+        makers[k] = thread_create(void() {
+            for (i in 1..1001) { q.push(i); }
+        });
+    }
+    for (k in 0..2) { thread_join(makers[k]); }
+    tq.close();
+    for (w in 0..3) { thread_join(workers[w]); }
+    printf("%lld done=%d push=%d\n", sums[0] + sums[1] + sums[2], tq.done(), tq.push(1));
+    tq.free();
+
+    ThreadQueue<string> names;
+    names.init(2);
+    string n = "none";
+    int64 t0 = time_monotonic_ms();
+    bool got = names.pop_ms(&n, 30);
+    int64 dt = time_monotonic_ms() - t0;
+    printf("%d %d %s\n", got, dt >= 25 && dt < 5000, n);
+    printf("%d %d %d len=%d\n", names.try_push("a"), names.try_push("b"), names.try_push("c"), names.len());
+    names.close();
+    got = names.pop_ms(&n, 0);
+    printf("%d %s done=%d\n", got, n, names.done());
+    names.free();
+
+    Sem s;
+    s.init(0);
+    *Sem sem = &s;
+    printf("%d ", s.wait_ms(20));
+    *void t = thread_create(void() { time_sleep_ms(20); sem.post(); });
+    printf("%d\n", s.wait_ms(5000));
+    thread_join(t);
+    s.destroy();
+    return 0;
+}

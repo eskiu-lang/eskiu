@@ -11,6 +11,7 @@ struct Result<T, E> {
 //   Result<int, string> Ok<T, E>(T value) { ... }
 //   Result<int, string> Err<T, E>(E msg)  { ... }
 
+// A Result that holds a value.
 Result<T, E> Ok<T, E>(T value) {
     let r: Result<T, E>;
     r.ok = 1;
@@ -18,6 +19,7 @@ Result<T, E> Ok<T, E>(T value) {
     return r;
 }
 
+// A Result that holds an error.
 Result<T, E> Err<T, E>(E msg) {
     let r: Result<T, E>;
     r.ok = 0;

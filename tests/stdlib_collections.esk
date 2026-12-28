@@ -1,0 +1,66 @@
+// List_extend, the stable sort, Rng_shuffle and path_clean.
+import <io>;
+import <list>;
+import <sort>;
+import <random>;
+import <path>;
+
+struct Item { int key; int seq; }
+
+int by_key(*Item a, *Item b) { return a.key - b.key; }
+
+int main() {
+    List<int> a;
+    a.init(1);
+    defer a.free();
+    a.push(1);
+    a.push(2);
+    a.extend(&a);
+    a.extend(&a);
+    for (x in &a) { printf("%d", x); }
+    printf("\n");
+
+    Rng r;
+    r.seed(7);
+    int[9] ns = {0, 1, 2, 16, 17, 33, 100, 1000, 4097};
+    for (n in ns) {
+        List<Item> items;
+        items.init(8);
+        for (i in 0..n) { items.push(Item{ (int)r.below(10), i }); }
+        items.sort_stable_by(by_key);
+        bool ok = items.size == n;
+        for (i in 1..n) {
+            Item p = items.get(i - 1);
+            Item q = items.get(i);
+            if (p.key > q.key || (p.key == q.key && p.seq >= q.seq)) { ok = false; }
+        }
+        printf("%d:%d ", n, ok);
+        items.free();
+    }
+    printf("\n");
+
+    int[8] v = {0, 1, 2, 3, 4, 5, 6, 7};
+    Rng_shuffle(&r, &v[0], 8);
+    int seen = 0;
+    int moved = 0;
+    for (i in 0..8) {
+        seen |= 1 << v[i];
+        if (v[i] != i) { moved++; }
+    }
+    printf("%d %d\n", seen, moved > 0);
+    Rng_shuffle(&r, &v[0], 0);
+
+    String o;
+    defer o.free();
+    string[18] ps = {"", ".", "/", "//", "a", "a/", "a//b/../c/.", "/../x", "../../a", "a/../..", "a/../../b/..", "/a/b/../../..",
+               "./a/./b", "..", "../..//c/../d", "a/b/../../.", "..a/...", "/a/.."};
+    for (p in ps) {
+        path_clean(&o, p);
+        printf("[%s] ", o.cstr());
+    }
+    o.clear();
+    o.append("x//y/..");
+    path_clean(&o, o.cstr());
+    printf("[%s]\n", o.cstr());
+    return 0;
+}

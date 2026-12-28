@@ -9,6 +9,8 @@ struct List<T> {
     int cap;
 }
 
+// An empty list with room for `initial_cap` elements (at least 4). A zeroed List is a valid empty
+// one too, so this is only needed to reserve room. Release it with List_free.
 void List_init<T>(List<T>* self, int initial_cap) {
     const int cap = initial_cap < 4 ? 4 : initial_cap;
     self.data = alloc<T>(cap);
@@ -16,6 +18,7 @@ void List_init<T>(List<T>* self, int initial_cap) {
     self.cap = cap;
 }
 
+// Add an element at the end.
 void List_push<T>(List<T>* self, T item) {
     if (self.size >= self.cap) {
         const int new_cap = self.cap * 2 < 4 ? 4 : self.cap * 2;
@@ -31,10 +34,12 @@ void List_push<T>(List<T>* self, T item) {
     self.size++;
 }
 
+// The element at `i`, from 0. The index is not checked: it must be under List_len.
 T List_get<T>(List<T>* self, int i) {
     return self.data[i];
 }
 
+// Replace the element at `i`, which must be under List_len.
 void List_set<T>(List<T>* self, int i, T item) {
     self.data[i] = item;
 }
@@ -91,6 +96,7 @@ void List_remove<T>(List<T>* self, int i) {
     self.size--;
 }
 
+// The number of elements.
 int List_len<T>(List<T>* self) {
     return self.size;
 }
@@ -170,6 +176,15 @@ void List_slice<T>(List<T>* self, int start, int end, List<T>* out) {
     }
     for (int i = start; i < end; i++) {
         List_push<T>(out, self.data[i]);
+    }
+}
+
+// Append every element of `other`, which may be `self`.
+void List_extend<T>(List<T>* self, List<T>* other) {
+    const int n = other.size;
+    List_reserve<T>(self, self.size + n);
+    for (i in 0..n) {
+        List_push<T>(self, other.data[i]);
     }
 }
 

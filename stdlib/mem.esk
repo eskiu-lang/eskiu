@@ -12,6 +12,7 @@ import <c/string>;   // memcpy, memset, strlen, strcmp, ...
 #ifdef __ESKIU_FREESTANDING__
 extern *void esk_alloc(int64 nbytes);
 extern void esk_free(*void p);
+// Memory for `n` elements, zeroed; release it with `free`.
 must_use *T alloc<T>(int64 n) {
     return (*T)esk_alloc(n * sizeof(T));
 }
@@ -22,6 +23,7 @@ void free(*void p) {
 #else
 extern *void calloc(size_t count, size_t size);
 extern void free(*void p);
+// Memory for `n` elements, zeroed; release it with `free`.
 must_use *T alloc<T>(int64 n) {
     return (*T)calloc(n, sizeof(T));
 }

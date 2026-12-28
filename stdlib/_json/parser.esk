@@ -554,6 +554,7 @@ struct JsonDoc {
     _JArena _arena;
 }
 
+// Parse `src` into a JsonDoc.
 JsonDoc json_parse_doc(string src) {
     let d: JsonDoc;
     let p: _JParser;
@@ -580,6 +581,7 @@ JsonDoc json_parse_doc(string src) {
     return d;
 }
 
+// Release the document with all its nodes and strings.
 void JsonDoc_free(JsonDoc* d) {
     _jarena_free(&d._arena);
     d.root = null;

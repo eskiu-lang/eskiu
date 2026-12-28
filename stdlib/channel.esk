@@ -30,6 +30,7 @@ struct Chan<T> {
     Future<T>* waiter;    // a parked receiver's future, or null
 }
 
+// A channel that buffers up to `cap` values. Release it with Chan_free.
 Chan<T>* chan_new<T>(int cap) {
     Chan<T>* ch = alloc<Chan<T>>(1);
     ch.buf = alloc<T>(cap);

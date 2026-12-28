@@ -244,26 +244,34 @@ int _net_io_len(int64 n) {
     return n > 1073741824 ? 1073741824 : (int)n;
 }
 
+// Send up to `n` bytes. Returns how many were taken, which may be fewer, or -1; a closed peer is
+// an error, not a signal.
 int64 net_send(int fd, *void buf, int64 n) {
     return (int64)send(fd, buf, _net_io_len(n), _NET_MSG_NOSIGNAL);
 }
 
+// Receive up to `n` bytes, waiting for the first. 0 when the peer closed, -1 on error.
 int64 net_recv(int fd, *void buf, int64 n) {
     return (int64)recv(fd, buf, _net_io_len(n), 0);
 }
 #else
+// Send up to `n` bytes. Returns how many were taken, which may be fewer, or -1; a closed peer is
+// an error, not a signal.
 int64 net_send(int fd, *void buf, int64 n) {
     return send(fd, buf, n, _NET_MSG_NOSIGNAL);
 }
 
+// Receive up to `n` bytes, waiting for the first. 0 when the peer closed, -1 on error.
 int64 net_recv(int fd, *void buf, int64 n) {
     return recv(fd, buf, n, 0);
 }
 #endif
+// Send the text `s`, as net_send.
 int64 net_send_str(int fd, string s) {
     return net_send(fd, (*void)s, strlen(s));
 }
 
+// Close the socket.
 void net_close(int fd) {
     _net_close_fd(fd);
 }
@@ -373,10 +381,12 @@ int _net_set_timeo(int fd, int opt, int64 ms) {
 #endif
 }
 
+// Limit how long a net_recv on `fd` waits. 0, or -1 on error.
 int net_set_recv_timeout(int fd, int64 ms) {
     return _net_set_timeo(fd, _NET_SO_RCVTIMEO, ms);
 }
 
+// Limit how long a net_send on `fd` waits. 0, or -1 on error.
 int net_set_send_timeout(int fd, int64 ms) {
     return _net_set_timeo(fd, _NET_SO_SNDTIMEO, ms);
 }

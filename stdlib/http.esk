@@ -25,6 +25,7 @@ struct HttpRequest {
     String body;
 }
 
+// An empty request. Release it with HttpRequest_free.
 void HttpRequest_init(HttpRequest* self) {
     self.method.init(8);
     self.path.init(32);
@@ -33,6 +34,7 @@ void HttpRequest_init(HttpRequest* self) {
     self.body.init(64);
 }
 
+// Release the strings of the request.
 void HttpRequest_free(HttpRequest* self) {
     self.method.free();
     self.path.free();

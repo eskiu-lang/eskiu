@@ -20,12 +20,14 @@ extern int64 GetTickCount64();
 extern void Sleep(int ms);
 extern void GetSystemTimeAsFileTime(*int64 ft);
 
+// Milliseconds since 1970-01-01 UTC, by the system's clock.
 int64 time_now_ms() {
     let ft: int64 = 0;
     GetSystemTimeAsFileTime(&ft);
     return (ft - 116444736000000000) / 10000;      // 100ns -> ms
 }
 
+// Seconds since 1970-01-01 UTC, by the system's clock.
 int64 time_now_s() {
     let ft: int64 = 0;
     GetSystemTimeAsFileTime(&ft);
@@ -36,6 +38,7 @@ int64 time_monotonic_ms() {   // ms since boot, monotonic
     return GetTickCount64();
 }
 
+// Sleep that many milliseconds; zero or less returns at once.
 void time_sleep_ms(int64 ms) {
     if (ms > 0) {   // as an int, a negative time (or one past its range) would be INFINITE
         Sleep(ms > 2147483647 ? 2147483647 : (int)ms);
@@ -105,6 +108,7 @@ void time_sleep_ms(int64 ms) {
 // int, about +/-2.1 billion years). UTC only; there is no timezone or
 // leap-second handling.
 
+// A date and time in calendar fields.
 struct DateTime {
     int year;
     int month;      // 1..12
@@ -219,9 +223,10 @@ void DateTime_format_iso(DateTime* dt, String* out) {
 // Specifiers (both directions): %Y year, %m month 01-12, %d day 01-31, %H hour
 // 00-23, %M minute, %S second, %j day of the year 001-366, %a/%A weekday name
 // (Sun / Sunday), %b/%B month name (Jan / January), %Z zone name, %z offset
-// (+hhmm), %s seconds since the epoch, %F = %Y-%m-%d, %T = %H:%M:%S, %% a
-// percent sign. Names are English whatever the C locale. TIME_LOCAL uses the
-// system time zone (TZ on POSIX, re-read on every call); TIME_UTC prints "UTC"
+// (+hhmm), %s seconds since the epoch, %F = %Y-%m-%d, %T = %H:%M:%S, %y year of
+// the century 00-99 (read as 1969 to 2068), %e day padded with a space, %I hour
+// 01-12 with %p AM or PM, %% a percent sign. Names are English whatever the C
+// locale. TIME_LOCAL uses the system time zone (TZ on POSIX, re-read on every call); TIME_UTC prints "UTC"
 // for %Z and "+0000" for %z.
 
 const int TIME_UTC = 0;
@@ -330,6 +335,21 @@ int _time_format_into(String* out, string fmt, int64 t, DateTime* dt, int off, i
         else if (k == 'H') {
             _time_pad(out, dt.hour, 2);
         }
+        else if (k == 'y') {
+            _time_pad(out, (dt.year % 100 + 100) % 100, 2);
+        }
+        else if (k == 'e') {
+            if (dt.day < 10) {
+                out.push(' ');
+            }
+            _time_pad(out, dt.day, 1);
+        }
+        else if (k == 'I') {
+            _time_pad(out, (dt.hour + 11) % 12 + 1, 2);
+        }
+        else if (k == 'p') {
+            out.append(dt.hour < 12 ? "AM" : "PM");
+        }
         else if (k == 'M') {
             _time_pad(out, dt.min, 2);
         }
@@ -434,6 +454,8 @@ struct _time_parse_st {
     int off;
     bool has_epoch;
     int64 epoch;
+    bool has_12h;      // %I gave the hour
+    bool pm;           // %p read PM
 }
 
 bool _time_digit(char c) {
@@ -521,17 +543,39 @@ int _time_parse_run(_time_parse_st* st, string fmt) {
             }
             st.month = (int)v;
             st.has_md = true;
-        } else if (k == 'd') {
+        } else if (k == 'd' || k == 'e') {
+            while (k == 'e' && st.text[st.pos] == ' ') {
+                st.pos++;
+            }
             if (_time_num(st, 2, false, &v) != 0 || v < 1 || v > 31) {
                 return -1;
             }
             st.day = (int)v;
             st.has_md = true;
+        } else if (k == 'y') {
+            if (_time_num(st, 2, false, &v) != 0) {
+                return -1;
+            }
+            st.year = v < 69 ? 2000 + v : 1900 + v;
+        } else if (k == 'I') {
+            if (_time_num(st, 2, false, &v) != 0 || v < 1 || v > 12) {
+                return -1;
+            }
+            st.hour = (int)v % 12;
+            st.has_12h = true;
+        } else if (k == 'p') {
+            const char h = _time_lower(st.text[st.pos]);
+            if ((h != 'a' && h != 'p') || _time_lower(st.text[st.pos + 1]) != 'm') {
+                return -1;
+            }
+            st.pm = h == 'p';
+            st.pos += 2;
         } else if (k == 'H') {
             if (_time_num(st, 2, false, &v) != 0 || v > 23) {
                 return -1;
             }
             st.hour = (int)v;
+            st.has_12h = false;
         } else if (k == 'M') {
             if (_time_num(st, 2, false, &v) != 0 || v > 59) {
                 return -1;
@@ -656,6 +700,9 @@ int _time_parse_civil(string text, string fmt, _time_parse_st* st, *int64 civil)
     }
     if (_time_parse_run(st, fmt) != 0 || text[st.pos] != 0) {
         return -1;
+    }
+    if (st.has_12h && st.pm) {
+        st.hour += 12;
     }
     int64 days = 0;
     if (st.yday > 0 && !st.has_md) {

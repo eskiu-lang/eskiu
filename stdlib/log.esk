@@ -391,6 +391,7 @@ void log_at(int level, string fmt, ...) {
     m.free();
 }
 
+// Log a printf-style message at the trace level.
 void log_trace(string fmt, ...) {
     if (log_enabled(LOG_TRACE) == 0) {
         return;
@@ -411,6 +412,7 @@ void log_trace(string fmt, ...) {
     m.free();
 }
 
+// Log a printf-style message at the debug level.
 void log_debug(string fmt, ...) {
     if (log_enabled(LOG_DEBUG) == 0) {
         return;
@@ -431,6 +433,7 @@ void log_debug(string fmt, ...) {
     m.free();
 }
 
+// Log a printf-style message at the info level.
 void log_info(string fmt, ...) {
     if (log_enabled(LOG_INFO) == 0) {
         return;
@@ -451,6 +454,7 @@ void log_info(string fmt, ...) {
     m.free();
 }
 
+// Log a printf-style message at the warn level.
 void log_warn(string fmt, ...) {
     if (log_enabled(LOG_WARN) == 0) {
         return;
@@ -471,6 +475,7 @@ void log_warn(string fmt, ...) {
     m.free();
 }
 
+// Log a printf-style message at the error level.
 void log_error(string fmt, ...) {
     if (log_enabled(LOG_ERROR) == 0) {
         return;

@@ -95,6 +95,7 @@ void CsvReader_init(CsvReader* r, *uint8 data, int64 n, char delim) {
     r.err_msg = null;
 }
 
+// Release the reader and the fields of its current row; the input is not touched.
 void CsvReader_free(CsvReader* r) {
     r.buf.free();
     List_free<int64>(&r.offs);
@@ -287,6 +288,7 @@ void CsvTable_error(CsvTable* t, String* out) {
     String_appendf(out, "line %d, col %d: %s", t.err_line, t.err_col, t.err_msg);
 }
 
+// Release the rows and every field in them.
 void CsvTable_free(CsvTable* t) {
     for (i in 0..List_len<List<String>>(&t.rows)) {
         let r: List<String> = List_get<List<String>>(&t.rows, i);

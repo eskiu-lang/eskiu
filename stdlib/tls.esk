@@ -288,6 +288,7 @@ int tls_write_all_deadline(*void ssl, *uint8 buf, int n, int64 deadline) {
     return sent;
 }
 
+// Close the TLS session and free it. The socket stays open.
 void tls_close(*void ssl) {
     ERR_clear_error();
     SSL_shutdown(ssl);

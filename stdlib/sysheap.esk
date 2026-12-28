@@ -83,6 +83,7 @@ bool Heap_init(Heap* self, int64 size) {
     return true;
 }
 
+// `nbytes` bytes aligned to 8, or null when the heap is full.
 *void Heap_alloc(Heap* self, int64 nbytes) {
     return self.ff.alloc(nbytes);
 }

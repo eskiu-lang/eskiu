@@ -8,10 +8,12 @@ int is_space(int c) {
     return (c == ' ' || c == '\t' || c == '\n' || c == '\v' || c == '\f' || c == '\r') ? 1 : 0;
 }
 
+// 1 for '0' to '9', else 0.
 int is_digit(int c) {
     return (c >= '0' && c <= '9') ? 1 : 0;
 }
 
+// 1 for a hexadecimal digit, in either case, else 0.
 int is_hex(int c) {
     if (c >= '0' && c <= '9') {
         return 1;
@@ -25,18 +27,22 @@ int is_hex(int c) {
     return 0;
 }
 
+// 1 for an ASCII letter, else 0.
 int is_alpha(int c) {
     return ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) ? 1 : 0;
 }
 
+// 1 for an ASCII letter or digit, else 0.
 int is_alnum(int c) {
     return (is_digit(c) == 1 || is_alpha(c) == 1) ? 1 : 0;
 }
 
+// 1 for a letter or '_', which may start an identifier, else 0.
 int is_ident_start(int c) {
     return (is_alpha(c) == 1 || c == '_') ? 1 : 0;
 }
 
+// 1 for a letter, a digit or '_', else 0.
 int is_ident_cont(int c) {
     return (is_alnum(c) == 1 || c == '_') ? 1 : 0;
 }

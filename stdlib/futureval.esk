@@ -103,6 +103,7 @@ Future<Pair<A, B>>* join2v<A, B>(Future<A>* a, Future<B>* b) {
     return j;
 }
 
+// Await the first of two futures by its value: Left from `a`, Right from `b`. The other is dropped.
 Future<Either<A, B>>* select2v<A, B>(Future<A>* a, Future<B>* b) {
     Future<Either<A, B>>* sel = future_new<Either<A, B>>();
 

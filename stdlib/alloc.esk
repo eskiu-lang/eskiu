@@ -32,12 +32,14 @@ struct Bump {
     int64 off;
 }
 
+// Hand out memory from the `cap` bytes at `buf`, which must outlive what is allocated.
 void Bump_init(Bump* self, *uint8 buf, int64 cap) {
     self.buf = buf;
     self.cap = cap;
     self.off = 0;
 }
 
+// `n` bytes aligned to 8, or null when they do not fit.
 *void Bump_alloc(Bump* self, int64 n) {
     const int64 start = _alloc_align8(self.off);
     if (n < 0 || start > self.cap || n > self.cap - start) {   // no `start + n` wrap
@@ -47,6 +49,7 @@ void Bump_init(Bump* self, *uint8 buf, int64 cap) {
     return (*void)(self.buf + start);
 }
 
+// Free everything at once; the memory is handed out again.
 void Bump_reset(Bump* self) {
     self.off = 0;
 }
@@ -58,12 +61,14 @@ struct Arena {
     int64 off;
 }
 
+// Hand out memory from the `cap` bytes at `buf`, which must outlive what is allocated.
 void Arena_init(Arena* self, *uint8 buf, int64 cap) {
     self.buf = buf;
     self.cap = cap;
     self.off = 0;
 }
 
+// `n` bytes aligned to 8, or null when they do not fit.
 *void Arena_alloc(Arena* self, int64 n) {
     const int64 start = _alloc_align8(self.off);
     if (n < 0 || start > self.cap || n > self.cap - start) {   // no `start + n` wrap
@@ -73,14 +78,17 @@ void Arena_init(Arena* self, *uint8 buf, int64 cap) {
     return (*void)(self.buf + start);
 }
 
+// A mark of what is allocated now, for Arena_restore.
 int64 Arena_save(Arena* self) {
     return self.off;
 }
 
+// Free everything allocated since `marker`.
 void Arena_restore(Arena* self, int64 marker) {
     self.off = marker;
 }
 
+// Free everything at once.
 void Arena_reset(Arena* self) {
     self.off = 0;
 }
@@ -98,6 +106,8 @@ struct Pool {
     int64 highWater;
 }
 
+// Hand out blocks of `blockSize` bytes (rounded up to a multiple of 8) from the `cap` bytes
+// at `buf`.
 void Pool_init(Pool* self, *uint8 buf, int64 cap, int64 blockSize) {
     const int64 bs = _alloc_align8(blockSize);
     self.buf = buf;
@@ -107,6 +117,7 @@ void Pool_init(Pool* self, *uint8 buf, int64 cap, int64 blockSize) {
     self.highWater = 0;
 }
 
+// One block, or null when `n` is larger than a block or none is left.
 *void Pool_alloc(Pool* self, int64 n) {
     if (n < 0 || n > self.blockSize) {
         return null;
@@ -124,6 +135,7 @@ void Pool_init(Pool* self, *uint8 buf, int64 cap, int64 blockSize) {
     return p;
 }
 
+// Give back a block of this pool. `p` must not be null nor already free.
 void Pool_free(Pool* self, *void p) {
     *_PoolNode node = (*_PoolNode)p;
     node.next = self.freeHead;
@@ -167,6 +179,7 @@ void FirstFit_init(FirstFit* self, *uint8 buf, int64 cap) {
     self.freeHead = head;
 }
 
+// `n` bytes aligned to 8, or null when no free region is large enough.
 *void FirstFit_alloc(FirstFit* self, int64 n) {
     // No region is larger than the buffer, so a bigger (or negative) request can
     // never fit; rejecting it first also keeps _alloc_align8(n) from wrapping.
@@ -207,6 +220,7 @@ void FirstFit_init(FirstFit* self, *uint8 buf, int64 cap) {
     return null;                 // out of memory
 }
 
+// Give back memory of this heap; null is a no-op.
 void FirstFit_free(FirstFit* self, *void p) {
     if (p == null) {       // free(null) is a no-op
         return;

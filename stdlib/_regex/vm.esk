@@ -215,6 +215,7 @@ bool _re_assert_loops(Regex* re) {
     return found;
 }
 
+// Release a compiled pattern. Copies of the Regex share what this frees.
 void Regex_free(Regex* re) {
     free(re.inst);
     free(re.classes);

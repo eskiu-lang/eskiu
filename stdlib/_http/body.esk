@@ -22,6 +22,7 @@ struct HttpReq {
     int64 body_len;
 }
 
+// An empty request, for http_recv to fill. Release it with HttpReq_free.
 void HttpReq_init(HttpReq* self) {
     self.method.init(8);
     self.path.init(32);
@@ -30,6 +31,7 @@ void HttpReq_init(HttpReq* self) {
     self.body_len = 0;
 }
 
+// Release the strings and the body.
 void HttpReq_free(HttpReq* self) {
     self.method.free();
     self.path.free();
@@ -64,6 +66,7 @@ int _http_idx_header_end_from(*uint8 b, int from, int n) {
     return -1;
 }
 
+// A buffer of `newcap` bytes with the first `used` of `old`, which is freed.
 *uint8 http_buf_grow(*uint8 old, int used, int newcap) {
     *uint8 nb = alloc<uint8>(newcap);
     if (used > 0) {

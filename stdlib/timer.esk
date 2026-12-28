@@ -20,6 +20,7 @@ import <future>;
 import <eventloop>;
 import <time>;
 
+// A future that completes with 0 once `ms` milliseconds passed.
 Future<int>* timer_after(EventLoop* lp, int64 ms) {
     Future<int>* f = future_new<int>();
     int64 deadline = time_monotonic_ms() + ms;

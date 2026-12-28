@@ -1,0 +1,27 @@
+// multipart_next: every part in order, with its headers.
+import <io>;
+import <multipart>;
+
+void show(string body, string boundary) {
+    String b;
+    defer b.free();
+    b.append(boundary);
+    MultipartPart p;
+    defer p.free();
+    while (multipart_next((*uint8)body, strlen(body), &b, &p) == 1) {
+        printf("name=%s file=%d:%s type=%s len=%lld [%.*s]\n", p.name.cstr(), p.is_file, p.filename.cstr(),
+               p.content_type.cstr(), p.len, (int)p.len, (string)p.data);
+    }
+    printf("end %d\n", multipart_next((*uint8)body, strlen(body), &b, &p));
+}
+
+int main() {
+    show("preamble\r\n--B\r\nContent-Disposition: form-data; name=\"title\"\r\n\r\nHi\r\nthere\r\n"
+         "--B \r\ncontent-type:  image/png \r\nContent-Disposition: form-data; filename=\"a\\\"b.png\"; name=pic\r\n\r\n--Bx\r\n"
+         "--B\r\nContent-Disposition: form-data; name=\"empty\"; filename=\"\"\r\n\r\n\r\n"
+         "--B\r\n\r\nno headers\r\n--B\r\nno blank line\r\n--B--\r\nepilogue", "B");
+    show("--B\r\nContent-Disposition: form-data; name=\"cut\"\r\n\r\nabc", "B");
+    show("", "B");
+    show("--B--", "B");
+    return 0;
+}

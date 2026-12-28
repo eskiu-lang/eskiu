@@ -1,8 +1,13 @@
-// math stdlib — wraps libm
+// math.esk: the libm functions most programs use, and two constants. The rest of libm (sin,
+// cos, atan2, log, exp, round, ...) comes with <libc>, so that a program that imports only
+// <math> may define names like `log` or `round` itself.
 // Linking libm is automatic: glibc keeps it apart from libc (macOS and mingw do not).
 #ifdef __linux__
 #pragma link("m")
 #endif
+
+const double MATH_PI = 3.14159265358979323846;
+const double MATH_E = 2.71828182845904523536;
 
 extern double sqrt(double x);
 extern double fabs(double x);

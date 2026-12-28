@@ -33,14 +33,17 @@ import <string>;
 #ifdef _WIN32
 extern *void __acrt_iob_func(uint32 index);
 extern int _setmode(int fd, int mode);
+// The standard input, as a C `FILE*`.
 *void io_stdin() {
     return __acrt_iob_func(0);
 }
 
+// The standard output, as a C `FILE*`.
 *void io_stdout() {
     return __acrt_iob_func(1);
 }
 
+// The standard error, as a C `FILE*`.
 *void io_stderr() {
     return __acrt_iob_func(2);
 }
@@ -49,14 +52,17 @@ extern int _setmode(int fd, int mode);
 extern *void __stdinp;
 extern *void __stdoutp;
 extern *void __stderrp;
+// The standard input, as a C `FILE*`.
 *void io_stdin() {
     return __stdinp;
 }
 
+// The standard output, as a C `FILE*`.
 *void io_stdout() {
     return __stdoutp;
 }
 
+// The standard error, as a C `FILE*`.
 *void io_stderr() {
     return __stderrp;
 }
@@ -64,14 +70,17 @@ extern *void __stderrp;
 extern *void stdin;
 extern *void stdout;
 extern *void stderr;
+// The standard input, as a C `FILE*`.
 *void io_stdin() {
     return stdin;
 }
 
+// The standard output, as a C `FILE*`.
 *void io_stdout() {
     return stdout;
 }
 
+// The standard error, as a C `FILE*`.
 *void io_stderr() {
     return stderr;
 }

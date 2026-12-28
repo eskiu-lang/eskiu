@@ -166,6 +166,7 @@ struct Url {
     String query;    // the text after '?', "" when there is none
 }
 
+// An empty Url. Release it with Url_free.
 void Url_init(Url* self) {
     self.scheme.init(8);
     self.host.init(16);
@@ -174,6 +175,7 @@ void Url_init(Url* self) {
     self.query.init(8);
 }
 
+// Release the strings of the Url.
 void Url_free(Url* self) {
     self.scheme.free();
     self.host.free();

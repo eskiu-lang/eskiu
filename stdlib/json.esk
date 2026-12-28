@@ -31,14 +31,17 @@ struct Json {
     String buf;
 }
 
+// An empty builder. Release it with Json_free.
 void Json_init(Json* self) {
     self.buf.init(64);
 }
 
+// Release the text built.
 void Json_free(Json* self) {
     self.buf.free();
 }
 
+// The text built so far, valid until the next change.
 *char Json_cstr(Json* self) {
     return self.buf.cstr();
 }
@@ -133,20 +136,24 @@ void Json_raw_str(Json* self, string s) {
     _json_escape(&self.buf, (*char)s, strlen(s));
 }
 
+// Open an object: its members are Json_key and a value each.
 void Json_obj_begin(Json* self) {
     _Json_sep(self);
     self.buf.push('{');
 }
 
+// Close the object.
 void Json_obj_end(Json* self) {
     self.buf.push('}');
 }
 
+// Open an array.
 void Json_arr_begin(Json* self) {
     _Json_sep(self);
     self.buf.push('[');
 }
 
+// Close the array.
 void Json_arr_end(Json* self) {
     self.buf.push(']');
 }
@@ -158,6 +165,7 @@ void Json_key(Json* self, string k) {
     self.buf.push(':');
 }
 
+// Append a string, escaped.
 void Json_str(Json* self, string v) {
     _Json_sep(self);
     Json_raw_str(self, v);
@@ -184,11 +192,20 @@ void Json_int(Json* self, int64 v) {
     }
 }
 
+// Append a number as the shortest text that reads back as `v`; NaN and the infinities, which
+// JSON does not have, as null.
+void Json_double(Json* self, double v) {
+    _Json_sep(self);
+    _json_number(&self.buf, v);
+}
+
+// Append true, or false when `b` is 0.
 void Json_bool(Json* self, int b) {
     _Json_sep(self);
     self.buf.append(b != 0 ? "true" : "false");
 }
 
+// Append null.
 void Json_null(Json* self) {
     _Json_sep(self);
     self.buf.append("null");
@@ -261,6 +278,7 @@ void JsonValue_free(JsonValue* v) {
     }
 }
 
+// The value's JsonKind. `v` must not be null.
 int JsonValue_kind(JsonValue* v) {
     return v.kind;
 }
@@ -346,14 +364,18 @@ int64 JsonValue_as_int(JsonValue* v) {
     return (double)v._int == v.num ? v._int : (int64)v.num;
 }
 
+// The number, or 0 for a missing value and for one that is not a number.
 double JsonValue_as_double(JsonValue* v) {
     return v == null ? 0.0 : v.num;
 }
 
+// 1 for true; 0 for false, a missing value and one that is not a boolean.
 int JsonValue_as_bool(JsonValue* v) {
     return v == null ? 0 : v.boolean;
 }
 
+// The string's text, valid until the value changes or is freed; "" for a missing value and null
+// for one that is not a string.
 *char JsonValue_as_cstr(JsonValue* v) {
     if (v == null) {
         return (*char)"";

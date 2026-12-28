@@ -1,4 +1,5 @@
-// path.esk — Unix-style path manipulation (separator '/').
+// path.esk: path manipulation with the separator '/'. On Windows `\` separates too and a
+// drive ("C:") may start a path; what these functions add is always '/', which Windows accepts.
 //
 //   import <path>;
 //   let b: String;  String_init(&b, 16);
@@ -9,9 +10,42 @@
 
 import <string>;
 
+bool _path_sep(char c) {
+#ifdef _WIN32
+    return c == '/' || c == '\\';
+#else
+    return c == '/';
+#endif
+}
+
+// The length of the drive ("C:") or network share ("\\server\share") that starts `p`; 0
+// elsewhere than on Windows.
+int _path_drive(string p) {
+#ifdef _WIN32
+    if (((p[0] >= 'a' && p[0] <= 'z') || (p[0] >= 'A' && p[0] <= 'Z')) && p[1] == ':') {
+        return 2;
+    }
+    if (_path_sep(p[0]) && _path_sep(p[1]) && p[2] != 0 && !_path_sep(p[2])) {
+        int n = 2;
+        while (p[n] != 0 && !_path_sep(p[n])) {
+            n++;
+        }
+        if (p[n] != 0 && p[n + 1] != 0 && !_path_sep(p[n + 1])) {
+            n++;
+            while (p[n] != 0 && !_path_sep(p[n])) {
+                n++;
+            }
+            return n;
+        }
+    }
+#endif
+    return 0;
+}
+
 // 1 if the path starts at the filesystem root.
 int path_is_absolute(string p) {
-    return p[0] == '/' ? 1 : 0;
+    const int drive = _path_drive(p);
+    return drive > 2 || _path_sep(p[drive]) ? 1 : 0;
 }
 
 // Append p[from..to) to out, one character at a time.
@@ -46,13 +80,13 @@ void path_join(String* out, string a, string b) {
         return;
     }
     int ae = alen;
-    while (ae > 0 && a[ae - 1] == '/') {
+    while (ae > 0 && _path_sep(a[ae - 1])) {
         ae--;
     }
     _path_push_range(out, a, 0, ae);
     out.push('/');
     int bs = 0;
-    while (bs < blen && b[bs] == '/') {
+    while (bs < blen && _path_sep(b[bs])) {
         bs++;
     }
     _path_push_range(out, b, bs, blen);
@@ -69,13 +103,14 @@ void path_basename(String* out, string p) {
         return;
     }
     out.clear();
+    p = p + _path_drive(p);
     const int n = strlen(p);
     if (n == 0) {
         out.append(".");
         return;
     }
     int end = n;
-    while (end > 0 && p[end - 1] == '/') {
+    while (end > 0 && _path_sep(p[end - 1])) {
         end--;
     }
     if (end == 0) {
@@ -83,7 +118,7 @@ void path_basename(String* out, string p) {
         return;
     }
     int start = end;
-    while (start > 0 && p[start - 1] != '/') {
+    while (start > 0 && !_path_sep(p[start - 1])) {
         start--;
     }
     _path_push_range(out, p, start, end);
@@ -101,18 +136,21 @@ void path_dirname(String* out, string p) {
         return;
     }
     out.clear();
+    const int drive = _path_drive(p);
+    _path_push_range(out, p, 0, drive);
+    p = p + drive;
     const int n = strlen(p);
     int end = n;
-    while (end > 0 && p[end - 1] == '/') {
+    while (end > 0 && _path_sep(p[end - 1])) {
         end--;
     }
     if (end == 0) {
-        out.append(n == 0 ? "." : "/");
+        out.append(n == 0 && drive <= 2 ? "." : "/");   // the root of a share is the share
         return;
     }
     int slash = -1;
     for (i in 0..end) {
-        if (p[i] == '/') {
+        if (_path_sep(p[i])) {
             slash = i;
         }
     }
@@ -120,7 +158,7 @@ void path_dirname(String* out, string p) {
         out.append(".");
         return;
     }
-    while (slash > 0 && p[slash - 1] == '/') {
+    while (slash > 0 && _path_sep(p[slash - 1])) {
         slash--;
     }
     if (slash == 0) {
@@ -143,11 +181,11 @@ void path_extension(String* out, string p) {
     out.clear();
     const int n = strlen(p);
     int end = n;
-    while (end > 0 && p[end - 1] == '/') {
+    while (end > 0 && _path_sep(p[end - 1])) {
         end--;
     }
     int bstart = end;
-    while (bstart > 0 && p[bstart - 1] != '/') {
+    while (bstart > 0 && !_path_sep(p[bstart - 1])) {
         bstart--;
     }
     int dot = -1;
@@ -160,4 +198,67 @@ void path_extension(String* out, string p) {
         return;
     }
     _path_push_range(out, p, dot + 1, end);
+}
+
+// The shortest path that means the same as `p`, from its text alone: repeated separators and
+// "." go, and ".." takes out the name before it ("a//b/../c/." -> "a/c", "/../x" -> "/x",
+// "" -> "."). It does not look at the disk, so a ".." after a symbolic link may name another
+// file. `p` may be `out`'s own text.
+//
+// To keep a name that comes from outside in a directory, check the result: it must not be
+// absolute, nor "..", nor start with "../" (nor, on Windows, with a drive).
+void path_clean(String* out, string p) {
+    if (_string_holds(out, p)) {
+        String copy;
+        defer copy.free();
+        copy.append(p);
+        path_clean(out, copy.cstr());
+        return;
+    }
+    out.clear();
+    const int drive = _path_drive(p);
+    _path_push_range(out, p, 0, drive);
+    int i = drive;
+    const bool rooted = _path_sep(p[i]);
+    if (rooted) {
+        out.push('/');
+    }
+    const int64 root = out.len;
+    int64 keep = root;     // up to here `out` holds what a ".." cannot take out
+    while (p[i] != 0) {
+        while (_path_sep(p[i])) {
+            i++;
+        }
+        const int start = i;
+        while (p[i] != 0 && !_path_sep(p[i])) {
+            i++;
+        }
+        const int n = i - start;
+        if (n == 0 || (n == 1 && p[start] == '.')) {
+            continue;
+        }
+        const bool up = n == 2 && p[start] == '.' && p[start + 1] == '.';
+        if (up && out.len > keep) {
+            int64 cut = out.len;
+            while (cut > keep && out.data[cut - 1] != '/') {
+                cut--;
+            }
+            out.len = cut > keep ? cut - 1 : cut;
+            out.data[out.len] = 0;
+            continue;
+        }
+        if (up && rooted) {
+            continue;
+        }
+        if (out.len > root) {
+            out.push('/');
+        }
+        _path_push_range(out, p, start, i);
+        if (up) {
+            keep = out.len;
+        }
+    }
+    if (out.len == drive) {
+        out.push(drive > 2 ? '/' : '.');
+    }
 }

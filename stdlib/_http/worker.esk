@@ -41,6 +41,7 @@ const int64 HTTP_WRITE_TIMEOUT_MS = 30000;
 const int64 HTTP_WRITE_TOTAL_MS = 300000;
 const int HTTP_MAX_OPEN_CONNS = 1024;
 
+// The time and size limits of a server, described above. Start from HttpLimits_init.
 struct HttpLimits {
     int64 header_ms;
     int64 body_ms;

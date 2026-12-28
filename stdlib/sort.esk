@@ -16,6 +16,7 @@
 // worst case, in place and not stable. Elements cmp calls equal end up in the order the
 // C++ calls leave them in, so code ported from C++ sorts the same way, ties included.
 
+import <mem>;
 import <list>;   // List_sort_by
 
 void _srt_swap<T>(*T a, int i, int j) {
@@ -516,7 +517,57 @@ void _srt_nth_element<T>(*T a, int first, int nth, int last, fn(*T, *T)->bool c)
 
 // Sort the first `n` elements of `a` ascending by `cmp`.
 void sort<T>(*T a, int n, fn(*T, *T)->int cmp) {
-    _srt_sort<T>(a, n, bool(*T x, *T y) { return cmp(x, y) < 0; });
+    _srt_sort<T>(a, n, bool(*T x, *T y) {
+        return cmp(x, y) < 0;
+    });
+}
+
+// Merge the sorted runs a[lo..mid) and a[mid..hi) into out[lo..hi), ties from the first one.
+void _srt_merge<T>(*T a, *T out, int lo, int mid, int hi, fn(*T, *T)->int cmp) {
+    int i = lo;
+    int j = mid;
+    for (k in lo..hi) {
+        if (i < mid && (j >= hi || cmp(&a[j], &a[i]) >= 0)) {
+            out[k] = a[i];
+            i++;
+        } else {
+            out[k] = a[j];
+            j++;
+        }
+    }
+}
+
+// Sort the first `n` elements of `a` ascending by `cmp`, keeping the order of the elements it
+// calls equal. A merge sort: O(n log n), with a buffer of n elements.
+void sort_stable<T>(*T a, int n, fn(*T, *T)->int cmp) {
+    const int run = 16;
+    for (int lo = 0; lo < n; lo += run) {
+        _srt_insertion_sort<T>(a, lo, n - lo < run ? n : lo + run, bool(*T x, *T y) {
+            return cmp(x, y) < 0;
+        });
+    }
+    if (n <= run) {
+        return;
+    }
+    *T buf = alloc<T>(n);
+    defer free((*void)buf);
+    *T from = a;
+    *T to = buf;
+    for (int64 w = run; w < n; w *= 2) {
+        for (int64 lo = 0; lo < n; lo += 2 * w) {
+            const int64 mid = lo + w < n ? lo + w : (int64)n;
+            const int64 hi = lo + 2 * w < n ? lo + 2 * w : (int64)n;
+            _srt_merge<T>(from, to, (int)lo, (int)mid, (int)hi, cmp);
+        }
+        *T t = from;
+        from = to;
+        to = t;
+    }
+    if (from != a) {
+        for (i in 0..n) {
+            a[i] = from[i];
+        }
+    }
 }
 
 // Put the `mid` smallest of the first `n` elements of `a`, sorted, in a[0..mid); the
@@ -525,7 +576,9 @@ void sort_partial<T>(*T a, int mid, int n, fn(*T, *T)->int cmp) {
     if (mid < 0 || mid > n) {
         return;
     }
-    _srt_partial_sort<T>(a, 0, mid, n, bool(*T x, *T y) { return cmp(x, y) < 0; });
+    _srt_partial_sort<T>(a, 0, mid, n, bool(*T x, *T y) {
+        return cmp(x, y) < 0;
+    });
 }
 
 // Put in a[nth] the element a full sort would put there, with nothing after it that
@@ -534,13 +587,20 @@ void sort_nth<T>(*T a, int nth, int n, fn(*T, *T)->int cmp) {
     if (nth < 0 || nth >= n) {
         return;
     }
-    _srt_nth_element<T>(a, 0, nth, n, bool(*T x, *T y) { return cmp(x, y) < 0; });
+    _srt_nth_element<T>(a, 0, nth, n, bool(*T x, *T y) {
+        return cmp(x, y) < 0;
+    });
 }
 
 // Sort a List<T> in place by `cmp` (same convention as sort<T>; not stable).
 // Callable as `list.sort_by(cmp)`.
 void List_sort_by<T>(List<T>* self, fn(*T, *T)->int cmp) {
     sort<T>(self.data, self.size, cmp);
+}
+
+// As List_sort_by, keeping the order of the elements `cmp` calls equal (sort_stable<T>).
+void List_sort_stable_by<T>(List<T>* self, fn(*T, *T)->int cmp) {
+    sort_stable<T>(self.data, self.size, cmp);
 }
 
 // Find `key` in the first `n` elements of `a`, which must already be sorted by

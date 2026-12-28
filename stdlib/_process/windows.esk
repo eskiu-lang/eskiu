@@ -325,6 +325,9 @@ int _proc_run_cmd(String* cmdline, ProcessOptions* o, ProcessResult* r) {
     return 0;
 }
 
+// Run argv[0] with arguments argv (PATH lookup, no shell) and collect its
+// output into `out` (see the top of the file). opts may be null. 0 if the
+// program ran, -1 if it could not be started.
 int process_run(List<string>* argv, ProcessOptions* opts, ProcessResult* out) {
     let def: ProcessOptions;            // the defaults: every field zero
     ProcessOptions* o = opts != null ? opts : &def;
@@ -336,6 +339,8 @@ int process_run(List<string>* argv, ProcessOptions* opts, ProcessResult* out) {
     return _proc_run_cmd(&cmd, o, out);
 }
 
+// Run `command` through the shell (/bin/sh -c, or cmd.exe /c on Windows), like
+// process_run with options.
 int sh_with(string command, ProcessOptions* opts, ProcessResult* out) {
     let def: ProcessOptions;            // the defaults: every field zero
     ProcessOptions* o = opts != null ? opts : &def;
@@ -349,6 +354,9 @@ int sh_with(string command, ProcessOptions* opts, ProcessResult* out) {
     return _proc_run_cmd(&cmd, o, out);
 }
 
+// Start argv and return at once; stdin is a pipe unless opts.inherit_stdin,
+// stdout/stderr are pipes unless inherited (stdin_text and timeout_ms are not
+// used). 0, or -1 if it could not be started.
 int process_spawn(List<string>* argv, ProcessOptions* opts, Process* p) {
     let def: ProcessOptions;            // the defaults: every field zero
     ProcessOptions* o = opts != null ? opts : &def;
@@ -360,6 +368,8 @@ int process_spawn(List<string>* argv, ProcessOptions* opts, Process* p) {
     return _proc_start(&cmd, o, !o.inherit_stdin, false, p);
 }
 
+// Write all of `text` to the child's stdin (blocking). 0, or -1 (no pipe, or
+// the child closed its end).
 int Process_write_stdin(Process* p, string text) {
     if (p.hin == null) {
         return -1;
@@ -377,6 +387,7 @@ int Process_write_stdin(Process* p, string text) {
     return 0;
 }
 
+// Close the child's stdin so it sees end of input.
 void Process_close_stdin(Process* p) {
     if (p.hin != null) {
         CloseHandle(p.hin);
@@ -384,6 +395,9 @@ void Process_close_stdin(Process* p) {
     }
 }
 
+// Read what the child wrote to stdout (stream 1) or stderr (stream 2), up to
+// 64 KiB, appending it to `out`; blocks until some is available. The byte
+// count, 0 at end of output, or -1 (no such pipe, or an error).
 int64 Process_read(Process* p, int stream, String* out) {
     *void h = stream == 2 ? p.herr : p.hout;
     if (h == null) {
@@ -402,6 +416,8 @@ int64 Process_read(Process* p, int stream, String* out) {
     return (int64)got;
 }
 
+// Close stdin, wait for the child to end and return its exit code (as in
+// ProcessResult). Calling it again returns the same code.
 int Process_wait(Process* p) {
     if (p.exited) {
         return p.exit_code;
@@ -415,6 +431,8 @@ int Process_wait(Process* p) {
     return p.exit_code;
 }
 
+// Kill the child (SIGKILL; TerminateProcess on Windows). Reap it with
+// Process_wait. 0, or -1.
 int Process_kill(Process* p) {
     if (p.exited) {
         return 0;
@@ -422,6 +440,7 @@ int Process_kill(Process* p) {
     return TerminateProcess(p.hproc, (uint32)137) != 0 ? 0 : _fs_fail_os();
 }
 
+// Close the pipe handles (does not wait for or kill the child).
 void Process_free(Process* p) {
     Process_close_stdin(p);
     if (p.hout != null) {

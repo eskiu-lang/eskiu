@@ -1,4 +1,5 @@
-// multipart.esk — extract a named part from a multipart/form-data body.
+// multipart.esk: read the parts of a multipart/form-data body: one by its name
+// (multipart_part), or all of them in order (multipart_next).
 //
 // Operates on the raw binary body (*uint8 + len), never a String, so file
 // bytes survive intact. Pairs with <http>'s HttpReq (binary body).
@@ -140,14 +141,13 @@ int64 _mp_next_delim(*uint8 body, int64 blen, int64 from, *uint8 dl, int64 dllen
     return -1;
 }
 
-// 1 if the parameter list in body[i..e) (the part of a Content-Disposition
-// value after its disposition type, starting at a ';') has a `name` parameter
-// whose value is exactly `name`. Parameter names are matched
-// case-insensitively and as a whole (so `filename=` is not `name=`), with
-// optional whitespace around ';' and '='; a value is a token or a
-// quoted-string with `\`-escapes (RFC 7578 §4.2, RFC 9110 §5.6.6).
-int _mp_params_name_is(*uint8 body, int64 i, int64 e, string name) {
-    const int64 nlen = strlen(name);
+// The value of parameter `key` (lowercase) in the parameter list body[i..e), what follows the
+// first word of a Content-Disposition value and starts at a ';'. Parameter names are matched
+// case-insensitively and as a whole (so `filename=` is not `name=`), with optional whitespace
+// around ';' and '='; a value is a token or a quoted-string with `\`-escapes (RFC 7578 §4.2,
+// RFC 9110 §5.6.6). 1 with the value in `out`, or 0.
+int _mp_param(*uint8 body, int64 i, int64 e, string key, String* out) {
+    const int64 klen = strlen(key);
     while (i < e) {
         if (body[i] != ';') {
             return 0;
@@ -160,12 +160,13 @@ int _mp_params_name_is(*uint8 body, int64 i, int64 e, string name) {
         while (i < e && body[i] != '=' && body[i] != ';' && body[i] != ' ' && body[i] != '\t') {
             i++;
         }
-        const int64 ke = i;
+        bool found = i - ks == klen;
+        for (int64 j = 0; found && j < klen; j++) {
+            found = _mp_lc((char)body[ks + j]) == key[j];
+        }
         while (i < e && (body[i] == ' ' || body[i] == '\t')) {
             i++;
         }
-        bool is_name = ke - ks == 4 && _mp_lc((char)body[ks]) == 'n' && _mp_lc((char)body[ks + 1]) == 'a' &&
-                       _mp_lc((char)body[ks + 2]) == 'm' && _mp_lc((char)body[ks + 3]) == 'e';
         if (i >= e || body[i] != '=') {       // a parameter without a value
             continue;
         }
@@ -173,83 +174,87 @@ int _mp_params_name_is(*uint8 body, int64 i, int64 e, string name) {
         while (i < e && (body[i] == ' ' || body[i] == '\t')) {
             i++;
         }
-        bool same = true;
-        int64 vl = 0;
+        out.clear();
         if (i < e && body[i] == '"') {                     // quoted-string
             i++;
             while (i < e && body[i] != '"') {
                 if (body[i] == '\\' && i + 1 < e) {
                     i++;
                 }
-                if (vl >= nlen || body[i] != (uint8)name[vl]) {
-                    same = false;
-                }
-                vl++;
+                out.push((char)body[i]);
                 i++;
             }
             if (i >= e) {                      // unterminated
+                out.clear();
                 return 0;
             }
             i++;
         } else {                                           // token
             while (i < e && body[i] != ';' && body[i] != ' ' && body[i] != '\t') {
-                if (vl >= nlen || body[i] != (uint8)name[vl]) {
-                    same = false;
-                }
-                vl++;
+                out.push((char)body[i]);
                 i++;
             }
         }
-        if (is_name) {
-            return same && vl == nlen ? 1 : 0;
+        if (found) {
+            return 1;
         }
         while (i < e && (body[i] == ' ' || body[i] == '\t')) {
             i++;
         }
     }
+    out.clear();
     return 0;
 }
 
-// 1 if the part headers in body[hs..he) (CRLF-separated lines) carry a
-// Content-Disposition header (name matched case-insensitively) whose `name`
-// parameter is exactly `name`. Other headers are ignored, so a `name=` in a
-// Content-Type parameter does not name the part.
-int _mp_headers_name_is(*uint8 body, int64 hs, int64 he, string name) {
-    const string cd = "content-disposition";
+// The value of the header `key` (lowercase) among the part headers in body[hs..he), CRLF
+// separated: 1 with its offsets, or 0.
+int _mp_header(*uint8 body, int64 hs, int64 he, string key, *int64 vs, *int64 ve) {
+    const int64 klen = strlen(key);
     int64 ls = hs;
     while (ls < he) {
         int64 le = ls;
         while (le < he && !(body[le] == '\r' && le + 1 < he && body[le + 1] == '\n')) {
             le++;
         }
-        bool is_cd = le - ls > 19;
-        for (int64 j = 0; is_cd && j < 19; j++) {
-            if (_mp_lc((char)body[ls + j]) != cd[j]) {
-                is_cd = false;
-            }
+        bool found = le - ls > klen && body[ls + klen] == ':';
+        for (int64 j = 0; found && j < klen; j++) {
+            found = _mp_lc((char)body[ls + j]) == key[j];
         }
-        if (is_cd && body[ls + 19] == ':') {
-            int64 i = ls + 20;
-            while (i < le && body[i] != ';') {      // skip the disposition type
-                i++;
-            }
-            if (_mp_params_name_is(body, i, le, name) == 1) {
-                return 1;
-            }
+        if (found) {
+            vs[0] = ls + klen + 1;
+            ve[0] = le;
+            return 1;
         }
         ls = le + 2;
     }
     return 0;
 }
 
-// Locate the form-data part whose Content-Disposition carries `name="<name>"`
-// (see _mp_headers_name_is). On success returns 1 and sets
-// *out_ptr / *out_len to a slice INTO `body` (no copy). 0 if absent. A delimiter
-// counts only at the start of the body or of a line ("\r\n--boundary"), and
-// only when the rest of its line is `--` or whitespace, so `--boundary` inside
-// a part's content does not split it.
-int multipart_part(*uint8 body, int64 blen, String* boundary, string name,
-                   **uint8 out_ptr, *int64 out_len) {
+// A part of a multipart body, as multipart_next fills it. Start from a zeroed one
+// (`MultipartPart part;`) and release it with MultipartPart_free.
+struct MultipartPart {
+    String name;           // the form field; empty when the part does not say
+    String filename;       // as the client sent it: never use it as a path
+    int is_file;           // 1 when the part carries a filename, even an empty one
+    String content_type;   // empty when the part does not say
+    *uint8 data;           // the content, inside `body`
+    int64 len;
+    int64 _at;             // the delimiter after it, or -1 after the last part
+    int _started;
+}
+
+// Go to the next part of `body`: 1 with `part` filled, or 0 when there are no more.
+//
+//   MultipartPart part;
+//   defer part.free();
+//   while (multipart_next(req.body, req.body_len, &boundary, &part) == 1) {
+//       if (part.is_file == 1) { save(part.data, part.len); }
+//   }
+//
+// A delimiter counts only at the start of the body or of a line ("\r\n--boundary"), and only
+// when the rest of its line is `--` or whitespace, so `--boundary` inside a part's content
+// does not split it. A part without its closing delimiter (a truncated body) is left out.
+int multipart_next(*uint8 body, int64 blen, String* boundary, MultipartPart* part) {
     const int64 bl = boundary.len;
     if (bl == 0) {
         return 0;
@@ -257,53 +262,98 @@ int multipart_part(*uint8 body, int64 blen, String* boundary, string name,
     const int64 dllen = bl + 4;
     *uint8 dl = alloc<uint8>(dllen);                 // "\r\n--" + boundary
     defer free(dl);
-    dl[0] = '\r';
-    dl[1] = '\n';
-    dl[2] = '-';
-    dl[3] = '-';
-    for (i in 0..bl) {
-        dl[4 + i] = (uint8)boundary.data[i];
-    }
-
-    const string crlf2 = "\r\n\r\n";
+    memcpy((*void)dl, (*void)"\r\n--", 4);
+    memcpy((*void)(dl + 4), (*void)boundary.data, (size_t)bl);
 
     // The first delimiter: at the very start, or after a preamble line.
-    int64 at = -1;
-    if (blen >= bl + 2 && memcmp((*void)body, (*void)(dl + 2), bl + 2) == 0 &&
-        _mp_delim_end(body, blen, 0, bl + 2) != -1) {
-        at = 0;
-    } else {
-        const int64 d = _mp_next_delim(body, blen, 0, dl, dllen);
-        if (d >= 0) {
-            at = d + 2;
+    int64 at = part._at;
+    if (part._started == 0) {
+        part._started = 1;
+        at = -1;
+        if (blen >= bl + 2 && memcmp((*void)body, (*void)(dl + 2), bl + 2) == 0 &&
+            _mp_delim_end(body, blen, 0, bl + 2) != -1) {
+            at = 0;
+        } else {
+            const int64 d = _mp_next_delim(body, blen, 0, dl, dllen);
+            if (d >= 0) {
+                at = d + 2;
+            }
         }
     }
     while (at >= 0) {
-        const int64 part_start = _mp_delim_end(body, blen, at, bl + 2);
-        if (part_start < 0) {                // the close delimiter (or junk)
+        const int64 start = _mp_delim_end(body, blen, at, bl + 2);
+        const int64 next = start < 0 ? -1 : _mp_next_delim(body, blen, start, dl, dllen);
+        if (next < 0) {                      // the close delimiter, or a truncated part
             break;
-        }
-        const int64 next = _mp_next_delim(body, blen, part_start, dl, dllen);
-        if (next < 0) {
-            break;
-        }
-        // The headers end at the blank line; a part with no headers starts with it.
-        int64 he = -1;
-        if (part_start + 1 < blen && body[part_start] == '\r' && body[part_start + 1] == '\n') {
-            he = part_start - 2;
-        } else {
-            he = _mp_find(body, next, part_start, (*uint8)crlf2, 4);
-        }
-        if (he >= part_start - 2) {
-            const bool named = he > part_start && _mp_headers_name_is(body, part_start, he, name) == 1;
-            const int64 cstart = he + 4;
-            if (named && next >= cstart) {
-                out_ptr[0] = body + cstart;
-                out_len[0] = next - cstart;
-                return 1;
-            }
         }
         at = next + 2;
+        // The headers end at the blank line; a part with no headers starts with it.
+        int64 he = -1;
+        if (start + 1 < blen && body[start] == '\r' && body[start + 1] == '\n') {
+            he = start - 2;
+        } else {
+            he = _mp_find(body, next, start, (*uint8)"\r\n\r\n", 4);
+        }
+        if (he < start - 2 || he + 4 > next) {      // no blank line
+            continue;
+        }
+        _mp_read_headers(body, start, he, part);
+        part.data = body + he + 4;
+        part.len = next - (he + 4);
+        part._at = at;
+        return 1;
+    }
+    part._at = -1;
+    return 0;
+}
+
+// Empty `s`, with a buffer, so that its String_cstr is "" and not null.
+void _mp_reset(String* s) {
+    if (s.data == null) {
+        s.init(16);
+    }
+    s.clear();
+}
+
+void _mp_read_headers(*uint8 body, int64 hs, int64 he, MultipartPart* part) {
+    _mp_reset(&part.name);
+    _mp_reset(&part.filename);
+    _mp_reset(&part.content_type);
+    part.is_file = 0;
+    int64 vs = 0;
+    int64 ve = 0;
+    if (_mp_header(body, hs, he, "content-disposition", &vs, &ve) == 1) {
+        while (vs < ve && body[vs] != ';') {      // skip the disposition type
+            vs++;
+        }
+        _mp_param(body, vs, ve, "name", &part.name);
+        part.is_file = _mp_param(body, vs, ve, "filename", &part.filename);
+    }
+    if (_mp_header(body, hs, he, "content-type", &vs, &ve) == 1) {
+        part.content_type.append_bytes((*char)body + vs, ve - vs);
+        part.content_type.trim();
+    }
+}
+
+// Release the strings of the part. The content belongs to the body.
+void MultipartPart_free(MultipartPart* self) {
+    self.name.free();
+    self.filename.free();
+    self.content_type.free();
+}
+
+// Locate the form-data part whose Content-Disposition carries `name="<name>"`. On success
+// returns 1 and sets *out_ptr / *out_len to a slice INTO `body` (no copy). 0 if absent.
+int multipart_part(*uint8 body, int64 blen, String* boundary, string name,
+                   **uint8 out_ptr, *int64 out_len) {
+    MultipartPart part;
+    defer part.free();
+    while (multipart_next(body, blen, boundary, &part) == 1) {
+        if (part.name.len > 0 && part.name.eq_cstr(name) == 1) {
+            out_ptr[0] = part.data;
+            out_len[0] = part.len;
+            return 1;
+        }
     }
     return 0;
 }

@@ -1,0 +1,119 @@
+// utf8.esk: the characters (code points) of UTF-8 text.
+//
+//   import <utf8>;
+//   int w = 0;
+//   for (int64 i = 0; i < s.len; i += w) {
+//       int c = utf8_decode((string)s.data, s.len, i, &w);   // 'a', 0x00F1, 0x1F600, ...
+//   }
+//
+// Offsets and lengths are in bytes, as everywhere in the standard library. A code point is
+// not always what a reader calls a character: an accent or an emoji may take several.
+
+import <string>;
+
+const int UTF8_REPLACEMENT = 0xFFFD;   // the character shown for bytes that are not text
+
+// The code point at s[i], for i < n, and its length in bytes in *width (1 to 4); -1 with a
+// width of 1 when the bytes there are not valid UTF-8: a stray continuation byte, a form
+// longer than needed, half of a surrogate pair, a value above 0x10FFFF or a cut sequence.
+int utf8_decode(string s, int64 n, int64 i, *int width) {
+    const int b0 = (int)(uint8)s[i];
+    width[0] = 1;
+    if (b0 < 0x80) {
+        return b0;
+    }
+    int more = 0;
+    int r = 0;
+    int least = 0;
+    if (b0 >= 0xC2 && b0 <= 0xDF) {
+        more = 1;
+        r = b0 & 0x1F;
+        least = 0x80;
+    } else if (b0 >= 0xE0 && b0 <= 0xEF) {
+        more = 2;
+        r = b0 & 0x0F;
+        least = 0x800;
+    } else if (b0 >= 0xF0 && b0 <= 0xF4) {
+        more = 3;
+        r = b0 & 0x07;
+        least = 0x10000;
+    }
+    if (more == 0 || i + more >= n) {
+        return -1;
+    }
+    for (int64 k = 1; k <= more; k++) {
+        const int b = (int)(uint8)s[i + k];
+        if ((b & 0xC0) != 0x80) {
+            return -1;
+        }
+        r = (r << 6) | (b & 0x3F);
+    }
+    if (r < least || r > 0x10FFFF || (r >= 0xD800 && r <= 0xDFFF)) {
+        return -1;
+    }
+    width[0] = more + 1;
+    return r;
+}
+
+// Append the code point `c` to `out`; one that is not valid is written as U+FFFD.
+void utf8_encode(String* out, int c) {
+    if (c < 0 || c > 0x10FFFF || (c >= 0xD800 && c <= 0xDFFF)) {
+        c = UTF8_REPLACEMENT;
+    }
+    if (c < 0x80) {
+        out.push((char)c);
+        return;
+    }
+    if (c < 0x800) {
+        out.push((char)(0xC0 | (c >> 6)));
+    } else {
+        if (c < 0x10000) {
+            out.push((char)(0xE0 | (c >> 12)));
+        } else {
+            out.push((char)(0xF0 | (c >> 18)));
+            out.push((char)(0x80 | ((c >> 12) & 0x3F)));
+        }
+        out.push((char)(0x80 | ((c >> 6) & 0x3F)));
+    }
+    out.push((char)(0x80 | (c & 0x3F)));
+}
+
+// How many code points the n bytes at s hold; a byte that is not valid UTF-8 counts as one.
+int64 utf8_count(string s, int64 n) {
+    int64 count = 0;
+    int w = 0;
+    for (int64 i = 0; i < n; i += w) {
+        utf8_decode(s, n, i, &w);
+        count++;
+    }
+    return count;
+}
+
+// 1 when the n bytes at s are valid UTF-8, else 0.
+int utf8_valid(string s, int64 n) {
+    int w = 0;
+    for (int64 i = 0; i < n; i += w) {
+        if (utf8_decode(s, n, i, &w) < 0) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+// The largest offset not after i where a code point starts, to cut text at most i bytes long
+// without breaking a character.
+int64 utf8_floor(string s, int64 n, int64 i) {
+    if (i >= n) {
+        return n;
+    }
+    if (i <= 0) {
+        return 0;
+    }
+    int w = 0;
+    for (int64 k = i - 1; k >= 0 && k > i - 4; k--) {
+        if (utf8_decode(s, n, k, &w) >= 0) {
+            return k + w > i ? k : i;
+        }
+    }
+    return i;
+}

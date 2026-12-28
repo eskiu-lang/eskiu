@@ -141,6 +141,7 @@ int libc_errno() {
     return _c_errno();
 }
 
+// Set the calling thread's errno.
 void libc_set_errno(int e) {
     _c_set_errno(e);
 }

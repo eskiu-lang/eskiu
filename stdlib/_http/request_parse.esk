@@ -143,12 +143,14 @@ struct HttpResponse {
     String body;
 }
 
+// An empty response with that status. Release it with HttpResponse_free.
 void HttpResponse_init(HttpResponse* self, int status) {
     self.status = status;
     self.headers.init(128);
     self.body.init(128);
 }
 
+// Release the headers and the body.
 void HttpResponse_free(HttpResponse* self) {
     self.headers.free();
     self.body.free();
@@ -188,11 +190,13 @@ int HttpResponse_header(HttpResponse* self, string key, string val) {
     return 1;
 }
 
+// Replace the body with the text `s`.
 void HttpResponse_set_body(HttpResponse* self, string s) {
     self.body.clear();
     self.body.append(s);
 }
 
+// Append the text `s` to the body.
 void HttpResponse_body_append(HttpResponse* self, string s) {
     self.body.append(s);
 }

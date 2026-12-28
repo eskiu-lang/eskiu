@@ -95,6 +95,7 @@ void _proc_flush_inherited(ProcessOptions* o) {
     }
 }
 
+// Release the captured output.
 void ProcessResult_free(ProcessResult* r) {
     r.stdout.free();
     r.stderr.free();
@@ -240,6 +241,7 @@ int64 _proc_write_nosig(int fd, *void buf, int64 n) {
 }
 #endif
 
+// This process's id.
 int process_pid() {
 #ifdef _WIN32
     return (int)GetCurrentProcessId();

@@ -1,0 +1,24 @@
+// %y %e %I %p, formatting and parsing.
+import <io>;
+import <time>;
+
+int main() {
+    String s;
+    defer s.free();
+    int64[5] ts = {(int64)0, 43200, 46800, 1791707405, (int64)-86400 * 365 * 70};
+    for (t in ts) {
+        time_format(t, "%y|%e|%I|%p", TIME_UTC, &s);
+        printf("%s\n", s.cstr());
+    }
+    int64 v = 0;
+    string[6] ps = {"01/05/68 12:00 AM", "01/05/69 12:00 pm", "12/31/26 01:30 PM", "12/31/26 13:30 PM", "12/31/26 01:30 XM", "12/31/26 01:30"};
+    for (p in ps) {
+        int rc = time_parse(p, "%m/%d/%y %I:%M %p", &v);
+        time_format(v, "%F %T", TIME_UTC, &s);
+        printf("%d %s\n", rc, rc == 0 ? s.cstr() : "");
+    }
+    printf("%d", time_parse("Jan  5 2026", "%b %e %Y", &v));
+    time_format(v, " %F\n", TIME_UTC, &s);
+    print(s.cstr());
+    return 0;
+}

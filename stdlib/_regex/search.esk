@@ -467,6 +467,7 @@ int RegexIter_next(RegexIter* it, Match* m) {
     return 0;
 }
 
+// Release the captures of a match.
 void Match_free(Match* m) {
     if (m.cap != null) {
         free(m.cap);

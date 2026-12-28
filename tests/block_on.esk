@@ -1,0 +1,34 @@
+// EventLoop_block_on and Executor_block_on: run until a future finishes, with its value or
+// its exception.
+import <io>;
+import <executor>;
+import <timer>;
+
+async int later(EventLoop* lp, int64 ms, int v) {
+    await timer_after(lp, ms);
+    if (v < 0) { throw "negative"; }
+    return v * 2;
+}
+
+int main() {
+    EventLoop* lp = el_new(16);
+    printf("%d %d\n", EventLoop_block_on(lp, later(lp, 5, 21)), EventLoop_block_on(lp, later(lp, 0, 7)));
+    try {
+        EventLoop_block_on(lp, later(lp, 1, -1));
+    } catch (string e) {
+        printf("caught %s\n", e);
+    }
+    lp.free();
+
+    Executor* ex = executor_new(el_new(16));
+    Future<int>* f = future_new<int>();
+    *void t = thread_create(void() {
+        time_sleep_ms(20);
+        Future_complete<int>(f, 99);
+    });
+    printf("%d\n", Executor_block_on(ex, f));
+    thread_join(t);
+    printf("%d\n", Executor_block_on(ex, later(ex.lp, 1, 4)));
+    ex.free();
+    return 0;
+}

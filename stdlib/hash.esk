@@ -143,6 +143,7 @@ struct Sha256 {
     uint64 total;    // bytes hashed so far
 }
 
+// Start a digest.
 void Sha256_init(Sha256* self) {
     self.h[0] = 0x6a09e667;
     self.h[1] = 0xbb67ae85;
@@ -200,6 +201,7 @@ void _sha256_block(Sha256* self, *uint8 p) {
     self.h[7] += h;
 }
 
+// Add `n` bytes to the digest.
 void Sha256_update(Sha256* self, *uint8 data, int64 n) {
     self.total += (uint64)n;
     int64 i = 0;
@@ -219,6 +221,7 @@ void Sha256_update(Sha256* self, *uint8 data, int64 n) {
     }
 }
 
+// Add the text `s` to the digest.
 void Sha256_update_str(Sha256* self, string s) {
     Sha256_update(self, (*uint8)s, strlen(s));
 }
@@ -244,12 +247,14 @@ void Sha256_final(Sha256* self, *uint8 out) {
     }
 }
 
+// Finish and write the digest as lowercase hexadecimal.
 void Sha256_final_hex(Sha256* self, String* out) {
     let d: uint8[32];
     Sha256_final(self, &d[0]);
     hash_hex_encode(&d[0], 32, out);
 }
 
+// The 32-byte digest of `n` bytes, into `out`.
 void hash_sha256(*uint8 data, int64 n, *uint8 out) {
     let h: Sha256;
     Sha256_init(&h);
@@ -257,6 +262,7 @@ void hash_sha256(*uint8 data, int64 n, *uint8 out) {
     Sha256_final(&h, out);
 }
 
+// The digest of `n` bytes as lowercase hexadecimal.
 void hash_sha256_hex(*uint8 data, int64 n, String* out) {
     let h: Sha256;
     Sha256_init(&h);
@@ -264,6 +270,7 @@ void hash_sha256_hex(*uint8 data, int64 n, String* out) {
     Sha256_final_hex(&h, out);
 }
 
+// The digest of the text `s` as lowercase hexadecimal.
 void hash_sha256_str(string s, String* out) {
     hash_sha256_hex((*uint8)s, strlen(s), out);
 }
@@ -277,6 +284,7 @@ struct Sha1 {
     uint64 total;
 }
 
+// Start a digest.
 void Sha1_init(Sha1* self) {
     self.h[0] = 0x67452301;
     self.h[1] = 0xefcdab89;
@@ -333,6 +341,7 @@ void _sha1_block(Sha1* self, *uint8 p) {
     self.h[4] += e;
 }
 
+// Add `n` bytes to the digest.
 void Sha1_update(Sha1* self, *uint8 data, int64 n) {
     self.total += (uint64)n;
     int64 i = 0;
@@ -352,6 +361,7 @@ void Sha1_update(Sha1* self, *uint8 data, int64 n) {
     }
 }
 
+// Add the text `s` to the digest.
 void Sha1_update_str(Sha1* self, string s) {
     Sha1_update(self, (*uint8)s, strlen(s));
 }
@@ -377,12 +387,14 @@ void Sha1_final(Sha1* self, *uint8 out) {
     }
 }
 
+// Finish and write the digest as lowercase hexadecimal.
 void Sha1_final_hex(Sha1* self, String* out) {
     let d: uint8[20];
     Sha1_final(self, &d[0]);
     hash_hex_encode(&d[0], 20, out);
 }
 
+// The 20-byte digest of `n` bytes, into `out`.
 void hash_sha1(*uint8 data, int64 n, *uint8 out) {
     let h: Sha1;
     Sha1_init(&h);
@@ -390,6 +402,7 @@ void hash_sha1(*uint8 data, int64 n, *uint8 out) {
     Sha1_final(&h, out);
 }
 
+// The digest of `n` bytes as lowercase hexadecimal.
 void hash_sha1_hex(*uint8 data, int64 n, String* out) {
     let h: Sha1;
     Sha1_init(&h);
@@ -397,6 +410,7 @@ void hash_sha1_hex(*uint8 data, int64 n, String* out) {
     Sha1_final_hex(&h, out);
 }
 
+// The digest of the text `s` as lowercase hexadecimal.
 void hash_sha1_str(string s, String* out) {
     hash_sha1_hex((*uint8)s, strlen(s), out);
 }
@@ -423,6 +437,7 @@ struct Md5 {
     uint64 total;
 }
 
+// Start a digest.
 void Md5_init(Md5* self) {
     self.h[0] = 0x67452301;
     self.h[1] = 0xefcdab89;
@@ -472,6 +487,7 @@ void _md5_block(Md5* self, *uint8 p) {
     self.h[3] += d;
 }
 
+// Add `n` bytes to the digest.
 void Md5_update(Md5* self, *uint8 data, int64 n) {
     self.total += (uint64)n;
     int64 i = 0;
@@ -491,6 +507,7 @@ void Md5_update(Md5* self, *uint8 data, int64 n) {
     }
 }
 
+// Add the text `s` to the digest.
 void Md5_update_str(Md5* self, string s) {
     Md5_update(self, (*uint8)s, strlen(s));
 }
@@ -516,12 +533,14 @@ void Md5_final(Md5* self, *uint8 out) {
     }
 }
 
+// Finish and write the digest as lowercase hexadecimal.
 void Md5_final_hex(Md5* self, String* out) {
     let d: uint8[16];
     Md5_final(self, &d[0]);
     hash_hex_encode(&d[0], 16, out);
 }
 
+// The 16-byte digest of `n` bytes, into `out`.
 void hash_md5(*uint8 data, int64 n, *uint8 out) {
     let h: Md5;
     Md5_init(&h);
@@ -529,6 +548,7 @@ void hash_md5(*uint8 data, int64 n, *uint8 out) {
     Md5_final(&h, out);
 }
 
+// The digest of `n` bytes as lowercase hexadecimal.
 void hash_md5_hex(*uint8 data, int64 n, String* out) {
     let h: Md5;
     Md5_init(&h);
@@ -536,6 +556,7 @@ void hash_md5_hex(*uint8 data, int64 n, String* out) {
     Md5_final_hex(&h, out);
 }
 
+// The digest of the text `s` as lowercase hexadecimal.
 void hash_md5_str(string s, String* out) {
     hash_md5_hex((*uint8)s, strlen(s), out);
 }
@@ -571,10 +592,12 @@ void HmacSha256_init(HmacSha256* self, *uint8 key, int64 klen) {
     Sha256_update(&self.inner, &ikey[0], 64);
 }
 
+// Add `n` bytes to the message.
 void HmacSha256_update(HmacSha256* self, *uint8 data, int64 n) {
     Sha256_update(&self.inner, data, n);
 }
 
+// Add the text `s` to the message.
 void HmacSha256_update_str(HmacSha256* self, string s) {
     Sha256_update(&self.inner, (*uint8)s, strlen(s));
 }
@@ -590,12 +613,14 @@ void HmacSha256_final(HmacSha256* self, *uint8 out) {
     Sha256_final(&o, out);
 }
 
+// Finish and write the MAC as lowercase hexadecimal.
 void HmacSha256_final_hex(HmacSha256* self, String* out) {
     let d: uint8[32];
     HmacSha256_final(self, &d[0]);
     hash_hex_encode(&d[0], 32, out);
 }
 
+// The 32-byte HMAC-SHA256 of `n` bytes under the `klen`-byte key, into `out`.
 void hash_hmac_sha256(*uint8 key, int64 klen, *uint8 data, int64 n, *uint8 out) {
     let m: HmacSha256;
     HmacSha256_init(&m, key, klen);

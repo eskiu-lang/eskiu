@@ -21,30 +21,36 @@
 // that node is removed, replaced or freed. A number is a double, and an integer
 // that fits an int64 is kept exactly too (JsonValue_int, JsonValue_as_int).
 
+// A new empty object.
 *JsonValue JsonValue_object() {
     return JsonValue_new(JObject);
 }
 
+// A new empty array.
 *JsonValue JsonValue_array() {
     return JsonValue_new(JArray);
 }
 
+// A new null.
 *JsonValue JsonValue_null() {
     return JsonValue_new(JNull);
 }
 
+// A new string with a copy of `s`.
 *JsonValue JsonValue_string(string s) {
     *JsonValue v = JsonValue_new(JString);
     v.str.from(s);
     return v;
 }
 
+// A new number.
 *JsonValue JsonValue_number(double d) {
     *JsonValue v = JsonValue_new(JNumber);
     v.num = d;
     return v;
 }
 
+// A new number that keeps the integer exact (JsonValue_as_int).
 *JsonValue JsonValue_int(int64 i) {
     *JsonValue v = JsonValue_new(JNumber);
     v.num = (double)i;
@@ -52,6 +58,7 @@
     return v;
 }
 
+// A new boolean: true unless `b` is 0.
 *JsonValue JsonValue_bool(int b) {
     *JsonValue v = JsonValue_new(JBool);
     v.boolean = b != 0 ? 1 : 0;

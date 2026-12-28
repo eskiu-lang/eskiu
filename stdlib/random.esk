@@ -57,6 +57,7 @@ void random_bytes(*uint8 buf, int64 n) {
 }
 #endif
 
+// A pseudorandom generator (xoshiro256**). Seed it before use.
 struct Rng {
     uint64 s0;
     uint64 s1;
@@ -157,5 +158,16 @@ void Rng_fill(Rng* r, *uint8 buf, int64 n) {
             word >>= 8;
             i++;
         }
+    }
+}
+
+// Put the first n elements of `a` in a random order, every order equally likely:
+// Rng_shuffle(&rng, cards.data, cards.size).
+void Rng_shuffle<T>(Rng* r, *T a, int n) {
+    for (int i = n - 1; i > 0; i--) {
+        const int j = (int)r.below((uint64)(i + 1));
+        T t = a[i];
+        a[i] = a[j];
+        a[j] = t;
     }
 }
