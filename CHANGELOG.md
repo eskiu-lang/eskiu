@@ -11,6 +11,9 @@ project follows the compatibility rules in [docs/lang/stability.md](docs/lang/st
 
 ### Added
 
+- `<random>`: `random_bytes` reads the system's cryptographic generator and `Rng_seed_random`
+  seeds an `Rng` from it. Seeding from the clock, as `<random>` and `<uuid>` advised, gave
+  programs started in the same millisecond the same UUIDs.
 - Version tags in `eskiu.toml` are minimums: when packages ask for different versions of the
   same dependency, the highest one asked for is used instead of stopping the build
   ([design](docs/dev/package-versions.md)). A `path` dependency of the root package stands
@@ -66,6 +69,9 @@ project follows the compatibility rules in [docs/lang/stability.md](docs/lang/st
 
 ### Fixed
 
+- `<log>` may be used from several threads while its file rotates: lines were lost to stderr and
+  the program could abort.
+- `url_decode`, `path_basename` and `path_extension` accept their output's own text.
 - Functions keep a frame record on ARM64, as clang's do, so backtraces, profilers and
   AddressSanitizer reports no longer skip callers.
 - The self-hosted compiler passes a record that holds an instance of a generic enum the same

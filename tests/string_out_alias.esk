@@ -1,0 +1,24 @@
+// url_decode, path_basename and path_extension given their output's own text.
+import <io>;
+import <string>;
+import <url>;
+import <path>;
+
+int main() {
+    String u;
+    u.from("a%20b%20c");
+    url_decode(u.cstr(), &u);
+    printf("%s\n", u.cstr());
+    u.from("/a/b/file.txt");
+    path_basename(&u, u.cstr());
+    printf("%s\n", u.cstr());
+    path_extension(&u, u.cstr());
+    printf("%s\n", u.cstr());
+    String big;
+    for (i in 0..1000) big.append("x%41");
+    url_decode(big.cstr(), &big);
+    printf("%lld\n", big.len);
+    big.free();
+    u.free();
+    return 0;
+}

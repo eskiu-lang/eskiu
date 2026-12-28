@@ -89,8 +89,15 @@ void url_decode_range(string s, int64 start, int64 end, String* out, int plus_as
 }
 
 // Percent-decode `s` into `out`. A literal '+' is kept as '+' (use the query
-// helpers for form data, where '+' means space).
+// helpers for form data, where '+' means space). `s` may be `out`'s own text.
 void url_decode(string s, String* out) {
+    if (_string_holds(out, s)) {
+        String copy;
+        defer copy.free();
+        copy.append(s);
+        url_decode(copy.cstr(), out);
+        return;
+    }
     url_decode_range(s, 0, strlen(s), out, 0);
 }
 

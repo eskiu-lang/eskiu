@@ -59,8 +59,15 @@ void path_join(String* out, string a, string b) {
 }
 
 // The final component (trailing slashes ignored). "/usr/bin/" -> "bin".
-// POSIX edge cases: "/" (or "///") -> "/", "" -> ".".
+// POSIX edge cases: "/" (or "///") -> "/", "" -> ".". `p` may be `out`'s own text.
 void path_basename(String* out, string p) {
+    if (_string_holds(out, p)) {
+        String copy;
+        defer copy.free();
+        copy.append(p);
+        path_basename(out, copy.cstr());
+        return;
+    }
     out.clear();
     const int n = strlen(p);
     if (n == 0) {
@@ -124,8 +131,15 @@ void path_dirname(String* out, string p) {
 }
 
 // The extension without the dot: "a/b.txt" -> "txt". Empty for no extension or
-// a leading-dot name (".bashrc").
+// a leading-dot name (".bashrc"). `p` may be `out`'s own text.
 void path_extension(String* out, string p) {
+    if (_string_holds(out, p)) {
+        String copy;
+        defer copy.free();
+        copy.append(p);
+        path_extension(out, copy.cstr());
+        return;
+    }
     out.clear();
     const int n = strlen(p);
     int end = n;
