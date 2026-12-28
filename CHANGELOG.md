@@ -56,6 +56,15 @@ project follows the compatibility rules in [docs/lang/stability.md](docs/lang/st
   by value on Linux x86-64. Existing projects keep the clang convention.
 - Common CPU and feature overrides now use the LLVM C API directly.
 
+- `<utf8>`: `utf8_decode`, `utf8_encode`, `utf8_count`, `utf8_valid` and `utf8_floor`.
+- `<sync>`: `ThreadQueue<T>`, a bounded queue between threads, and the waits with a time limit
+  `Cond_wait_ms` and `Sem_wait_ms`.
+- `EventLoop_block_on` and `Executor_block_on` (`<executor>`) run until a future finishes and
+  return its value.
+- `multipart_next` goes through every part of a form, with its field name, file name and type.
+- `Json_double`, `String_from_int64`, `String_to_int64`, the strict `String_parse_int` and
+  `String_parse_int64`, `List_extend`, `sort_stable`, `List_sort_stable_by`, `Rng_shuffle`,
+  `path_clean`, `MATH_PI`, `MATH_E`, and `%y %e %I %p` in `time_format` and `time_parse`.
 - A type parameter is inferred through a parameter of function type: `map(3, half)` for
   `U map<T, U>(T x, fn(T)->U f)`, from a function's name or a lambda.
 - A lambda may return a function type without a cast: `fn(int)->int(int a) { ... }`.
@@ -75,6 +84,7 @@ project follows the compatibility rules in [docs/lang/stability.md](docs/lang/st
   only a pointer can be nullable, so use `?*fn()->int` or a separate flag. A struct pointer
   does not convert to a pointer to interface storage (`A*` for an interface `A`): declare
   an interface value first and pass its address.
+- On Windows `<path>` reads `\` as a separator and knows drives (`C:\dir`).
 - A `try` without a `catch` or a `finally` is an error, as the specification says, and so is
   a method argument whose literal does not fit its parameter (`s.put(5000000000)` for an
   `int`). Both were accepted.
