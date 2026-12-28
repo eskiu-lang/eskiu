@@ -322,6 +322,9 @@ void sema_expr_structinit(Sema* s, *ExprNode e, int k) {
 void sema_expr_templatecall(Sema* s, *ExprNode e, int k) {
     // Name<args>(...) — check bounded-generic constraints
     sema_note_depr(s, sema_base_name(e.sval), e.line, e.col);
+    if (s.tool != 0) {
+        sema_tool_useloc(s, e.line, e.col, sema_base_name(e.sval));
+    }
     *DeclNode fd = sema_find_fndecl(s, sema_base_name(e.sval));
     string tbase = sema_base_name(e.sval);
     if (fd == null && sema_streq(tbase, "va_arg") == 1) {

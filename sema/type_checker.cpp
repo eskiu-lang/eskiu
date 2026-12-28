@@ -92,6 +92,9 @@ bool TypeChecker::check(Program* program) {
                 // A generic prototype (`T f<T>(T x);`) never replaces its definition.
                 FunctionDecl*& slot = funcTemplateDecls[funcDecl->name];
                 if (!slot || funcDecl->body || !slot->body) slot = funcDecl;
+                if (slot == funcDecl)
+                    definitionLocations[funcDecl->name] = {funcDecl->line, funcDecl->col,
+                        funcDecl->sourceFile.empty() ? sourceFile : funcDecl->sourceFile};
                 if (funcDecl->mustUse) mustUseFuncs.insert(funcDecl->name);
                 // Don't register yet — template params are not real types,
                 // the function is registered on instantiation.

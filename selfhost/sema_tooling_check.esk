@@ -377,7 +377,7 @@ int sema_check(Sema* s, *Program prog) {
                 dprintf(2, "error: %s:%d:%d: operator '%s' takes %s, got %d\n", s.filename, s.line, s.col, shown, cnt, got);
             }
         }
-        if (s.tool != 0 && ((d.kind == DK_FUNCTION && List_len<TypeParam>(&d.type_params) == 0) || d.kind == DK_ENUM)) {
+        if (s.tool != 0 && ((d.kind == DK_FUNCTION && (List_len<TypeParam>(&d.type_params) == 0 || sema_find_fndecl(s, d.name) == d)) || d.kind == DK_ENUM)) {
             sema_tool_defloc(s, d.name, d.file, d.line, d.col);
         }
         if (s.tool != 0 && d.kind == DK_VARDECL && d.line > 0) {

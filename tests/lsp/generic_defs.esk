@@ -1,0 +1,32 @@
+// A generic function and a method of a generic struct resolve to their definitions from
+// every form of call: with type arguments, inferred, and as a method.
+// DEF 27:5 16:6
+// DEF 28:3 16:6
+// DEF 29:3 16:6
+// DEF 30:11 20:3
+// DEF 30:23 20:3
+// DEF 30:42 13:10
+// REFS 20:3 20:3 30:11 30:23
+// REFS 30:42 13:10 30:42
+// HOVER 30:23 T first<T>(Box<T>* b)
+struct Box<T> {
+  T v; T get() { return self.v; }
+}
+
+void Box_put<T>(Box<T>* self, T x) {
+  self.v = x;
+}
+
+T first<T>(Box<T>* b) {
+  return b.v;
+}
+
+int main() {
+  Box<int> b;
+  b.v = 1;
+  b.put(2);
+  Box_put<int>(&b, 4);
+  Box_put(&b, 5);
+  int a = first(&b) + first<int>(&b) + b.get();
+  return a;
+}

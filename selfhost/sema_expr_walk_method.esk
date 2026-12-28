@@ -118,9 +118,9 @@ void sema_expr_method_call(Sema* s, *ExprNode e, int k) {
             sema_parse_targs(sema_strip_ptr_sp(sema_strip_const(sema_dealias(s, bt))), &itargs);
             if (inline_m == 1 && sd != null && List_len<TypeParam>(&sd.type_params) > 0
                 && List_len<string>(&itargs) == List_len<TypeParam>(&sd.type_params)) {
-                // An instance's inline method is the function `Box_int_get(*Box<int>)`.
+                // An instance's inline method is the function `Box_int_get(*Box<int>)`,
+                // defined as `Box_get`.
                 string ibase = sema_strip_ptr_sp(sema_strip_const(sema_dealias(s, bt)));
-                tfn = sema_cat(sema_cat(sema_flat_name(ibase), "_"), mem.sval);
                 tsig = sema_tool_inst_sig(s, sd, imd, ibase);
             }
             sema_tool_hsym(s, mem.mline, mem.mcol, sema_slen(mem.sval), tsig);

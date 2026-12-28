@@ -177,7 +177,10 @@ void TypeChecker::visit(CallExpr* node) {
             calledFns.insert(mangled);           // -Wall: `x.m()` references `Type_m`
             noteDeprecatedUse(mangled, member->memberLine > 0 ? member->memberLine : node->line,
                               member->memberLine > 0 ? member->memberCol : node->col);
-            recordMemberTooling(member, signatureText(mangled), mangled);
+            std::string useName = mangled;       // an instance's inline method is defined as `Box_get`
+            if (auto ti = templateInstanceArgs.find(baseType); ti != templateInstanceArgs.end())
+                if (std::string g = ti->second.first + "_" + member->member; methodLocations.count(g)) useName = g;
+            recordMemberTooling(member, signatureText(mangled), useName);
             // Dot syntax passes the receiver's address, so the function's first parameter
             // must be a pointer to the receiver's type (`*P self` or `const P* self`).
             if (paramTypes.empty() || !tyq::isPtr(paramTypes[0]) ||

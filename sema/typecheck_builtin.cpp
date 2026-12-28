@@ -143,6 +143,7 @@ void TypeChecker::visitGenericCallArg(FunctionDecl* fd, size_t i, const ExprPtr&
 
 void TypeChecker::visit(TemplateCallExpr* node) {
     noteDeprecatedUse(node->templateName, node->line, node->col);
+    if (inPrimaryFile() && node->line > 0) useLocations[{node->line, node->col}] = node->templateName;
     // The callee may assign any global: a global's narrowing ends after the call.
     struct GlobalNarrowDrop { TypeChecker* t; ~GlobalNarrowDrop() { t->dropGlobalNarrowings(); } } dropAfter{this};
     // Variadic access: va_arg<T>(ap) yields the next argument as T.
