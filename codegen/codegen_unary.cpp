@@ -303,28 +303,35 @@ llvm::Value* CodeGen::indexAsI64(const ExprPtr& e) {
     return eskiuUnsigned(getExprEskiuType(e)) ? builder->CreateZExt(v, i64) : builder->CreateSExt(v, i64);
 }
 
-llvm::Value* CodeGen::indexElemAddr(const ExprPtr& base, llvm::Value* idx, const ASTNode* at, bool doCheck) {
+llvm::Value* CodeGen::indexElemAddr(const ExprPtr& base, const std::function<llvm::Value*()>& index,
+                                    const ASTNode* at, bool doCheck) {
     std::string baseType = getExprEskiuType(base);
     ty::Type bt = ty::Type::parse(baseType);
-    if (baseType == "string")
-        return builder->CreateGEP(llvm::Type::getInt8Ty(*context), safeNonNull(evaluateExpr(base), at), idx);
+    if (baseType == "string") {
+        llvm::Value* p = safeNonNull(evaluateExpr(base), at);
+        return builder->CreateGEP(llvm::Type::getInt8Ty(*context), p, index());
+    }
     if (bt.kind == ty::Type::Kind::Array) {
         llvm::Value* zero = llvm::ConstantInt::get(llvm::Type::getInt64Ty(*context), 0);
+        llvm::Value* place = evaluateLValue(base);
+        llvm::Value* idx = index();
         uint64_t n = 0;
         if ((safeChecks & SafeBounds) && doCheck && resolveArrayDim(bt.dim, n))   // bounds-check against the static length
             emitBoundsCheck(idx, llvm::ConstantInt::get(llvm::Type::getInt64Ty(*context), n), at);
-        return builder->CreateGEP(getTypeFromString(baseType), evaluateLValue(base), {zero, idx});
+        return builder->CreateGEP(getTypeFromString(baseType), place, {zero, idx});
     }
     if (bt.kind == ty::Type::Kind::Slice) {
         llvm::Value* fat  = evaluateExpr(base);                     // evaluate the slice once
         llvm::Value* data = builder->CreateExtractValue(fat, {0});  // fat.ptr
+        llvm::Value* idx = index();
         if ((safeChecks & SafeBounds) && doCheck) emitBoundsCheck(idx, builder->CreateExtractValue(fat, {1}), at);   // vs fat.len
         return builder->CreateGEP(getTypeFromString(bt.elem->str()), data, idx);
     }
     if (isPointerType(baseType)) {
         std::string elemStr = (!baseType.empty() && baseType.front() == '*')
             ? baseType.substr(1) : baseType.substr(0, baseType.size() - 1);
-        return builder->CreateGEP(getTypeFromString(elemStr), safeNonNull(evaluateExpr(base), at), idx);
+        llvm::Value* p = safeNonNull(evaluateExpr(base), at);
+        return builder->CreateGEP(getTypeFromString(elemStr), p, index());
     }
     throw std::runtime_error("Cannot index into type: " + baseType);
 }
@@ -348,8 +355,8 @@ void CodeGen::visit(IndexExpr* node) {
 
     // Slice construction: base[lo..hi] → a fat pointer { &base[lo], hi - lo }.
     if (node->highIndex) {
-        llvm::Value* lo = toI64(indexAsI64(node->index));
-        llvm::Value* hi = toI64(indexAsI64(node->highIndex));
+        llvm::Value* lo = nullptr;
+        auto low = [&] { return lo = toI64(indexAsI64(node->index)); };
         // Element type of the base: string→char, array/slice→elem, pointer→pointee.
         // Slicing a raw pointer (`*T`) yields `T[]`, so heap buffers can become slices.
         std::string elemStr;
@@ -370,16 +377,17 @@ void CodeGen::visit(IndexExpr* node) {
         llvm::Value* baseLen = nullptr;
         if (bt.kind == ty::Type::Kind::Slice) {
             llvm::Value* fat = evaluateExpr(node->base);            // evaluate once
-            data    = builder->CreateGEP(getTypeFromString(elemStr),
-                                         builder->CreateExtractValue(fat, {0}), lo);
+            llvm::Value* ptr = builder->CreateExtractValue(fat, {0});
+            data    = builder->CreateGEP(getTypeFromString(elemStr), ptr, low());
             baseLen = builder->CreateExtractValue(fat, {1});
         } else if (bt.kind == ty::Type::Kind::Array) {
             uint64_t n = 0;
             if (resolveArrayDim(bt.dim, n)) baseLen = llvm::ConstantInt::get(i64, n);
-            data = indexElemAddr(node->base, lo, node, /*doCheck=*/false);
+            data = indexElemAddr(node->base, low, node, /*doCheck=*/false);
         } else {
-            data = indexElemAddr(node->base, lo, node, /*doCheck=*/false);   // string / pointer: len unknown
+            data = indexElemAddr(node->base, low, node, /*doCheck=*/false);   // string / pointer: len unknown
         }
+        llvm::Value* hi = toI64(indexAsI64(node->highIndex));
         if (safeChecks & SafeBounds) emitSliceBoundsCheck(lo, hi, baseLen, node);
         llvm::Value* len = builder->CreateSub(hi, lo);
         llvm::Type* sliceTy = getTypeFromString(elemStr + "[]");
@@ -390,7 +398,7 @@ void CodeGen::visit(IndexExpr* node) {
         return;
     }
 
-    llvm::Value* idx = indexAsI64(node->index);
+    auto idx = [&] { return indexAsI64(node->index); };
     // A read: an array-valued rvalue base (`mk().a[1]`) is materialized, not rejected.
     struct AllowTemp { CodeGen* c; bool p; ~AllowTemp() { c->lvalueAllowTemp = p; } } allowTemp{this, lvalueAllowTemp};
     lvalueAllowTemp = true;

@@ -1,5 +1,13 @@
 // Part of codegen.esk (places, calls and builtins), imported from it in order; compile codegen.esk, not this file alone.
 
+// The index of an element as an i64. GEP reads its indices as signed, so it is widened by
+// its own signedness: a uint8 255 indexes element 255, not -1.
+string cg_index64(Codegen* g, *ExprNode e) {
+    CgVal idx = cg_expr(g, e);
+    int w = cg_int_w(idx.ty);
+    return w > 0 && w < 64 ? cg_coerce(g, idx, "i64") : idx.op;
+}
+
 // Address of an lvalue: returns a `ptr` operand + the lvalue's Eskiu type.
 CgVal cg_lval_k(Codegen* g, *ExprNode e);
 CgVal cg_lval(Codegen* g, *ExprNode e) {
@@ -44,19 +52,6 @@ CgVal cg_lval_k(Codegen* g, *ExprNode e) {
         if (List_len<*ExprNode>(&e.kids) == 0 && cg_op_resolve(g, "[]", bet, cg_etype(g, e.b))[0] != 0) {
             return v;
         }
-        CgVal idx = cg_expr(g, e.b);
-        string t = cg_tmp(g);
-        string ity = idx.ty;                            // index keeps its own width (i32/i64)
-        if (cg_int_w(ity) == 0) {         // non-int (shouldn't happen) → i32
-            ity = "i32";
-        }
-        // GEP reads its indices as signed: widen to i64 by the index's own signedness, so a
-        // uint8 255 indexes element 255, not -1.
-        string iop = idx.op;
-        if (cg_int_w(ity) > 0 && cg_int_w(ity) < 64) {
-            iop = cg_coerce(g, idx, "i64");
-            ity = "i64";
-        }
         if (cg_is_slice(bet) == 1) {                    // slice: load .data, then GEP elem
             CgVal fat = cg_expr(g, e.a);
             string data = cg_tmp(g);
@@ -65,19 +60,19 @@ CgVal cg_lval_k(Codegen* g, *ExprNode e) {
             cg_emit(g, " = extractvalue { ptr, i64 } ");
             cg_emit(g, fat.op);
             cg_emit(g, ", 0\n");
+            string iop = cg_index64(g, e.b);
             if ((g.safe & 1) != 0) {
-                cg_bounds_check(g, iop, ity, cg_slice_len(g, fat.op), e);
+                cg_bounds_check(g, iop, "i64", cg_slice_len(g, fat.op), e);
             }
             string elem = cg_array_elem(bet);
+            string t = cg_tmp(g);
             cg_emit(g, "  ");
             cg_emit(g, t);
             cg_emit(g, " = getelementptr inbounds ");
             cg_emit(g, cg_lltype(g, elem));
             cg_emit(g, ", ptr ");
             cg_emit(g, data);
-            cg_emit(g, ", ");
-            cg_emit(g, ity);
-            cg_emit(g, " ");
+            cg_emit(g, ", i64 ");
             cg_emit(g, iop);
             cg_emit(g, "\n");
             v.op = t;
@@ -86,21 +81,21 @@ CgVal cg_lval_k(Codegen* g, *ExprNode e) {
         }
         if (cg_is_array(bet) == 1) {                    // array: GEP [N x T], ptr, 0, idx
             string slot = cg_addr(g, e.a).op;
+            string iop = cg_index64(g, e.b);
             if ((g.safe & 1) != 0) {
                 string alen = cg_array_len_const(g, bet);
                 if (cg_streq(alen, "") == 0) {
-                    cg_bounds_check(g, iop, ity, alen, e);
+                    cg_bounds_check(g, iop, "i64", alen, e);
                 }
             }
+            string t = cg_tmp(g);
             cg_emit(g, "  ");
             cg_emit(g, t);
             cg_emit(g, " = getelementptr inbounds ");
             cg_emit(g, cg_lltype(g, bet));
             cg_emit(g, ", ptr ");
             cg_emit(g, slot);
-            cg_emit(g, ", i32 0, ");
-            cg_emit(g, ity);
-            cg_emit(g, " ");
+            cg_emit(g, ", i32 0, i64 ");
             cg_emit(g, iop);
             cg_emit(g, "\n");
             v.op = t;
@@ -108,6 +103,8 @@ CgVal cg_lval_k(Codegen* g, *ExprNode e) {
             return v;
         }
         string pval = cg_safe_nonnull(g, cg_expr(g, e.a).op, e);   // pointer: GEP T, ptr, idx
+        string iop = cg_index64(g, e.b);
+        string t = cg_tmp(g);
         string elem = cg_deref_ty(bet);
         cg_emit(g, "  ");
         cg_emit(g, t);
@@ -115,9 +112,7 @@ CgVal cg_lval_k(Codegen* g, *ExprNode e) {
         cg_emit(g, cg_lltype(g, elem));
         cg_emit(g, ", ptr ");
         cg_emit(g, pval);
-        cg_emit(g, ", ");
-        cg_emit(g, ity);
-        cg_emit(g, " ");
+        cg_emit(g, ", i64 ");
         cg_emit(g, iop);
         cg_emit(g, "\n");
         v.op = t;

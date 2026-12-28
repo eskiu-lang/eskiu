@@ -71,73 +71,52 @@ string cg_array_len_const(Codegen* g, string bet) {
     return "";
 }
 
-// Address of element `idx_op` (already evaluated, type `ity`) of an indexable base
-// (slice / fixed array / string / pointer). Used by slice construction so the low
-// bound is evaluated exactly once (matching the C++ back-end).
-string cg_slice_elem_addr(Codegen* g, *ExprNode base, string idx_op, string hi_op, string ity, *ExprNode at) {
-    string bet = cg_etype(g, base);
-    string t = cg_tmp(g);
+// Address of element `lo` of the base of a slice construction `e` = base[lo..hi], the base
+// (slice / fixed array / string / pointer) evaluated first and each bound once; the bounds
+// come back as i64 operands (matching the C++ back-end).
+string cg_slice_elem_addr(Codegen* g, *ExprNode e, *string lo, *string hi) {
+    string bet = cg_etype(g, e.a);
+    string data = "";
+    string len = "";       // "" for a raw pointer or a string: unknown, only lo <= hi
+    string gty = "i8";
+    string first = ", ";
+    string fat = "";
     if (cg_is_slice(bet) == 1) {
-        CgVal fat = cg_expr(g, base);
-        string data = cg_tmp(g);
+        fat = cg_expr(g, e.a).op;
+        data = cg_tmp(g);
         cg_emit(g, "  ");
         cg_emit(g, data);
         cg_emit(g, " = extractvalue { ptr, i64 } ");
-        cg_emit(g, fat.op);
+        cg_emit(g, fat);
         cg_emit(g, ", 0\n");
+        gty = cg_lltype(g, cg_array_elem(bet));
+    } else if (cg_is_array(bet) == 1) {
+        data = cg_lval(g, e.a).op;
+        len = cg_array_len_const(g, bet);
+        gty = cg_lltype(g, bet);
+        first = ", i32 0, ";
+    } else {
+        data = cg_safe_nonnull(g, cg_expr(g, e.a).op, e);
+        if (cg_streq(bet, "string") == 0) {
+            gty = cg_lltype(g, cg_deref_ty(bet));
+        }
+    }
+    *lo = cg_index64(g, e.b);
+    *hi = cg_index64(g, List_get<*ExprNode>(&e.kids, 0));
+    if ((g.safe & 1) != 0) {
         // 0 <= lo <= hi <= len (lo == len is a valid empty end-slice), not the element check.
-        if ((g.safe & 1) != 0) {
-            cg_slice_bounds_check(g, idx_op, hi_op, cg_slice_len(g, fat.op), at);
-        }
-        cg_emit(g, "  ");
-        cg_emit(g, t);
-        cg_emit(g, " = getelementptr inbounds ");
-        cg_emit(g, cg_lltype(g, cg_array_elem(bet)));
-        cg_emit(g, ", ptr ");
-        cg_emit(g, data);
-        cg_emit(g, ", ");
-        cg_emit(g, ity);
-        cg_emit(g, " ");
-        cg_emit(g, idx_op);
-        cg_emit(g, "\n");
-        return t;
+        cg_slice_bounds_check(g, *lo, *hi, fat[0] != 0 ? cg_slice_len(g, fat) : len, e);
     }
-    if (cg_is_array(bet) == 1) {
-        string slot = cg_lval(g, base).op;
-        if ((g.safe & 1) != 0) {
-            cg_slice_bounds_check(g, idx_op, hi_op, cg_array_len_const(g, bet), at);
-        }
-        cg_emit(g, "  ");
-        cg_emit(g, t);
-        cg_emit(g, " = getelementptr inbounds ");
-        cg_emit(g, cg_lltype(g, bet));
-        cg_emit(g, ", ptr ");
-        cg_emit(g, slot);
-        cg_emit(g, ", i32 0, ");
-        cg_emit(g, ity);
-        cg_emit(g, " ");
-        cg_emit(g, idx_op);
-        cg_emit(g, "\n");
-        return t;
-    }
-    string elem = "i8";
-    if (cg_streq(bet, "string") == 0) {
-        elem = cg_lltype(g, cg_deref_ty(bet));
-    }
-    string pval = cg_safe_nonnull(g, cg_expr(g, base).op, at);
-    if ((g.safe & 1) != 0) {   // raw pointer/string: len unknown, only lo<=hi
-        cg_slice_bounds_check(g, idx_op, hi_op, "", at);
-    }
+    string t = cg_tmp(g);
     cg_emit(g, "  ");
     cg_emit(g, t);
     cg_emit(g, " = getelementptr inbounds ");
-    cg_emit(g, elem);
+    cg_emit(g, gty);
     cg_emit(g, ", ptr ");
-    cg_emit(g, pval);
-    cg_emit(g, ", ");
-    cg_emit(g, ity);
-    cg_emit(g, " ");
-    cg_emit(g, idx_op);
+    cg_emit(g, data);
+    cg_emit(g, first);
+    cg_emit(g, "i64 ");
+    cg_emit(g, *lo);
     cg_emit(g, "\n");
     return t;
 }

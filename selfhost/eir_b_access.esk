@@ -195,29 +195,24 @@ void eb_index(EB* b, *ExprNode node) {
         el = et_i32();
     }
     if (is_slice == 1) {
-        EOp lo = eb_eval(b, node.b);
-        EOp hi = eb_eval(b, List_get<*ExprNode>(&node.kids, 0));
-        string lv = et_cat(eb_new_var(b), ".slice_len");
-        eb_i2(b, EO_SUB, lv, et_i64(), hi, lo);
-        EOp start;
+        EOp bp;
         if (et_is_slice(bt) == 1) {
             EOp fat = eb_eval(b, node.a);
             string bd = et_cat(eb_new_var(b), ".base_data");
             eb_i2(b, EO_EXTRACTFAT, bd, et_ptr(el), fat, eo_int((int64)0, et_i32()));
-            string sp = et_cat(eb_new_var(b), ".slice_start");
-            eb_i2(b, EO_GEP, sp, et_ptr(el), eo_var(bd, et_ptr(el)), lo);
-            start = eo_var(sp, et_ptr(el));
+            bp = eo_var(bd, et_ptr(el));
         } else if (et_is_ptr(bt) == 1) {
-            EOp bp = eb_eval(b, node.a);
-            string sp = et_cat(eb_new_var(b), ".slice_start");
-            eb_i2(b, EO_GEP, sp, et_ptr(el), bp, lo);
-            start = eo_var(sp, et_ptr(el));
+            bp = eb_eval(b, node.a);
         } else {
-            EOp bp = eb_lvalue(b, node.a);
-            string sp = et_cat(eb_new_var(b), ".slice_start");
-            eb_i2(b, EO_GEP, sp, et_ptr(el), bp, lo);
-            start = eo_var(sp, et_ptr(el));
+            bp = eb_lvalue(b, node.a);
         }
+        EOp lo = eb_eval(b, node.b);
+        EOp hi = eb_eval(b, List_get<*ExprNode>(&node.kids, 0));
+        string lv = et_cat(eb_new_var(b), ".slice_len");
+        eb_i2(b, EO_SUB, lv, et_i64(), hi, lo);
+        string sp = et_cat(eb_new_var(b), ".slice_start");
+        eb_i2(b, EO_GEP, sp, et_ptr(el), bp, lo);
+        EOp start = eo_var(sp, et_ptr(el));
         string ss = et_cat(eb_new_var(b), ".slice");
         *ETy slt = et_slice(el);
         eb_i2(b, EO_MAKESLICE, ss, slt, start, eo_var(lv, et_i64()));

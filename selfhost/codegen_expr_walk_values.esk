@@ -228,9 +228,9 @@ CgVal cg_expr_incdec(Codegen* g, *ExprNode e, CgVal v) {
 }
 
 CgVal cg_expr_slice(Codegen* g, *ExprNode e, CgVal v) {
-    string lo = cg_coerce(g, cg_expr(g, e.b), "i64");
-    string hi = cg_coerce(g, cg_expr(g, List_get<*ExprNode>(&e.kids, 0)), "i64");
-    string data = cg_slice_elem_addr(g, e.a, lo, hi, "i64", e);
+    string lo = "";
+    string hi = "";
+    string data = cg_slice_elem_addr(g, e, &lo, &hi);
     string len = cg_tmp(g);
     cg_emit(g, "  ");
     cg_emit(g, len);

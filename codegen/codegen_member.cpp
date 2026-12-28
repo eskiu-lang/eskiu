@@ -440,8 +440,7 @@ llvm::Value* CodeGen::evaluateLValue(const ExprPtr& expr) {
     // An overloaded `w[i]` is a call: its result is an rvalue (materialized below).
     if (auto index = nodeCast<IndexExpr>(expr.get()); index && index->opFunc.empty()) {
         // `a[i] = x` — element address for array / slice / pointer / string bases.
-        llvm::Value* idx = indexAsI64(index->index);
-        return indexElemAddr(index->base, idx, index);
+        return indexElemAddr(index->base, [&] { return indexAsI64(index->index); }, index);
     }
 
     if (lvalueAllowTemp) {

@@ -167,31 +167,24 @@ void EIRBuilder::visit(IndexExpr* node) {
     if (!elemTy) elemTy = Type::getI32();
 
     if (node->isSlice()) {
-        Operand lo = evaluateExpr(node->index);
-        Operand hi = evaluateExpr(node->highIndex);
-
-        std::string lenVar = newVar() + ".slice_len";
-        emit(Instruction{Opcode::Sub, lenVar, Type::getI64(), {hi, lo}});
-
-        Operand sliceStart;
+        Operand basePtr;
         if (baseTy && baseTy->isSlice()) {
             Operand baseFat = evaluateExpr(node->base);
             std::string baseData = newVar() + ".base_data";
             emit(Instruction{Opcode::ExtractFat, baseData, Type::getPtr(elemTy), {baseFat, Operand::constInt(0, Type::getI32())}});
-            std::string startPtr = newVar() + ".slice_start";
-            emit(Instruction{Opcode::Gep, startPtr, Type::getPtr(elemTy), {Operand::var(baseData, Type::getPtr(elemTy)), lo}});
-            sliceStart = Operand::var(startPtr, Type::getPtr(elemTy));
+            basePtr = Operand::var(baseData, Type::getPtr(elemTy));
         } else if (baseTy && baseTy->isPointer()) {
-            Operand basePtr = evaluateExpr(node->base);
-            std::string startPtr = newVar() + ".slice_start";
-            emit(Instruction{Opcode::Gep, startPtr, Type::getPtr(elemTy), {basePtr, lo}});
-            sliceStart = Operand::var(startPtr, Type::getPtr(elemTy));
+            basePtr = evaluateExpr(node->base);
         } else {
-            Operand basePtr = evaluateLValue(node->base);
-            std::string startPtr = newVar() + ".slice_start";
-            emit(Instruction{Opcode::Gep, startPtr, Type::getPtr(elemTy), {basePtr, lo}});
-            sliceStart = Operand::var(startPtr, Type::getPtr(elemTy));
+            basePtr = evaluateLValue(node->base);
         }
+        Operand lo = evaluateExpr(node->index);
+        Operand hi = evaluateExpr(node->highIndex);
+        std::string lenVar = newVar() + ".slice_len";
+        emit(Instruction{Opcode::Sub, lenVar, Type::getI64(), {hi, lo}});
+        std::string startPtr = newVar() + ".slice_start";
+        emit(Instruction{Opcode::Gep, startPtr, Type::getPtr(elemTy), {basePtr, lo}});
+        Operand sliceStart = Operand::var(startPtr, Type::getPtr(elemTy));
 
         std::string sliceSlot = newVar() + ".slice";
         TypePtr sliceTy = Type::getSlice(elemTy);
