@@ -2,13 +2,14 @@
 //
 //   import <uuid>;
 //   import <random>;
-//   let r: Rng; Rng_seed(&r, seed);
+//   let r: Rng; Rng_seed_random(&r);
 //   let s: String; String_init(&s, 40);
 //   uuid_v4(&r, &s);        // e.g. "f47ac10b-58cc-4372-a567-0e02b2c3d479"
 //
 // The generator comes from <random>, which is not cryptographically secure, so
 // these UUIDs are fine as identifiers but must not be used as security tokens.
-// Seed the Rng from the clock (see <random>) for distinct values across runs.
+// Seed the Rng with Rng_seed_random: from the clock, two processes started in the same
+// millisecond would give the same UUIDs.
 
 import <random>;
 import <string>;

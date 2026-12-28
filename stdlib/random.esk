@@ -7,14 +7,55 @@
 //   int64  d   = Rng_range(&r, 1, 7);    // a die: [1, 7)
 //   double u   = Rng_double(&r);         // [0.0, 1.0)
 //
+//   Rng_seed_random(&r);                 // a different stream every time
+//   random_bytes(&key[0], 32);           // the system's generator: keys, tokens
+//
 // The generator holds all its state in the Rng struct: no global mutable state,
 // no libc rand(). A given seed always produces the same stream, which is what
-// you want for tests and reproducible runs. For a nondeterministic stream, seed
-// from the clock: `import <time>; Rng_seed(&r, (uint64)time_now_ms());`.
+// you want for tests and reproducible runs. For a nondeterministic stream use
+// Rng_seed_random: seeding from the clock gives two processes started in the same
+// millisecond the same stream.
 //
 // xoshiro256** is fast, passes the standard statistical test suites, and has a
 // 2^256 period. It is NOT cryptographically secure: do not use it for keys,
-// tokens, or nonces.
+// tokens, or nonces. random_bytes is.
+
+import <c/stdlib>;
+import <ctypes>;
+import <io>;
+
+#ifndef __ESKIU_FREESTANDING__
+#if defined(_WIN32)
+#pragma link("advapi32")
+extern uint8 SystemFunction036(*void buf, uint32 n);   // RtlGenRandom
+#elif defined(__APPLE__) || defined(__ANDROID__)
+extern void arc4random_buf(*void buf, size_t n);
+#else
+extern int getentropy(*void buf, size_t n);
+#endif
+
+// Fill n bytes of buf from the operating system's cryptographic generator, for keys, tokens
+// and seeds. A system that cannot give them ends the program: nothing else is safe to return.
+void random_bytes(*uint8 buf, int64 n) {
+    int64 i = 0;
+    while (i < n) {
+        const int64 k = n - i < 256 ? n - i : 256;     // getentropy gives 256 at most
+#if defined(_WIN32)
+        const bool ok = SystemFunction036((*void)(buf + i), (uint32)k) != 0;
+#elif defined(__APPLE__) || defined(__ANDROID__)
+        arc4random_buf((*void)(buf + i), k);
+        const bool ok = true;
+#else
+        const bool ok = getentropy((*void)(buf + i), k) == 0;
+#endif
+        if (!ok) {
+            fprintf(io_stderr(), "random_bytes: the system has no random source\n");
+            exit(70);
+        }
+        i += k;
+    }
+}
+#endif
 
 struct Rng {
     uint64 s0;
@@ -47,6 +88,15 @@ void Rng_seed(Rng* r, uint64 seed) {
     r.s2 = _rng_splitmix(&sm);
     r.s3 = _rng_splitmix(&sm);
 }
+
+#ifndef __ESKIU_FREESTANDING__
+// Seed a generator from the system's random source: a different stream every time.
+void Rng_seed_random(Rng* r) {
+    do {
+        random_bytes((*uint8)r, sizeof(Rng));
+    } while ((r.s0 | r.s1 | r.s2 | r.s3) == 0);
+}
+#endif
 
 // The next raw 64-bit value. All the bounded helpers build on this.
 uint64 Rng_next(Rng* r) {

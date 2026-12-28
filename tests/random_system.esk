@@ -1,0 +1,36 @@
+// The system's random source: whole buffers filled, streams that differ, and UUIDs that do
+// not repeat between generators seeded in the same instant.
+import <io>;
+import <random>;
+import <uuid>;
+import <string>;
+import <map>;
+
+int main() {
+    uint8[1000] b;
+    random_bytes(&b[0], 1000);
+    int zeros = 0;
+    for (i in 0..1000) if (b[i] == 0) zeros++;
+    printf("filled %d\n", zeros < 50 ? 1 : 0);
+    int zero_tail = 0;
+    for (i in 990..1000) if (b[i] == 0) zero_tail++;
+    printf("to the end %d\n", zero_tail < 10 ? 1 : 0);
+    random_bytes(&b[0], 0);
+
+    Map<int> seen;
+    Map_init<int>(&seen, 64);
+    int repeated = 0;
+    for (i in 0..200) {
+        Rng r;
+        r.seed_random();
+        String s;
+        uuid_v4(&r, &s);
+        int created = 0;
+        Map_at<int>(&seen, s.cstr(), &created);
+        if (created == 0) repeated++;
+        s.free();
+    }
+    printf("repeated %d\n", repeated);
+    Map_free<int>(&seen);
+    return 0;
+}
