@@ -534,10 +534,14 @@ string sema_assign_err(Sema* s, string ta0, *ExprNode e) {
         return sema_cat(sema_cat(sema_cat(sema_cat("assigning a nullable pointer '", src0), "' to non-null '"), t0),
                         "' requires a null-check (e.g. `if (x != null)`)");
     }
-    // A pointer to a nullable pointer (`*?*T`) keeps the check on what it points to.
-    if ((int)src0[0] == 42 && (int)t0[0] == 42 && (int)src0[1] == 63 && (int)t0[1] != 63 && t0[1] != 0
-        && sema_c_ptr(sema_canon(s, sema_sub_str(t0, 1, sema_slen(t0)))) == 1) {
-        return sema_cat(sema_cat(sema_cat(sema_cat("conversion drops the nullable pointee of '", src0), "' ('"), t0),
+    // A pointer to a nullable pointer (`*?*T`) keeps the check on what it points to,
+    // whether or not the pointers themselves are nullable.
+    int sq = src0[0] == '?' ? 1 : 0;
+    int tq = t0[0] == '?' ? 1 : 0;
+    if (src0[sq] == '*' && t0[tq] == '*' && src0[sq + 1] == '?' && t0[tq + 1] != '?' && t0[tq + 1] != 0
+        && sema_c_ptr(sema_canon(s, sema_sub_str(t0, tq + 1, sema_slen(t0)))) == 1) {
+        return sema_cat(sema_cat(sema_cat(sema_cat("conversion drops the nullable pointee of '", sema_sub_str(src0, sq, sema_slen(src0))), "' ('"),
+                                 sema_sub_str(t0, tq, sema_slen(t0))),
                         "' points to a non-null pointer)");
     }
     if (sema_pointee_const(src0) == 1 && sema_has_star(t0) == 1 && sema_pointee_const(t0) == 0

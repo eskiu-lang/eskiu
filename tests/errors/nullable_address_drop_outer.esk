@@ -1,0 +1,8 @@
+// EXPECT-ERROR: conversion drops the nullable pointee of '*?*N' ('**N' points to a non-null pointer)
+// The outer pointer being nullable does not change what it points to.
+struct N { int v; }
+int main() {
+    ?*N p = null;
+    ?**N q = &p;
+    return 0;
+}

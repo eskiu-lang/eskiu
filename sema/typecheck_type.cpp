@@ -133,9 +133,10 @@ std::string TypeChecker::inferUnaryExprType(const std::string& op, const std::st
     if (op == "&") {
         // A leading star would bind looser than an array suffix (`*int[3]` is an array of
         // pointers), so the address of an array (or slice) takes the trailing spelling.
+        // The `?` of a `?*T` stays: its address is a `*?*T`, not a `**T`.
         std::string st = tyq::strip(operandType);
-        if (!st.empty() && st.back() == ']') return operandType + "*";
-        return "*" + operandType;
+        if (!st.empty() && st.back() == ']') return operandIn + "*";
+        return "*" + operandIn;
     }
     if (op == "*") {
         if (tyq::strip(operandType) == "string") return "char";   // a string is a char pointer

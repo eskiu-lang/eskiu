@@ -1,0 +1,11 @@
+// EXPECT-ERROR: conversion drops the nullable pointee of '*?*N' ('**N' points to a non-null pointer)
+// The address of a `?*T` field is a `*?*T` and keeps the check.
+struct N {
+    ?*N next;
+}
+
+int main() {
+    N n;
+    **N q = &n.next;
+    return 0;
+}
