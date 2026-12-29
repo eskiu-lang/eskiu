@@ -28,7 +28,11 @@ def declarations(text):
             module = head[3:].strip('` ')
         elif head.startswith('### '):
             block = re.search(r'```eskiu\n(.*?)```', section, re.S)
-            found[module, head[4:].strip('` ')] = block.group(1).strip() if block else ''
+            text = block.group(1).strip() if block else ''
+            names = head[4:].strip('` ').split(', ')
+            for name in names:   # constants declared together share an entry
+                own = [line for line in text.split('\n') if re.search(rf'\b{re.escape(name)}\b', line)]
+                found[module, name] = '\n'.join(own) if len(names) > 1 else text
     return found
 
 
