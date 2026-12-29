@@ -84,15 +84,8 @@ first-class in the language without giving up general systems use.
 
 ## Next: 1.0
 
-- **Shipping the self-hosted compiler.** The [experimental LLVM C API driver](self-hosting.md#experimental-llvm-c-api-driver)
-  emits objects directly from in-memory IR at O0 through O3. GCC links its
-  Linux executables. The [candidate checks](self-hosting.md#candidate-acceptance)
-  cover reproducible Linux packages, GCC and clang ABI profiles, AArch64
-  execution, macOS arm64 packages and a Windows ZIP tested under Wine.
-  Native Windows and macOS x86-64 results are missing, and it takes about 1.3 times
-  the time and twice the memory of the C++ compiler on macOS arm64
-  ([measurements](1.0-checklist.md)), so that one stays official. EIR remains a separate
-  [experimental backend](eir-spec.md#8-status-and-direction).
+- **A reviewed specification.** The [conformance corpus](../../tests/spec/check.py) checks
+  its claims in both compilers. The text is frozen with the 1.0 tag.
 - **A faster front end.** The parser's thrown exceptions, the second type-checker run of a
   program without `async` and the `dynamic_cast`s on AST nodes are gone, which took the
   `ui` kit gallery's `-O0` rebuild from 0.47 s to 0.29 s ([`compile-speed.md`](compile-speed.md)).
@@ -101,6 +94,13 @@ first-class in the language without giving up general systems use.
 
 ## Later, not scheduled
 
+- **Shipping the self-hosted compiler.** 1.0 ships the C++ compiler. The [experimental
+  LLVM C API driver](self-hosting.md#experimental-llvm-c-api-driver) emits objects at O0
+  through O3, and the [candidate checks](self-hosting.md#candidate-acceptance) cover Linux,
+  macOS arm64 and a Windows ZIP under Wine. It takes about 1.12 times the time and twice the
+  memory of the C++ compiler on macOS arm64 ([measurements](1.0-checklist.md)): coming close
+  to it, and the native Windows and macOS x86-64 checks, are what it needs to become the
+  official one.
 - **Errors that point at the spec.** A rejection whose reason is not obvious from the
   message alone (a closure that escapes, an `escaping` parameter, a `?*T` used without a
   check, a capture written inside its lambda) ends with the section of

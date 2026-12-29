@@ -66,7 +66,31 @@ Both parsers can share an error, so these checks have expectations of their own:
 | Macros across modules | written by hand | `macro_across_modules` |
 | Asm constraints of x86-64 and AArch64 | the target | `codegen/asm-target-constraints` in `tests/run.sh` |
 
-One result differs from C on purpose: a `?:` whose arms have the same narrow type keeps
-that type ([specification](../lang/spec.md)). Retain minimized counterexamples as fixtures and route changes to accepted syntax through the
+The claims of the whole [specification](../lang/spec.md) have a corpus of their own:
+`python3 -B tests/spec/check.py [SECTION]` builds a program per claim with both compilers.
+
+## Differences from C
+
+Eskiu follows C where the specification gives no rule of its own. These cases differ on
+purpose:
+
+| Subject | C | Eskiu |
+| --- | --- | --- |
+| `sizeof` | unsigned `size_t` | `int64`, so `sizeof(int) - 5` is -1 |
+| `?:` with two arms of the same narrow type | promotes to `int` | keeps the type |
+| `++` and `--` on a `bool` or an enum | allowed | an error |
+| Hex and binary literals of 32 bits (`0xFFFFFFFF`) | `unsigned int` | `int64` |
+| Reaching the end of `main` | returns 0 | an error |
+| Locals without an initializer | indeterminate | zero |
+| Signed overflow, shift counts out of range, `MIN / -1` | undefined | wrap |
+| A zero divisor | undefined | stops the program |
+| A floating value out of an integer's range | undefined | saturates |
+| Floating point to integer without a cast | allowed | an error |
+| Reading memory through another pointer type | undefined | defined |
+| Evaluation order of operands and arguments | unspecified | left to right |
+
+## Counterexamples
+
+Retain minimized counterexamples as fixtures and route changes to accepted syntax through the
 [proposal process](contributing.md). The [checklist](1.0-checklist.md) records
 the measured corpus and the separate distribution requirements.

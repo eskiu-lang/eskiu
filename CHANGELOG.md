@@ -78,7 +78,7 @@ project follows the compatibility rules in [docs/lang/stability.md](docs/lang/st
 ### Changed
 
 - The self-hosted driver compiles faster and with less memory. On macOS arm64, building
-  the compiler itself takes 1.3 times the time and twice the memory of the C++ compiler;
+  the compiler itself takes 1.12 times the time and twice the memory of the C++ compiler;
   the packages built at `-O0` took about 3 times both.
 - The rules for 1.x are approved: what stays compatible, for how long, on which platforms,
   and how official packages retire a name ([stability](docs/lang/stability.md)). Security
@@ -91,9 +91,21 @@ project follows the compatibility rules in [docs/lang/stability.md](docs/lang/st
 - A `try` without a `catch` or a `finally` is an error, as the specification says, and so is
   a method argument whose literal does not fit its parameter (`s.put(5000000000)` for an
   `int`). Both were accepted.
+- `sizeof` is an `int64` in enum values and array dimensions too, as in the rest of the
+  language: `sizeof(int) - 5 > 0` was true there and false everywhere else.
+- `b++` and `b--` on a `bool` are errors. `true` plus one gave `false`.
+- The specification was reviewed against both compilers, and `tests/spec/` checks its claims.
 
 ### Fixed
 
+- `for`-`in` over a struct whose `data` is an alias of a pointer, a `string` or a `?*T` gives
+  elements of the right type, and its `size` must be an integer.
+- A generic function indexes a field whose type is an alias of a pointer or an array. It
+  stopped with "Cannot index into type".
+- Indexing a `*void` is an error. It crashed the compiler.
+- The address of a `?*T` is a `*?*T`: `**int q = &p` dropped the null check of `p`. The
+  self-hosted compiler accepted `?**int q = &p`.
+- The error for a labeled `break` in an `async` function gives its position.
 - `?` works in `async` functions, which did not compile with one, and runs the pending
   `errdefer`s and `defer`s.
 - An operand read before an `await` keeps the value it had (`n + await f()` when `f` changes

@@ -328,7 +328,7 @@ primary =
   | 'thread_create' '(' expr ')'
 
 array-lit   = '{' ( expr (',' expr)* ','? )? '}'       // fewer elements than the size zero-fill
-struct-init = '{' ( field-init (',' field-init)* )? '}'
+struct-init = '{' ( field-init (',' field-init)* ','? )? '}'
 field-init  = IDENT ':' expr        // named
             | expr                  // positional
 

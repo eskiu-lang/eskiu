@@ -85,6 +85,8 @@ async  await  operator
 sizeof  free_closure  union  enum
 ```
 
+These names have a meaning only in a certain place and are ordinary identifiers elsewhere: `type` (§8.8), `export` (§6.1.4), `deprecated` (§6.1.2), `va_list` and its builtins (§6.3), `dbg` (§5.8.1) and `exception_text` (§6.9.3).
+
 ### 2.4 Literals
 
 **Integer decimal literals** are sequences of decimal digits:
@@ -92,6 +94,8 @@ sizeof  free_closure  union  enum
 ```text
 0    42    1000
 ```
+
+A leading `0` makes the literal octal, as in C: `010` is 8, and `08` is a lexical error.
 
 **Integer hex literals** are prefixed with `0x` followed by hexadecimal digits (`0`–`9`, `a`–`f`, `A`–`F`):
 
@@ -120,11 +124,14 @@ forms work in a `#if` expression.
 
 Negative literals are first-class values and can be used in any expression context, including global variable initializers and struct field initializers.
 
-**Float literals** contain a decimal point. They have type `double` (f64) by default;
-assigning one to a `float` (f32) variable or field coerces it down (a `double`→`float`
-cast). Integer literals are `int` (i32), widening to `int64` when they exceed 32 bits.
-A float literal may carry an exponent (`1e10`, `2.5e-3`), which needs at least one
-digit. An integer literal that does not fit in 64 bits is a lexical error.
+**Float literals** contain a decimal point, an exponent or both (`3.14`, `1e10`,
+`2.5e-3`). The point needs a digit on each side (`.5` and `5.` are errors) and the
+exponent at least one digit. They have type `double` (f64); assigning one to a `float`
+(f32) variable or field converts it. There are no literal suffixes (`1.5f`, `1u`).
+
+An **integer literal**, decimal, hex or binary, has the first type of `int`, `int64` and
+`uint64` that holds its value: `0xFFFFFFFF` is an `int64`, and `18446744073709551615` a
+`uint64`. One that does not fit in 64 bits is a lexical error.
 
 ```text
 3.14    2.0    0.5
@@ -197,7 +204,7 @@ Signedness is tracked by the compiler for correct arithmetic and comparison code
 
 Arithmetic follows C's integer promotions: an operand narrower than `int` (`bool`, `char`, `int8`, `int16`, `uint8`, `uint16`) is converted to `int` before an arithmetic, bitwise, shift, or comparison operator is applied. So `(uint8)200 + (uint8)100` is `300`, `(uint8)200 > (int8)-1` is true, and `true + true` is `2`. Storing the result back into a narrow variable truncates it, as in C. Converting any integer, floating, or pointer value to `bool` yields `value != 0`.
 
-After promotion, two operands of different types meet under C's usual arithmetic conversions: the wider operand's type wins, and at equal width an unsigned operand makes the result unsigned, so `(int32)-1 + (uint32)5` is the `uint32` `4` and `(int32)-1 < (uint32)5` is false. A shift has the type of its promoted left operand, and unary `-` and `~` promote a narrow operand to `int` first. The two arms of a ternary meet the same way (two different narrow arms give an `int`). An integer literal that does not fit in `int` has type `int64`, so `3000000000 * 2` is `6000000000`. Constant initializers fold with exactly these rules.
+After promotion, two operands of different types meet under C's usual arithmetic conversions: the wider operand's type wins, and at equal width an unsigned operand makes the result unsigned, so `(int32)-1 + (uint32)5` is the `uint32` `4` and `(int32)-1 < (uint32)5` is false. A shift has the type of its promoted left operand, and unary `-` and `~` promote a narrow operand to `int` first. The two arms of a ternary meet the same way (two different narrow arms give an `int`). An integer literal that does not fit in `int` has type `int64` (§2.4), so `3000000000 * 2` is `6000000000`. Constant initializers fold with exactly these rules.
 
 ### 3.2 Pointer Types
 
@@ -241,7 +248,7 @@ if (q != null) {
 A non-null `*T` converts to `?*T` implicitly (widening); going the other way (`?*T` to
 `*T`) drops the check and so requires narrowing (or an explicit cast). `?*T` has the same
 representation as `*T` (a bare pointer); the checking is entirely at compile time. The
-`?` marks a pointer type only: `?int` is an error. The `?` applies to the whole type it starts, so `?*T*` is a nullable pointer to `*T`. A `?` after a leading `*` and before another one makes the inner pointer nullable: `*?*T` is a pointer to a nullable pointer to `T` (an out-parameter that may receive `null`). Dereferencing it once gives a `?*T`, which must be checked before it is dereferenced again, and it does not convert to `**T`, which would drop that check (`&p` of a `?*T` variable `p` is a `*?*T`).
+`?` marks a pointer type only: `?int` is an error. The `?` applies to the whole type it starts, so `?*T*` is a nullable pointer to `*T`. A `?` after a leading `*` and before another one makes the inner pointer nullable: `*?*T` is a pointer to a nullable pointer to `T` (an out-parameter that may receive `null`). Dereferencing it once gives a `?*T`, which must be checked before it is dereferenced again, and it does not convert to `**T`, which would drop that check (`&p` of a `?*T` variable, field or element is a `*?*T`). A `**T` converts to `*?*T`, since a plain `*T` may hold `null` too.
 
 A null-check narrows in these forms: the then-branch of `if (x != null)` (and the else of
 `if (x == null)`), `if (x)`, `!(x == null)`, the right operand of `x != null && ...` and of
@@ -308,7 +315,8 @@ int[3] c = {};             // c = 0, 0, 0
 **Multidimensional arrays** chain the suffix: `T[N][M]` is `N` arrays of `M` elements,
 following C order, so the **leftmost bracket is the outer dimension**. Indexing peels one
 dimension at a time (`a[i]` is a row of type `T[M]`, `a[i][j]` is a `T`), and each index
-is bounds-checked against its own dimension. A nested brace list initializes it, with the
+has the bounds of its own dimension (checked at compile time when constant, and at run
+time under `--safe`). A nested brace list initializes it, with the
 same zero-fill rule at every level:
 
 ```eskiu
@@ -527,7 +535,7 @@ volatile let uart: *uint8 = (*uint8) 0x3F8;
 volatile *uint8 status = (*uint8) 0x3FD;   // the same, in the C-style declaration form
 ```
 
-`volatile` applies to every load and store of the variable itself and of any place reached from it by `*`, `[]` or `.` (`*uart`, `uart[i]`, `dev.ctrl`), including `++`/`--`, compound assignment and the storage word of a bitfield (`dev.mode = 5` reads and writes the word with volatile accesses), for locals and globals. The initializing store of a volatile variable is volatile too. It has no effect on variables that are never accessed through a pointer, but the canonical use is MMIO pointer variables as shown above. A struct field cannot be declared `volatile`: to make the accesses to a device's registers volatile, reach the struct through a volatile pointer (`volatile *Dev dev = (*Dev) 0x4000;`, then `dev.ctrl = 1` is a volatile store).
+`volatile` applies to every load and store of the variable itself and of any place reached from it by `*`, `[]` or `.` (`*uart`, `uart[i]`, `dev.ctrl`), including `++`/`--`, compound assignment and the storage word of a bitfield (`dev.mode = 5` reads and writes the word with volatile accesses), for locals and globals. The initializing store of a volatile variable is volatile too. The canonical use is the MMIO pointer variables shown above. A struct field cannot be declared `volatile`: to make the accesses to a device's registers volatile, reach the struct through a volatile pointer (`volatile *Dev dev = (*Dev) 0x4000;`, then `dev.ctrl = 1` is a volatile store).
 
 ### 4.6 Constants (`const`)
 
@@ -689,7 +697,7 @@ do, so it costs nothing. A constant count out of range is a compile error (3.9).
 | `a <= b` | Less than or equal    |
 | `a >= b` | Greater than or equal |
 
-Comparison works on integer types, floating-point types, and pointer types. The result is always `bool`.
+The result is always `bool`. The operands are numbers (`bool`, `char` and enum values included), which meet under the conversions of §3.1, or pointers, which compare as addresses and with `null`. A `string` is a pointer: `==` compares two addresses, not the text (use `strcmp` or `String_eq_cstr`). An interface value compares only with `null` (§9.4). A struct, union, sum type, array, slice or function value has no built-in comparison; a struct may declare an `operator ==` (§8.2.1).
 
 ### 5.4 Logical
 
@@ -721,7 +729,7 @@ Short-circuit evaluation applies: in `a && b`, `b` is not evaluated if `a` is fa
 
 The left-hand side must be an lvalue: a named variable, a pointer dereference (`*ptr = value`), or a field access. A field or element of a temporary (`mk().x`, `arr()[0]`) is not an lvalue: it can be read, but not assigned, have its address taken, or (an array) be sliced. Assigning through a dereferenced pointer parameter works correctly. `*ptr = value` stores through the pointer as expected.
 
-Evaluation order: the address of the left-hand side is computed first (its index, pointer and call subexpressions run), then the right-hand side, then the store. So `a[f()] = g()` calls `f` before `g`, and `getp().x = g()` calls `getp` first. A compound assignment `x op= e` evaluates the address of `x` once, in the same order. In `base[i]` and `base[lo..hi]`, read or written, the base is evaluated before the index or the bounds.
+Evaluation order: the operands of a binary operator and the arguments of a call are evaluated from left to right. In an assignment, the address of the left-hand side is computed first (its index, pointer and call subexpressions run), then the right-hand side, then the store. So `a[f()] = g()` calls `f` before `g`, and `getp().x = g()` calls `getp` first. A compound assignment `x op= e` evaluates the address of `x` once, in the same order. In `base[i]` and `base[lo..hi]`, read or written, the base is evaluated before the index or the bounds.
 
 ### 5.5.1 Increment and Decrement
 
@@ -735,7 +743,8 @@ int a = i++;   // a = old i, then i incremented
 int b = ++j;   // j incremented, then b = new j
 ```
 
-The operand must be a modifiable lvalue (a `const` or a non-lvalue like `5++` is an error).
+The operand must be a modifiable lvalue (a `const` or a non-lvalue like `5++` is an error)
+of an integer or pointer type. A `bool`, a floating-point or an enum operand is an error.
 
 ### 5.6 Address-of and Dereference
 
@@ -761,19 +770,19 @@ Adding or subtracting an integer `n` from a pointer of type `*T` advances the po
 *int  p2 = pi + 1;   // 4 bytes forward, points to element 1
 ```
 
-The exceptions are `*void` and `*char`, which always use byte-level stride (1 byte per step) to preserve C interop semantics:
+A `*void` has no element type: `+` and `-` step it by one byte, as GNU C does, and it can be neither dereferenced nor indexed until it is cast to a typed pointer:
 
 ```eskiu
-*uint8 buf = alloc<uint8>(1024);
-*uint8 mid = buf + 512;    // 512 bytes into the buffer
-*uint8 back = mid - 512;   // back to start
+*void raw = buf;
+*void mid = raw + 512;            // 512 bytes into the buffer
+uint8 first = *(*uint8)mid;       // *mid and mid[0] are errors
 ```
 
 Subtracting two pointers of the same type gives an `int64` count of **elements** between them, as in C: `(pi + 3) - pi` is `3` for a `*int`, not `12`.
 
 ### 5.8 sizeof Expression
 
-`sizeof(T)` is a compile-time constant expression that evaluates to the size of type `T` in bytes as an `int64`. It works for all Eskiu types, including structs and unions.
+`sizeof(T)` is a compile-time constant expression that evaluates to the size of type `T` in bytes as an `int64`, on 32-bit targets too and in every constant expression. Unlike C's `size_t` it is signed, so `sizeof(int) - 5` is -1. It works for all Eskiu types, including structs and unions.
 
 ```text
 sizeof(int)    // 4
@@ -803,8 +812,8 @@ The line and column are those of `dbg`. Integers, `bool`, `char` (`'z'`), floati
 ### 5.9 Conditional (ternary)
 
 `cond ? a : b` evaluates `cond`, then evaluates and yields **exactly one** of the two
-arms (so side effects in the unused arm never run). The condition may be a bool,
-integer, or pointer (non-zero / non-null is true). The two arms must share a common
+arms (so side effects in the unused arm never run). The condition follows the rule of
+`if` (§7.1). The two arms must share a common
 type: identical types pass through, two numerics promote to the wider (C-style, e.g.
 `int` and `double` yield `double`), and otherwise the arms must be mutually assignable.
 When the value goes to an interface (a declaration, assignment, return or argument of
@@ -841,10 +850,13 @@ Listed from lowest precedence (loosest binding) to highest (tightest binding):
 | 10    | `<<` `>>`                                    | Left to right |
 | 11    | `+` `-`                                      | Left to right |
 | 12    | `*` `/` `%`                                  | Left to right |
-| 13    | Unary `!` `-` `+` `~` `&` `*` `(TYPE)`      | Right to left |
-| 14    | `()` `[]` `.` `?` (postfix)                  | Left to right |
+| 13    | Unary `!` `-` `+` `~` `&` `*` `++` `--` `(TYPE)` `await` | Right to left |
+| 14    | `()` `[]` `.` `++` `--` `?` (postfix)        | Left to right |
 
-Use parentheses to override precedence explicitly.
+As in C, the bitwise operators bind looser than the comparisons: `6 & 3 == 3` is
+`6 & (3 == 3)`. `..` is not an operator of this table: it separates the two bounds of a
+range (§7.2.1) or a slice (§3.3.1), each a whole expression. Use parentheses to override
+precedence explicitly.
 
 ---
 
@@ -947,7 +959,7 @@ connect("example.com");            // port 443, verbose false
 connect("example.com", 8080);      // verbose false
 ```
 
-Every parameter after one with a default needs a default too, and a variadic function takes none. A default is a literal (`"none"`, `'x'`, `true`, `null`, `-1.5`) an integer constant expression over literals, enum members and top-level `const` integers (`BASE + 43`), or a struct literal whose values are any of these, nested struct literals included (`V3 up = V3{0.0, 1.0, 0.0}`, `Seg s = Seg{a: V3{}, n: N * 2}`); fields the literal leaves out take the struct's field defaults, and each call gets its own copy. It is folded and checked against the parameter's type where the function is declared, so a local of the caller with the same name does not change it. Defaults may be written on the prototype or on the definition, not on both. They apply to direct calls, to generic functions, `async` functions and inline methods of non-generic structs (`s.add()`), and to a top-level `T_method(self, ...)` called with dot syntax, a generic one included (`c.get()` on a `Cell<int>`). Calls through a function value (`fn(...)->R`) pass every argument. `extern` and `intrinsic` prototypes, interface methods and lambdas take no defaults.
+Every parameter after one with a default needs a default too, and a variadic function takes none. A default is a literal (`"none"`, `'x'`, `true`, `null`, `-1.5`), an integer constant expression over literals, enum members and top-level `const` integers (`BASE + 43`), or a struct literal whose values are any of these, nested struct literals included (`V3 up = V3{0.0, 1.0, 0.0}`, `Seg s = Seg{a: V3{}, n: N * 2}`); fields the literal leaves out take the struct's field defaults, and each call gets its own copy. It is folded and checked against the parameter's type where the function is declared, so a local of the caller with the same name does not change it. Defaults may be written on the prototype or on the definition, not on both. They apply to direct calls, to generic functions, `async` functions and inline methods of non-generic structs (`s.add()`), and to a top-level `T_method(self, ...)` called with dot syntax, a generic one included (`c.get()` on a `Cell<int>`). Calls through a function value (`fn(...)->R`) pass every argument. `extern` and `intrinsic` prototypes, interface methods and lambdas take no defaults.
 
 A default may also be `src_file()`, `src_line()` or `src_col()`, alone or as a value of a
 struct-literal default. Each is the position of the call that leaves the argument out:
@@ -1012,9 +1024,10 @@ A `void` function may use `return;` with no operand or allow control to fall off
 
 A call to a `void` function has no value: it can be a statement, the operand of `return` in a `void` function, or both arms of a `?:` used as a statement (`c ? f() : g();`), but not an operand of an operator (`&&`, `||`, a comparison, arithmetic), a condition, an initializer, or an argument (also not one passed through `...`, as in `printf("%d", f())`).
 
-The one function that may not be `void` is `main`: its return value is the process exit
-code, so it must return `int` (`int main()` or `int main(int argc, *string argv)`). A
-`void main()` is a compile error.
+`main` is the one function whose signature is fixed: its return value is the process exit
+code, so it is `int main()` or `int main(int argc, *string argv)`. A `void main()` is a
+compile error, and `main` must return on every path like any other function (unlike C,
+reaching its end is an error, not `return 0`).
 
 ### 6.2.1 Scripts
 
@@ -1034,8 +1047,8 @@ A top-level line is a statement when no declaration can start with its tokens: a
 
 ### 6.3 Variadic Functions
 
-The ellipsis `...` marks a variadic parameter list; at least one fixed parameter
-must precede it. It is valid in both `extern` declarations and user functions:
+The ellipsis `...` marks a variadic parameter list, after the fixed parameters or alone
+(as in C23). It is valid in both `extern` declarations and user functions:
 
 ```eskiu
 extern int printf(string fmt, ...);
@@ -1614,8 +1627,9 @@ Four kinds of iterable are supported:
   }
   ```
 
-- **List-like structs**: any struct with an `int size` field and a `data`
-  pointer field, which includes `List<T>` from the standard library:
+- **List-like structs**: any struct with a `size` field of an integer type and a `data`
+  field of a pointer type (a `string` or an alias of one too), which includes `List<T>`
+  from the standard library:
 
   ```eskiu
   import <list>;
@@ -1702,7 +1716,7 @@ switch (x) {
 }
 ```
 
-`switch` dispatches on an integer value. `break` exits the enclosing switch. If `break` is omitted, control falls through to the next case. The type checker validates that each `case` value is compatible with the type of the `switch` subject expression.
+`switch` dispatches on a value of an integer type, `char`, `bool` or an enum. `break` exits the enclosing switch. If `break` is omitted, control falls through to the next case. The type checker validates that each `case` value is compatible with the type of the `switch` subject expression.
 
 A declaration may follow a `case` or `default` label directly, without braces. As in C, the whole switch body is one scope: the variable is visible from its declaration to the end of the switch, including the cases after it, and two cases may not declare the same name. A jump to a later case skips the initialization, so the variable is uninitialized there until assigned (this is not diagnosed).
 
@@ -1982,7 +1996,7 @@ A union literal initializes exactly one member, named or positional (`Value{f: 1
 
 ### 8.7 Enums
 
-An `enum` declares a set of named integer constants. Members take consecutive values starting at 0; an explicit `= N` resets the running value, and the next member continues from there. `N` is an integer constant expression, as in C: literals, the members before it (of this or another enum), top-level `const` ints declared earlier, `sizeof` (§5.8), casts, the integer operators, `!`, `&&`, `||` and `?:` (`enum Flag { A = 1, B = A << 2, C }` gives `C == 5`; `D = K > 2 ? 4 : 1`). The expression is evaluated with C's typed integer rules (§3.1: the usual arithmetic conversions, 32-bit wraparound, unsigned comparison and division, the arithmetic right shift of a signed value, `sizeof` as an unsigned size), as are array dimensions and `case` labels: `((uint)3 - (uint)5) / 2 > 100` is 1 and `(1 << 31) >> 31` is -1. A value that is not constant is a compile error, and every value must fit an `int`. The enum type itself is an `int` (`i32`), so enum values work in arithmetic, comparisons, and `switch`.
+An `enum` declares a set of named integer constants. Members take consecutive values starting at 0; an explicit `= N` resets the running value, and the next member continues from there. `N` is an integer constant expression, as in C: literals, the members before it (of this or another enum), top-level `const` ints declared earlier, `sizeof` (§5.8), casts, the integer operators, `!`, `&&`, `||` and `?:` (`enum Flag { A = 1, B = A << 2, C }` gives `C == 5`; `D = K > 2 ? 4 : 1`). The expression is evaluated with C's typed integer rules (§3.1: the usual arithmetic conversions, 32-bit wraparound, unsigned comparison and division, the arithmetic right shift of a signed value, `sizeof` as an `int64`), as are array dimensions and `case` labels: `((uint)3 - (uint)5) / 2 > 100` is 1 and `(1 << 31) >> 31` is -1. A value that is not constant is a compile error, and every value must fit an `int`. The enum type itself is an `int` (`i32`), so enum values work in arithmetic, comparisons, and `switch`.
 
 ```eskiu
 enum Color  { Red, Green, Blue }            // 0, 1, 2
