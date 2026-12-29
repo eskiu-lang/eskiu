@@ -45,14 +45,15 @@ import <result>;
     return _fs_fopen(path, mode);
 }
 
-// Close the file, writing what is still buffered.
-void fs_close(*void fp) {
-    fclose(fp);
+// Close the file, writing what is still buffered. Returns 0, or -1 when that write failed (a full
+// disk): the last chance to know, since fs_write only fills the buffer.
+int fs_close(*void fp) {
+    return fclose(fp) == 0 ? 0 : -1;
 }
 
-// Hand what is buffered to the system.
-void fs_flush(*void fp) {
-    fflush(fp);
+// Hand what is buffered to the system. Returns 0, or -1 when the write failed.
+int fs_flush(*void fp) {
+    return fflush(fp) == 0 ? 0 : -1;
 }
 
 // ── Read ──────────────────────────────────────────────────────────────────

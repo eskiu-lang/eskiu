@@ -1,0 +1,22 @@
+// fs_close and fs_flush say whether the buffered writes reached the file.
+import <fs>;
+extern int printf(string fmt, ...);
+
+int main() {
+    *void f = fs_open("/tmp/eskiu_fs_close.txt", "w");
+    fs_puts(f, "text");
+    printf("%d ", fs_flush(f));
+    printf("%d\n", fs_close(f));
+    // Linux's /dev/full is a full disk.
+#ifdef __linux__
+    f = fs_open("/dev/full", "w");
+    fs_puts(f, "text");
+    printf("%d ", fs_flush(f));
+    fs_puts(f, "text");
+    printf("%d\n", fs_close(f));
+#else
+    printf("-1 -1\n");
+#endif
+    fs_remove("/tmp/eskiu_fs_close.txt");
+    return 0;
+}
