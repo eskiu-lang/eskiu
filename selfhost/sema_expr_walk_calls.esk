@@ -83,13 +83,11 @@ void sema_expr_plain_call(Sema* s, *ExprNode e, int k) {
             } else if (sema_check_generic_arity(s, gfd, e) == 1) {
                 int agree = sema_check_generic_binding(s, gfd, e);
                 List<string> btargs;
-                List_init<string>(&btargs, 4);
                 if (sema_bind_targs(s, gfd, e, &btargs) == 1) {
                     if (agree == 1 && sema_check_constraints(s, &gfd.type_params, &btargs) == 1) {
                         // The inferred instance's parameter types must accept every
                         // argument (`swp(&i64, &i32)` against `*T`), as in C++.
                         List<string> ipts;
-                        List_init<string>(&ipts, 4);
                         int pi = 0;
                         while (pi < List_len<Param>(&gfd.params)) {
                             List_push<string>(&ipts, sema_subst_params(List_get<Param>(&gfd.params, pi).ty, &gfd.type_params, &btargs));
@@ -243,6 +241,9 @@ void sema_expr_plain_call(Sema* s, *ExprNode e, int k) {
             if (i < List_len<int>(&cfd.param_escaping)) {
                 pesc = List_get<int>(&cfd.param_escaping, i);
             }
+            if (cfd.is_async == 1) {   // the frame keeps a closure after the call returns
+                pesc = 1;
+            }
             if (pesc == 0) {
                 fwd = 1;
             }
@@ -296,7 +297,6 @@ void sema_expr_structinit(Sema* s, *ExprNode e, int k) {
     string base = sema_base_name(e.sval);
     *DeclNode sd0 = sema_find_tdecl(s, base);
     List<string> sitargs;
-    List_init<string>(&sitargs, 2);
     sema_parse_targs(e.sval, &sitargs);
     if (sema_is_type(s, base) == 0 || (sd0 != null && sd0.kind != DK_STRUCT && sd0.kind != DK_UNION)) {
         s.had_error = 1;
@@ -331,7 +331,6 @@ void sema_expr_templatecall(Sema* s, *ExprNode e, int k) {
     string tbase = sema_base_name(e.sval);
     if (fd == null && sema_streq(tbase, "va_arg") == 1) {
         List<string> vat;
-        List_init<string>(&vat, 1);
         sema_parse_targs(e.sval, &vat);
         sema_check_va_list_arg(s, "va_arg", e);
         if (List_len<string>(&vat) == 1) {
@@ -361,7 +360,6 @@ void sema_expr_templatecall(Sema* s, *ExprNode e, int k) {
     }
     if (fd == null && sema_is_variant_name(s, tbase) == 1) {
         List<string> vtargs;
-        List_init<string>(&vtargs, 2);
         sema_parse_targs(e.sval, &vtargs);
         sema_infer_variant_payload(s, e, tbase, &vtargs);
         sema_check_variant_args(s, e, tbase, &vtargs);
@@ -373,7 +371,6 @@ void sema_expr_templatecall(Sema* s, *ExprNode e, int k) {
     }
     if (fd != null) {
         List<string> targs;
-        List_init<string>(&targs, 4);
         sema_parse_targs(e.sval, &targs);
         int tn = List_len<TypeParam>(&fd.type_params);
         int na = List_len<string>(&targs);
@@ -400,7 +397,6 @@ void sema_expr_templatecall(Sema* s, *ExprNode e, int k) {
             }
             // The arguments against the instantiated parameter types.
             List<string> ctargs;
-            List_init<string>(&ctargs, 4);
             int ci2 = 0;
             while (ci2 < na) {
                 List_push<string>(&ctargs, sema_isub(s, List_get<string>(&targs, ci2)));

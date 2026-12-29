@@ -1,0 +1,19 @@
+// EXPECT-ERROR: closure parameter 'score' escapes (used beyond a direct call)
+// A closure parameter passed on to an async function: its frame keeps the closure after the
+// call returns, so the parameter must be `escaping`.
+import <future>;
+
+Future<int>* gate;
+
+async int worker(fn(int)->int score) {
+    int k = await gate;
+    return score(k);
+}
+
+Future<int>* forward(fn(int)->int score) { return worker(score); }
+
+int main() {
+    int n = 3;
+    Future<int>* f = forward(int(int x) { return x + n; });
+    return f == null ? 1 : 0;
+}
