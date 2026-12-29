@@ -42,5 +42,6 @@ resolve /../g -> http://a/g
 resolve g/../h -> http://a/b/c/h
 resolve https://other.test/x -> https://other.test/x
 resolve other?k=v -> http://[::1]:8080/dir/other?k=v
+?a=1
 https://api.test/search?q=a%20b%26c&lang=es
 http://h/p?k=v%2Fw#top

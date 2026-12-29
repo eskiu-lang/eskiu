@@ -535,6 +535,8 @@ void url_query_add(String* url, string key, string value) {
         url_query_add(url, k.cstr(), v.cstr());
         return;
     }
+    // An empty String may have no buffer.
+    String_reserve(url, url.len + 1);
     int64 hash = url.len;
     for (int64 i = url.len - 1; i >= 0; i--) {
         if (url.data[i] == '#') {

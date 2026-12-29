@@ -91,6 +91,10 @@ int main() {
     Url_free(&v6);
 
     let s: String;  String_from(&s, "https://api.test/search");
+    let none: String;
+    url_query_add(&none, "a", "1");
+    printf("%s\n", none.cstr());
+    none.free();
     url_query_add(&s, "q", "a b&c");
     url_query_add(&s, "lang", "es");
     printf("%s\n", s.cstr());

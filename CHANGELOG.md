@@ -101,6 +101,7 @@ project follows the compatibility rules in [docs/lang/stability.md](docs/lang/st
 
 ### Fixed
 
+- `url_query_add` on an empty `String` crashed.
 - `for`-`in` over a struct whose `data` is an alias of a pointer, a `string` or a `?*T` gives
   elements of the right type, and its `size` must be an integer.
 - A generic function indexes a field whose type is an alias of a pointer or an array. It
