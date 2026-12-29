@@ -150,7 +150,8 @@ linux-x86_64 = { url = "...", sha256 = "...", lib = "onnxruntime-linux-x64-1.31.
 
 The platforms are `macos-arm64`, `macos-x86_64`, `linux-x86_64`, `linux-arm64`,
 `windows-x86_64`, `windows-arm64`, `ios-arm64`, `ios-arm64-simulator`,
-`ios-x86_64-simulator`, `android-arm64` and `android-x86_64`; `lib` defaults to `lib`. The
+`ios-x86_64-simulator`, `android-arm64`, `android-x86_64` and `wasm32` (a static library made
+with `emcc`, for `wasm32-unknown-emscripten`; from Eskiu 0.19); `lib` defaults to `lib`. The
 first build for a platform that links the library, inside the package or a package that
 depends on it (by `eskiuc build`, `run`, `test`, `eskiuc file.esk`, or a `--target` cross
 build), downloads the archive with `curl`, refuses it when its SHA-256 differs, and unpacks

@@ -11,6 +11,7 @@ project follows the compatibility rules in [docs/lang/stability.md](docs/lang/st
 
 ### Added
 
+- A package's `[native.NAME]` table takes `wasm32`, a static library for web builds.
 - `<websocket>`: WebSocket connections over `ws://` and `wss://`, blocking and async, for
   clients and servers. The handshake takes the options of `<fetch>`.
 - `base64url_encode` and `base64url_decode`, and `Bytes_decode_base64`, which tells malformed

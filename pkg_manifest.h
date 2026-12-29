@@ -39,7 +39,7 @@ struct Manifest {
 const char* const kNativePlatforms[] = {"macos-arm64",         "macos-x86_64",        "linux-x86_64",
                                         "linux-arm64",         "windows-x86_64",      "windows-arm64",
                                         "ios-arm64",           "ios-arm64-simulator", "ios-x86_64-simulator",
-                                        "android-arm64",       "android-x86_64"};
+                                        "android-arm64",       "android-x86_64",      "wasm32"};
 
 // The platform key of the machine eskiuc runs on ("" when no key names it).
 std::string hostPlatform() {
@@ -65,6 +65,8 @@ std::string hostPlatform() {
 // "" when no key names it).
 std::string targetPlatform(const std::string& triple) {
     if (triple.empty()) return hostPlatform();
+    // The web: an archive emcc made (a WASI build has another C library).
+    if (triple.rfind("wasm32", 0) == 0) return triple.find("emscripten") != std::string::npos ? "wasm32" : "";
     std::string arch;
     if (triple.rfind("aarch64", 0) == 0 || triple.rfind("arm64", 0) == 0) arch = "arm64";
     else if (triple.rfind("x86_64", 0) == 0 || triple.rfind("amd64", 0) == 0) arch = "x86_64";
@@ -217,7 +219,7 @@ Manifest readManifest(const std::string& dir) {
                 throw fail(v.line, "unknown platform '" + kv.first + "' in [" + t.first +
                                        "] (macos-arm64, macos-x86_64, linux-x86_64, linux-arm64, "
                                        "windows-x86_64, windows-arm64, ios-arm64, ios-arm64-simulator, "
-                                       "ios-x86_64-simulator, android-arm64, android-x86_64)");
+                                       "ios-x86_64-simulator, android-arm64, android-x86_64, wasm32)");
             if (!v.isTable)
                 throw fail(v.line, "'" + kv.first + "' in [" + t.first +
                                        "] must be an inline table: { url = \"URL\", sha256 = \"HEX\" }");

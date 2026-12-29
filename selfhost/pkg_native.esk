@@ -51,6 +51,9 @@ string ntv_platform(string triple) {
         }
         return str_concat(os, str_concat("-", arch));
     }
+    if (str_starts(triple, "wasm32") == 1) {
+        return str_contains(triple, "emscripten") == 1 ? "wasm32" : "";
+    }
     string arch = "";
     if (str_starts(triple, "aarch64") == 1 || str_starts(triple, "arm64") == 1) {
         arch = "arm64";
