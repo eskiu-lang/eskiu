@@ -478,7 +478,9 @@ void TypeChecker::visit(IncDecExpr* node) {
     checkCapturedWrite(node, op);
     std::string t = getExpressionType(op);
     std::string td = dealiasOperand(t);
-    if (t != "unknown" && !isIntType(td) && !isPointerType(td))
+    // A bool has no step (one bit would wrap: `true` + 1 is `false`).
+    bool isBool = normalizeType(tyq::strip(td)) == "bool";
+    if (t != "unknown" && ((!isIntType(td) && !isPointerType(td)) || isBool))
         errorAt(node, "'++'/'--' requires an integer or pointer, got '" + t + "'");
     // `b.f++` of a bitfield yields the old value in the field's declared type, unpromoted
     // (as clang does); every other read of a narrow bitfield is an int.

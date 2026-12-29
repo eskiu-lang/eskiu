@@ -222,7 +222,8 @@ void sema_expr_incdec(Sema* s, *ExprNode e, int k) {
         string it = sema_infer_type(s, e.a);         // integer or pointer only (C++ rule)
         string ic = sema_canon(s, it);
         *DeclNode ied = sema_find_tdecl(s, sema_strip_const(it));   // an enum value is not an integer here
-        if ((ied != null && ied.kind == DK_ENUM)
+        // A bool has no step (one bit would wrap: `true` + 1 is `false`).
+        if ((ied != null && ied.kind == DK_ENUM) || sema_streq(sema_strip_const(ic), "bool") == 1
             || (sema_judgeable(s, ic) == 1 && sema_is_int_ty(ic) == 0 && sema_c_ptr(ic) == 0)) {
             s.had_error = 1;
             dprintf(2, "error: %s:%d:%d: '++'/'--' requires an integer or pointer, got '%s'\n", s.filename, s.line, s.col, it);

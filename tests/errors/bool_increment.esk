@@ -1,0 +1,7 @@
+// EXPECT-ERROR: '++'/'--' requires an integer or pointer, got 'bool'
+// One bit has no step: `b++` would turn `true` into `false`.
+int main() {
+    bool b = true;
+    b++;
+    return 0;
+}
