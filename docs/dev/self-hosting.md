@@ -309,7 +309,7 @@ No signing service, Apple account or network submission is involved.
 
 ```sh
 python3 packaging/macos_notary.py build/notary-stage --rehearsal \
-  --arch "$(uname -m)" --version 0.18.0 --output build/rehearsal.pkg
+  --arch "$(uname -m)" --version 0.19.0 --output build/rehearsal.pkg
 ```
 
 For a release, review the proposed installation path `/opt/eskiu` and

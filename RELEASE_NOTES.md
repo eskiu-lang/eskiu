@@ -1,37 +1,48 @@
-# Eskiu 0.18.0
+# Eskiu 0.19.0
 
-Eskiu 0.18.0 makes exceptions work across `await` and fixes about thirty errors found in an
-audit of the compilers and the standard library.
+Eskiu 0.19.0 adds debug information, WebSockets and a better way to use packages. The
+language specification was checked against both compilers, and the errors that came up are fixed.
 
-## What changes
+## What is new
 
-- **Exceptions in async functions.** An exception thrown after a suspension reaches the `try`
-  around the `await`; it used to end the program with "uncaught exception". `defer`s run on the
-  way out, and `select2` and `join2` fail with the input that failed. Code that drives a future
-  by hand can throw its exception with `Future_check(f)`.
+- **Debugging.** `-g` adds debug information, so lldb, gdb and profilers show Eskiu functions,
+  lines, variables and types.
+- **Packages.** `eskiuc add NAME` finds a package in the index and adds its latest version;
+  `update`, `remove` and `deps` do the rest. When packages ask for different versions of the same
+  dependency, the highest one is used instead of stopping the build.
+- **WebSockets.** `<websocket>` opens connections over `ws://` and `wss://`, blocking or async, for
+  clients and servers.
+- **Standard library.** `random_bytes` from the system's secure generator, `<utf8>`,
+  `ThreadQueue<T>`, waits with a time limit, stable sorts and strict number parsing.
+- **Errors that say what to write**, for common mistakes such as `p->x`, `int a = 1, b = 2` or
+  using `alloc` without `import <mem>`.
+- **Stability.** The rules for 1.x are approved: what stays compatible, and for how long
+  ([stability](https://github.com/eskiu-lang/eskiu/blob/main/docs/lang/stability.md)).
 
-Two things to check when you update:
+## Things to check when you update
 
-- `Future<T>` has a new header field, `error`: code that copies its layout must follow it.
-- A `try` around an async call that is not awaited there has to be around the `await`.
+Some programs that compiled by mistake are errors now:
+
+- `?fn()->int`: only a pointer can be nullable. Use `?*fn()->int` or a separate flag.
+- A pointer to a struct where a pointer to an interface is expected. Declare an interface value
+  first and pass its address.
+- A `try` without a `catch` or a `finally`, and `b++` or `b--` on a `bool`.
+- A closure parameter passed on to an `async` function has to be `escaping`.
+- A method argument whose literal does not fit its parameter.
+
+Two results change: `sizeof` is an `int64` in enum values and array dimensions too, and on Windows
+`<path>` reads `\` as a separator and knows drives.
 
 ## Fixes
 
-- **Data.** JSON integers keep their 64 bits, and `fs_write_all` reports a file that fails to
-  close (a full disk).
-- **TLS.** One connection's error no longer ends the others of its thread, and the server sends
-  the intermediate certificates of `cert_file`.
-- **Async networking.** Events of a closed descriptor no longer reach a new one with the same
-  number, and timer ids are not reused.
-- **Async loops.** `for (x in ...)` with an `await` in its body is safe over a List that a
-  pointer names, and while the body grows it.
-- **Packages.** `eskiuc fetch` follows the remote's default branch and its deleted branches, and
-  no longer fails now and then with "unable to read tree".
-- **Processes.** `process_run` stops a child at `timeout_ms` also while it writes.
-- **Strings.** `String_appendf`, `String_substring`, `path_join` and others accept the
-  destination's own text as an argument.
-- `--dev` and `--safe` accept constants computed with `+ - *`, so `import <regex>` builds with
-  them, and `<multipart>` links on Windows.
+- **Async functions.** `?` works in them, `defer` runs before the future completes, and an operand
+  read before an `await` keeps its value.
+- **Compiler.** A correct program could fail once in a while with "Undefined variable or function".
+  Renaming in the editor works on the names of a `match`.
+- **Networking.** A read and a write can wait on the same socket, and the HTTP servers answer
+  `Expect: 100-continue`.
+- **Standard library.** A `HashMap` with integer keys that are multiples of 65536 is no longer slow,
+  `<log>` can be used from several threads, and reading a missing JSON value no longer crashes.
 
 The full list is in the [changelog](https://github.com/eskiu-lang/eskiu/blob/main/CHANGELOG.md).
 

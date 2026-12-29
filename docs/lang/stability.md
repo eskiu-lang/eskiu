@@ -4,14 +4,14 @@ The current rules apply to 0.x. The [1.x contract](#the-1x-contract) is approved
 takes effect with 1.0.0.
 
 Eskiu is stable since 0.13: code that compiles with a 0.N.0 release keeps compiling in every
-0.N.x release. Before 1.0 a minor release (0.18 to 0.19) can still change the language or the
+0.N.x release. Before 1.0 a minor release (0.19 to 0.20) can still change the language or the
 standard library, but every change that can break a program follows the rules below, so code
 moves forward with warnings instead of failing to compile.
 
 ## Standard library names
 
 - A public name (one without a leading `_`) is not renamed or removed in a patch release
-  (0.18.0 to 0.18.1).
+  (0.19.0 to 0.19.1).
 - A rename in a minor release keeps the old name for that release as a wrapper marked
   `deprecated("use NEW")`. Each use prints a warning that names the replacement; the next
   minor release removes it. `-Wno-deprecated` silences the warnings.

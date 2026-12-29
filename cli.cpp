@@ -6,7 +6,7 @@
 #include <sstream>
 #include "llvm/Support/CommandLine.h"
 
-const char* cliVersion() { return "0.18.0"; }
+const char* cliVersion() { return "0.19.0"; }
 
 bool isHelpFlag(const std::string& a) {
     return a == "--help" || a == "-help" || a == "-h";
