@@ -11,6 +11,8 @@ project follows the compatibility rules in [docs/lang/stability.md](docs/lang/st
 
 ### Added
 
+- `<websocket>`: WebSocket connections over `ws://` and `wss://`, blocking and async, for
+  clients and servers. The handshake takes the options of `<fetch>`.
 - `base64url_encode` and `base64url_decode`, and `Bytes_decode_base64`, which tells malformed
   text from empty text.
 - `<random>`: `random_bytes` reads the system's cryptographic generator and `Rng_seed_random`

@@ -1726,6 +1726,40 @@ time it is needed, so a program that only fetches `http://` URLs runs without it
 macOS install it with `brew install openssl@3`, on Debian or Ubuntu it is the `libssl3`
 package (usually present already).
 
+### WebSockets
+
+`<websocket>` keeps a connection open and sends messages both ways. `ws_connect` opens a
+`ws://` or `wss://` URL, and `WebSocket_receive` waits for the next message: 1 with one, 0
+once the connection was closed, or a negative error code.
+
+```eskiu
+import <websocket>;
+import <io>;
+
+int main() {
+    let ws: WebSocket;
+    defer WebSocket_free(&ws);
+    if (ws_connect("wss://example.com/live", &ws) != 0) {
+        printf("error: %s\n", fetch_last_error());
+        return 1;
+    }
+    WebSocket_send_text(&ws, "hello");
+    let m: WsMessage;  WsMessage_init(&m);
+    defer WsMessage_free(&m);
+    while (WebSocket_receive(&ws, &m, 0) == 1) {
+        printf("%s\n", WsMessage_text(&m));
+    }
+    printf("closed: %d %s\n", ws.close_code, ws.close_reason.cstr());
+    return 0;
+}
+```
+
+The third argument of `WebSocket_receive` is a limit in milliseconds (0 for none); a wait that
+times out leaves the connection open. `ws_connect_with` takes a `FetchOptions` for headers,
+certificates and limits, `WebSocket_close(&ws, WS_CLOSE_NORMAL, "")` ends the connection
+politely, and `ws_connect_async`, `WebSocket_receive_async` and `WebSocket_send_async` do the
+same over an event loop. A server answers an upgrade request with `ws_accept`.
+
 ### Scripting
 
 With `eskiuc run` and a `#!/usr/bin/env -S eskiuc run` line (see
