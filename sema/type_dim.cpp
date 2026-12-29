@@ -76,7 +76,7 @@ struct DimFolder {
             long long v = 0;
             std::string n = ident();
             // `sizeof(T)` goes to `name` whole, as the text "sizeof(T)"; its value is a
-            // size (unsigned 64-bit, C's size_t).
+            // size (an int64, as in any other expression).
             bool isSize = false;
             if (n == "sizeof" && at("(")) {
                 size_t b = i, depth = 0;
@@ -90,7 +90,7 @@ struct DimFolder {
                 isSize = true;
             }
             if (!name(n, v)) return fail();
-            if (isSize) return cintMake(v, 64, true);
+            if (isSize) return cintMake(v, 64, false);
             return v >= INT32_MIN && v <= INT32_MAX ? cintMake(v, 32, false) : cintMake(v, 64, false);
         }
         return fail();

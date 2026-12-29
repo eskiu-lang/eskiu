@@ -157,7 +157,7 @@ int eb_fold(EB* b, *ExprNode e, AstCInt* out) {
         if (n == (int64)0) {
             return 0;
         }
-        *out = ast_ci_make(n, 64, 1);
+        *out = ast_ci_make(n, 64, 0);
         return 1;
     }
     if (e.kind == EK_TERNARY) {

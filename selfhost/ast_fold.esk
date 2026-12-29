@@ -287,7 +287,7 @@ AstCInt ast_df_unary(DimFold* f, fn(string, *int64)->int look) {
         int nb = f.i;
         string nm = ast_df_ident(f);
         // `sizeof(T)` goes to `look` whole, as the text "sizeof(T)"; its value is a size
-        // (unsigned 64-bit, C's size_t).
+        // (an int64, as in any other expression).
         int is_size = 0;
         if (ast_streq(nm, "sizeof") == 1 && ast_df_at(f, "(") == 1) {
             int depth = 0;
@@ -315,7 +315,7 @@ AstCInt ast_df_unary(DimFold* f, fn(string, *int64)->int look) {
             return ast_df_fail(f);
         }
         if (is_size == 1) {
-            return ast_ci_make(v, 64, 1);
+            return ast_ci_make(v, 64, 0);
         }
         return ast_ci_of(v);
     }

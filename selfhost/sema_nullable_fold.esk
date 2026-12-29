@@ -195,7 +195,7 @@ int sema_fold_ci(Sema* s, *ExprNode e, AstCInt* out) {
     if (e.kind == EK_SIZEOF) {
         // A type whose target layout is known here (scalars, pointers, arrays, structs and
         // unions of those) folds; the rest is left to codegen (mirrors the C++). A size is
-        // unsigned 64-bit (C's size_t).
+        // an int64, as in any other expression.
         if (s.in_inst == 1) {
             return 0;
         }
@@ -213,7 +213,7 @@ int sema_fold_ci(Sema* s, *ExprNode e, AstCInt* out) {
         if (sz == (int64)0) {
             return 0;
         }
-        out[0] = ast_ci_make(sz, 64, 1);
+        out[0] = ast_ci_make(sz, 64, 0);
         return 1;
     }
     return 0;

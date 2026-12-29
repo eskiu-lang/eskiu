@@ -390,7 +390,7 @@ bool EIRBuilder::foldCInt(const ExprPtr& expr, ty::CInt& out) {
         else if (!sz->typeName.empty()) n = sizeOfType(sz->typeName);
         else if (sz->operand) n = getTypeSize(getExprEirType(sz->operand), module.get());
         if (n == 0) return false;
-        out = ty::cintMake(static_cast<long long>(n), 64, true);   // uint64 in constant folds, as sema's
+        out = ty::cintMake(static_cast<long long>(n), 64, false);   // an int64, as in any other expression
         return true;
     }
     if (auto t = nodeCast<TernaryExpr>(expr.get())) {

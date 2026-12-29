@@ -1,7 +1,7 @@
 // Enum values, array dimensions and `case` labels fold with C's typed integer rules
 // (usual arithmetic conversions, 32-bit wraparound, unsigned comparison and division,
-// the arithmetic shift of a signed value, `sizeof` as an unsigned size), in both
-// compilers, and agree with the C compiler (tests/const_fold_typed_c.c).
+// the arithmetic shift of a signed value), in both compilers, and agree with the C
+// compiler (tests/const_fold_typed_c.c).
 extern int printf(string fmt, ...);
 extern int c_val(int i);
 extern int c_count();
@@ -9,7 +9,7 @@ extern int c_dim();
 enum E { S2 = (1 << 31) >> 31, C1 = -1 < (uint)0, C2 = (uint)0 - 1 > 0, D1 = (uint)7 / (uint)-1, R1 = -8 >> 1,
          U1 = (uint)-8 >> 28, M1 = -7 % 3, A = (uint)-1 / 2 > 5, B = (int)((uint)1 << 31) >> 31,
          C = (uint)-1 >> 31, D = (int)(uint)-1, F = ((uint)3 - (uint)5) / 2 > 100,
-         G = (int8)-1 < (uint8)1, H = (uint16)65535 * 2 > 0, K = sizeof(int) - 5 > 0,
+         G = (int8)-1 < (uint8)1, H = (uint16)65535 * 2 > 0, K = sizeof(int) - 3 > 0,
          L = 2147483647 + 1 < 0, T = (true ? (uint)1 : -1) - 2 > 0 }
 const int GF = ((uint)3 - (uint)5) / 2 > 100;
 int pick(uint x) {

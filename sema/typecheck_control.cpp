@@ -447,8 +447,8 @@ bool TypeChecker::foldConstIntT(Expr* e, ty::CInt& out) {
     }
     if (auto* z = nodeCast<SizeofExpr>(e)) {
         // A type whose target layout is known here (scalars, pointers, arrays, structs
-        // and unions of those) folds; the rest is left to codegen. A size is unsigned
-        // 64-bit (C's size_t).
+        // and unions of those) folds; the rest is left to codegen. A size is an
+        // int64, as in any other expression.
         if (inInstance || z->operand) return false;
         std::string zt = z->typeName;
         if (!isPrimitiveType(zt) && !structs.count(zt) && !typeAliases.count(zt) && !enumTypes.count(zt)) {
@@ -456,7 +456,7 @@ bool TypeChecker::foldConstIntT(Expr* e, ty::CInt& out) {
             if (!vt.empty() && vt != "unknown" && vt != "struct:" + zt) zt = tyq::strip(vt);
         }
         long long sz = constSizeof(zt);
-        out = ty::cintMake(sz, 64, true);
+        out = ty::cintMake(sz, 64, false);
         return sz != 0;
     }
     return false;
