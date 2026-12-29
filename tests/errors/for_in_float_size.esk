@@ -1,0 +1,12 @@
+// EXPECT-ERROR: for-in expects a fixed-size array or a List-like value
+// The `size` of a List-like struct is an integer.
+struct L {
+    float size;
+    *int data;
+}
+
+int main() {
+    L l;
+    for (x in l) { }
+    return 0;
+}

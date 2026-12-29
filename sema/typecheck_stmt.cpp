@@ -234,15 +234,13 @@ void TypeChecker::visit(ForInStmt* node) {
         if (it != structs.end()) {                           // List-like struct
             bool hasSize = false; std::string dataType;
             for (const auto& f : it->second.fields) {
-                if (f.name == "size") hasSize = true;
-                if (f.name == "data") dataType = f.type;
+                if (f.name == "size") hasSize = isIntType(dealiasOperand(f.type));
+                if (f.name != "data") continue;
+                dataType = tyq::strip(dealiasOperand(f.type));   // `PI`, `?*int` and `string` are pointers too
+                if (!dataType.empty() && dataType[0] == '?') dataType.erase(0, 1);
+                dataType = dataType == "string" ? "char" : isPointerType(dataType) ? getPointeeType(dataType) : "";
             }
-            if (hasSize && !dataType.empty()) {
-                // One star: the elements of a List<*T> are pointers.
-                if (dataType.back() == '*') dataType.pop_back();
-                else if (dataType.front() == '*') dataType.erase(0, 1);
-                elemType = normalizeType(dataType);
-            }
+            if (hasSize && !dataType.empty()) elemType = normalizeType(dataType);
         }
     }
 

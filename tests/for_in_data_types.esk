@@ -1,0 +1,25 @@
+// A List-like struct may spell its `data` pointer as an alias, a `string` or a `?*T`, and
+// its `size` as any integer type: the elements have the type `data` points to.
+import <io>;
+
+type Ints = *int;
+
+struct Aliased { uint8 size; Ints data; }
+struct Text { int size; string data; }
+struct Maybe { int64 size; ?*int data; }
+struct Names { int size; **char data; }
+
+int main() {
+    int[2] a = {4, 5};
+    Aliased l = Aliased{2, &a[0]};
+    for (x in l) { printf("%d ", x); }
+    Text t = Text{2, "ab"};
+    for (c in t) { printf("%c ", c); }
+    Maybe m = Maybe{1, &a[1]};
+    for (y in m) { printf("%d ", y); }
+    *char[2] words = {"one", "two"};
+    Names n = Names{2, &words[0]};
+    for (w in n) { printf("%s ", w); }
+    printf("\n");
+    return 0;
+}

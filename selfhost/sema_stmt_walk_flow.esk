@@ -515,12 +515,13 @@ void sema_stmt_forin(Sema* s, *StmtNode st, int k) {
             int hd = 0;
             int fi = 0;
             while (fi < List_len<Param>(&lsd.params)) {
-                string fnm = List_get<Param>(&lsd.params, fi).name;
-                if (sema_streq(fnm, "size") == 1) {
-                    hs = 1;
+                Param fp = List_get<Param>(&lsd.params, fi);
+                string ftc = sema_strip_const(sema_canon(s, fp.ty));
+                if (sema_streq(fp.name, "size") == 1) {
+                    hs = sema_is_int_ty(ftc);
                 }
-                if (sema_streq(fnm, "data") == 1) {
-                    hd = 1;
+                if (sema_streq(fp.name, "data") == 1) {
+                    hd = sema_c_ptr(ftc);
                 }
                 fi = fi + 1;
             }

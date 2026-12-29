@@ -387,7 +387,10 @@ void CodeGen::visit(ForInStmt* node) {
             }
         if (dataType.empty() || !hasSize)
             throw std::runtime_error("for-in over unsupported type: " + itType);
-        if (dataType.back() == '*') dataType.pop_back();   // one star, as the type checker
+        dataType = tyq::strip(expandAlias(dataType));   // one star, as the type checker
+        if (!dataType.empty() && dataType.front() == '?') dataType.erase(0, 1);
+        if (dataType == "string") dataType = "char";
+        else if (dataType.back() == '*') dataType.pop_back();
         else if (dataType.front() == '*') dataType.erase(0, 1);
         elemType   = dataType;
         lengthExpr = std::make_shared<MemberExpr>(iterable, "size");
