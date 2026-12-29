@@ -1,0 +1,378 @@
+# Conformance corpus of docs/lang/spec.md: one small program per claim, by section.
+# `check.py` builds each one with both compilers. The expectation follows the name:
+#   ERR [text]  the compiler rejects it, with `text` in the message
+#   OUT text    it prints exactly `text` and exits with 0
+#   OK          it compiles and exits with 0
+
+@@ 2.1 bslash | OUT 1
+import <io>;
+int main() { int a = 0;
+// comment \
+a = 1;
+printf("%d", a); return 0; }
+
+@@ 2.1 nest | ERR
+/* a /* b */ c */
+int main() { return 0; }
+
+@@ 2.2 nonascii | ERR non-ASCII character 'ñ'
+int main() { int ñ = 0; return 0; }
+
+@@ 2.3 dbgtype | OUT 6
+import <io>;
+int main() { int type = 1; int dbg = 2; int export = 3; printf("%d", type + dbg + export); return 0; }
+
+@@ 2.3 kwErr | ERR
+int main() { int alloc_with = 1; return 0; }
+
+@@ 2.3 contextual | OK
+int main() { int va_list = 1; int deprecated = 2; int exception_text = 3; return va_list + deprecated + exception_text - 6; }
+
+@@ 2.4 octal3 | OUT S4
+import <io>;
+int main() { printf("%s", "\1234"); return 0; }
+
+@@ 2.4 badesc | ERR
+int main() { string s = "\q"; return 0; }
+
+@@ 2.4 seps | OUT 1000000 65535 240 1234.5 1e+11 255
+import <io>;
+int main() { printf("%d %d %d %g %g %d", 1_000_000, 0xFF_FF, 0b1111_0000, 1_234.5, 1e1_1, 0x_FF); return 0; }
+
+@@ 2.4 badsep | ERR
+int main() { int a = 1__0; return 0; }
+
+@@ 2.4 int64lit | OUT 8 4 6000000000
+import <io>;
+int main() { printf("%d %d %lld", (int)sizeof(3000000000), (int)sizeof(5), 3000000000 * 2); return 0; }
+
+@@ 2.4 u64lit | OUT 18446744073709551615
+import <io>;
+int main() { uint64 a = 18446744073709551615; printf("%llu", a); return 0; }
+
+@@ 2.4 toobig | ERR
+int main() { uint64 a = 18446744073709551616; return 0; }
+
+@@ 2.4 upperX | OUT 255 5
+import <io>;
+int main() { printf("%d %d", 0XFF, 0B101); return 0; }
+
+@@ 2.4 leading_dot | ERR
+int main() { double d = .5; return 0; }
+
+@@ 2.4 trailing_dot | ERR
+int main() { double d = 5.; return 0; }
+
+@@ 2.4 float_suffix | ERR
+int main() { float d = 1.5f; return 0; }
+
+@@ 2.4 int_suffix | ERR
+int main() { int d = 1u; return 0; }
+
+@@ 2.4 adjacent_strings | OUT a b
+import <io>;
+int main() { printf("a" " b"); return 0; }
+
+@@ 2.4 literal_types | OUT 8 4294967295 8 -1
+import <io>;
+int main() { printf("%d %lld %d %d", (int)sizeof(0xFFFFFFFF), 0xFFFFFFFF, (int)sizeof(18446744073709551615), 18446744073709551615 > 0 ? -1 : 1); return 0; }
+
+@@ 2.4 int_min | OUT -2147483648 4
+import <io>;
+int main() { int m = -2147483648; printf("%d %d", m, (int)sizeof(-2147483648)); return 0; }
+
+@@ 2.4 int64_max | OUT 1
+import <io>;
+int main() { printf("%d", 0x7FFFFFFFFFFFFFFF > 0); return 0; }
+
+@@ 2.4 octal | OUT 8 0 64
+import <io>;
+int main() { printf("%d %d %d", 010, 00, 0100); return 0; }
+
+@@ 2.4 bad_octal | ERR
+int main() { int a = 08; return 0; }
+
+@@ 3.1 promo | OUT 300 1 2 4 0
+import <io>;
+int main() { uint8 a = 200; uint8 b = 100; int8 c = -1; printf("%d %d %d %u %d", a + b, a > c, true + true, (int32)-1 + (uint32)5, (int32)-1 < (uint32)5); return 0; }
+
+@@ 3.1 tern | OUT 4
+import <io>;
+int main() { uint8 a = 1; int16 b = 2; bool c = a > 0; printf("%d", (int)sizeof(c ? a : b)); return 0; }
+
+@@ 3.1 voidvar | ERR
+int main() { void x; return 0; }
+
+@@ 3.1 string_index_write | OK
+int main() { string s = "a"; if (false) { s[0] = 'b'; } return 0; }
+
+@@ 3.2 conv | OK
+int main() { int x = 1; *int p = &x; *void v = p; *int q = v; const *int r = p; string s = "a"; const *char c = s; *uint8 u = (*uint8)s; int8* t = (int8*)u; int* k = null; return 0; }
+
+@@ 3.2 bytep | OK
+int main() { *uint8 u = null; *char c = u; *int8 i = c; string s = i; return 0; }
+
+@@ 3.2 ptrconv | ERR
+struct Big { int a; }
+int main() { int x; *int p = &x; *Big b = p; return 0; }
+
+@@ 3.2 ptrptr | ERR
+int main() { *int p = null; **int q = &p; *int r = q; return 0; }
+
+@@ 3.2 voidderef | ERR
+int main() { *void p = null; *p; return 0; }
+
+@@ 3.2 void_pp | OK
+extern int posix_memalign(**void p, int64 a, int64 n);
+int main() { *void p = null; return posix_memalign(&p, 64, 64); }
+
+@@ 3.2 void_index | ERR
+int main() { *void p = null; p[0]; return 0; }
+
+@@ 3.2.1 qint | ERR
+int main() { ?int x; return 0; }
+
+@@ 3.2.1 narrowforms | OK
+struct N { int v; ?*N next; }
+int f(?*N x) { if (x == null) { return 0; } return x.v; }
+int g(?*N x) { return x != null && x.v > 0 ? 1 : 0; }
+int h(?*N x) { if (x == null || x.v == 0) return 0; return x.v; }
+int k(?*N x) { int n = 0; while (x != null) { n += x.v; x = x.next; } return n; }
+int l(?*N x) { return x ? x.v : 0; }
+int m(?*N x) { if (!(x == null)) { return x.v; } return 0; }
+int main() { return 0; }
+
+@@ 3.2.1 addrtaken | ERR
+int f(?*int x) { *?*int p = &x; if (x != null) { return *x; } return 0; }
+int main() { return 0; }
+
+@@ 3.2.1 globcall | ERR
+?*int g; void h() {}
+int f() { if (g != null) { h(); return *g; } return 0; }
+int main() { return 0; }
+
+@@ 3.2.1 drop | ERR
+int f(?*int x) { *int y = x; return 0; }
+int main() { return 0; }
+
+@@ 3.2.1 outptr | ERR
+int main() { ?*int p = null; **int q = &p; return 0; }
+
+@@ 3.2.1 addr_assign | ERR
+int main() { ?*int p = null; **int q = null; q = &p; return 0; }
+
+@@ 3.2.1 addr_arg | ERR
+void f(**int q) {}
+int main() { ?*int p = null; f(&p); return 0; }
+
+@@ 3.2.1 addr_return | ERR
+?*int g; **int f() { return &g; }
+int main() { return 0; }
+
+@@ 3.2.1 addr_field_init | ERR
+struct H { **int q; } ?*int g;
+int main() { H h = H{&g}; return 0; }
+
+@@ 3.2.1 ptr_to_nullable | ERR
+int main() { ?*int p = null; *?*int o = &p; **int q = o; return 0; }
+
+@@ 3.2.1 cast_drops | OK
+int main() { ?*int p = null; **int q = (**int)&p; *?*int o = &p; return 0; }
+
+@@ 3.2.1 widen_pointee | OK
+int main() { *int p = null; *?*int o = &p; return 0; }
+
+@@ 3.2.1 generic_pointee | OK
+void f<T>(*T a) {}
+int main() { ?*int p = null; f(&p); f<?*int>(&p); return 0; }
+
+@@ 3.2.1 addr_to_void | OK
+void f(*void a) {}
+int main() { ?*int p = null; f(&p); *void v = &p; return 0; }
+
+@@ 3.2.1 addr_field | ERR
+struct N { ?*N next; }
+int main() { N n; **N q = &n.next; return 0; }
+
+@@ 3.2.1 out_param | OK
+int main() { ?*int p = null; *?*int o = &p; *o = null; return 0; }
+
+@@ 3.2.1 widen_pp | OK
+int main() { *int p = null; **int q = &p; *?*int o = q; return 0; }
+
+@@ 3.3 dims | OUT 2 4 24
+import <io>;
+type Row = int[3]; const int K = 1;
+int main() { int[K << 1] a; int[K > 2 ? 1 : 4] b; Row[2] c; printf("%d %d %d", (int)sizeof(a)/4, (int)sizeof(b)/4, (int)sizeof(c)); return 0; }
+
+@@ 3.3 zerodim | ERR
+int main() { int[0] a; return 0; }
+
+@@ 3.3 ptrarr | ERR
+struct Node { int a; }
+int main() { *Node[7] p; Node n = *p; return 0; }
+
+@@ 3.3 addrarr | ERR
+int main() { int[3] a; *int[3] p = &a; return 0; }
+
+@@ 3.3 rowptr | OUT 3
+import <io>;
+type Row = int[3];
+int main() { Row a = {1,2,3}; *Row p = &a; printf("%d", (*p)[2]); return 0; }
+
+@@ 3.3 fnarr | OUT 42
+import <io>;
+int inc(int x) { return x + 1; }
+int main() { fn(int)->int[2] fs; fs[1] = inc; printf("%d", fs[1](41)); return 0; }
+
+@@ 3.3 toomany | ERR
+int main() { int[2] a = {1,2,3}; return 0; }
+
+@@ 3.3 TNstar | ERR
+int main() { int[3]* p = null; return 0; }
+
+@@ 3.3 negative_dim | ERR
+int main() { int[-1] a; return 0; }
+
+@@ 3.3.1 slices | OUT 3 99 30 8
+import <io>;
+int main() { int[6] a = {10,20,30,40,50,60}; int[] m = a[1..4]; m[1] = 99; int[4][3] g; int[][3] r = g[1..3]; int64 n = m.len; printf("%lld %d %d %d", n, a[2], a[2] == 99 ? 30 : 0, (int)sizeof(n)); return 0; }
+
+@@ 3.5 args_exact | ERR
+struct B<T> { T v; }
+int main() { B<?*int> b; *B<*int> c = &b; return 0; }
+
+@@ 3.6 byvalue | ERR
+interface D { void draw(); }
+struct C { int a; void draw() {} }
+void r(D d) {}
+int main() { C c; r(c); return 0; }
+
+@@ 3.7 mismatch | ERR
+int f(int x) { return x; }
+int main() { fn(int)->float g = f; return 0; }
+
+@@ 3.7 lamret | OK
+int main() { fn(int)->float g = int(int x) { return x; }; return 0; }
+
+@@ 3.7 fndef | ERR
+fn add(int a) { }
+int main() { return 0; }
+
+@@ 3.7 nullable_result | ERR
+?*int f() { return null; }
+int main() { fn()->*int g = f; return 0; }
+
+@@ 3.7 no_null | ERR
+int main() { fn()->void f = null; return 0; }
+
+@@ 3.9 sat | OUT 255 0 2147483647 0
+import <io>;
+int main() { double a = 300.5; double b = -1.0; double c = 1e20; double z = 0.0; printf("%d %d %d %d", (uint8)a, (uint8)b, (int)c, (int)(z / z)); return 0; }
+
+@@ 3.9 constsat | ERR
+int main() { int a = (int)1e10; return 0; }
+
+@@ 3.9 constsat300 | ERR
+int main() { uint8 a = (uint8)300.5; return 0; }
+
+@@ 3.9 divconst | ERR
+const int M = -2147483647 - 1;
+int main() { int a = M / -1; return 0; }
+
+@@ 3.9 divcast | ERR
+int main() { int x = 3; int a = x / (int)0.5; return 0; }
+
+@@ 3.9 shiftconst | ERR
+int main() { int a = 1; int b = a << sizeof(int64) * 8; return 0; }
+
+@@ 3.9 idxconst | ERR
+int main() { int[4] a; int b = a[sizeof(int)]; return 0; }
+
+@@ 3.9 literal_fits | ERR
+int main() { int a = 3000000000; return 0; }
+
+@@ 4.2 infer | ERR
+int main() { let x = 5; return 0; }
+
+@@ 4.2 parshadow | ERR
+int f(int a) { int a = 1; return a; }
+int main() { return 0; }
+
+@@ 4.2 dupdefault | ERR
+int main() { int x = 1; switch (x) { default: break; default: break; } return 0; }
+
+@@ 4.2 protodiff | ERR
+int f(int a);
+int f(int64 a) { return 0; }
+int main() { return 0; }
+
+@@ 4.2 globfn | ERR
+int f; int f() { return 0; }
+int main() { return 0; }
+
+@@ 4.2 later_global | ERR
+int f() { return g; } int g = 3;
+int main() { return f(); }
+
+@@ 4.2 later_function | OK
+int main() { return f(); } int f() { return 0; }
+
+@@ 4.2 later_struct | OK
+int main() { P p; return p.a; } struct P { int a; }
+
+@@ 4.5 fieldvol | ERR
+struct D { volatile int a; }
+int main() { return 0; }
+
+@@ 4.5 local | OK
+int main() { volatile int x = 1; volatile let p: *int = null; return x - 1; }
+
+@@ 4.5 local_store | OUT 3
+import <io>;
+int main() { volatile int x = 1; x = 3; printf("%d", x); return 0; }
+
+@@ 4.6 noinit | ERR
+int main() { const int a; return 0; }
+
+@@ 4.6 bigarr | ERR array is too large
+int main() { static uint8[9223372036854775807] a; return 0; }
+
+@@ 4.6 dims2 | OUT 2 8 16
+import <io>;
+const int CAP = 4; struct Ring { int[CAP] slots; }
+int main() { uint8[(uint8)258] a; int[CAP * 2] b; printf("%d %d %d", (int)sizeof(a), (int)sizeof(b) / 4, (int)sizeof(Ring)); return 0; }
+
+@@ 4.6 array_elem | ERR
+int main() { const int[2] a = {1,2}; a[0] = 3; return 0; }
+
+@@ 4.6 any_type | OK
+interface D { void draw(); } struct C { int a; void draw() {} } C g;
+int main() { const D d = &g; const fn(int)->int f = int(int x) { return x; }; const int[] s = null_s(); return 0; }
+int[] null_s() { int[1] a; int[] s = a[0..0]; return s; }
+
+@@ 4.6.1 meth | ERR
+struct P { int a; }
+void P_set(P* self) { self.a = 1; }
+int main() { const P p = P{1}; p.set(); return 0; }
+
+@@ 4.6.1 methok | OK
+struct P { int a; }
+int P_get(const P* self) { return self.a; }
+int main() { const P p = P{1}; return p.get() - 1; }
+
+@@ 4.7 staticrt | ERR
+int f() { return 1; }
+int main() { static int a = f(); return 0; }
+
+@@ 4.7 staticglob | ERR
+static int a = 1;
+int main() { return 0; }
+
+@@ 4.7 globfn | OK
+fn(int)->int add1 = inc; int inc(int a) { return a + 1; } int x = 5; *int px = &x; double q = 1.0 / 4.0;
+int main() { return 0; }
+
+@@ 4.7 globread | ERR
+int a = 1; int b = a;
+int main() { return 0; }

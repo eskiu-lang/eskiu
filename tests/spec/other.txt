@@ -1,0 +1,110 @@
+# See types.txt for the format.
+
+@@ 9.2 badsig | ERR
+interface D { int draw(); } struct C { int a; void draw() {} }
+int main() { C c; D d = &c; return 0; }
+
+
+@@ 9.4 ifnull | OK
+interface D { void draw(); } struct C { int a; void draw() {} } C gc; D gd = &gc; D ge = null;
+int main() { D d = null; if (d) { d.draw(); } if (d == null) { } return 0; }
+
+
+@@ 9.4 ifcmp | ERR
+interface D { void draw(); } struct C { int a; void draw() {} }
+int main() { D d = null; D e = null; bool b = d == e; return 0; }
+
+
+@@ 10.5 optq | ERR
+enum Option<T> { None, Some(T) }
+Option<int> f() { return None; } Option<int> g() { int a = f()?; return None; }
+int main() { return 0; }
+
+
+@@ 10.5 deferq | ERR
+import <result>;
+Result<int, string> f() { return Ok<int, string>(1); }
+Result<int, string> g() { defer { int a = f()?; } return f(); }
+int main() { return 0; }
+
+
+@@ 10.6 self | ERR
+interface Ord { int cmp(*Self o); } struct N { int v; int cmp(*N o) { return 0; } }
+T mx<T: Ord>(T a) { return a; }
+int main() { N n; mx(n); return 0; }
+
+
+@@ 10.6 prim | OUT 9
+import <io>;
+interface Ord { int cmp(Ord o); } int cmp(int a, int b) { return a - b; }
+T mx<T: Ord>(T a, T b) { return a.cmp(b) > 0 ? a : b; }
+int main() { printf("%d", mx(9, 4)); return 0; }
+
+
+@@ 11.2 alloc_free | OK
+import <mem>;
+int main() { *int p = alloc<int>(2); free(p); return 0; }
+
+
+@@ 11.5 awneg | OUT 1 0
+import <io>; import <alloc>; import <mem>;
+int main() { *uint8 b = alloc<uint8>(64); Bump a; Bump_init(&a, b, 64); int n = -1; *int p = alloc_with(&a, int, n); *int q = alloc_with(&a, int, 2); printf("%d %d", p == null, q[0]); return 0; }
+
+
+@@ 13.2 externinit | ERR
+extern int x = 5;
+int main() { return 0; }
+
+
+@@ 13.2 externlocal | ERR
+int main() { extern int x; return 0; }
+
+
+@@ 13.5 lamcb | ERR
+import <ctypes>;
+extern void qsort(*void b, size_t n, size_t s, fn(*void, *void)->int cmp);
+int main() { int[2] a; qsort((*void)&a[0], 2, 4, int(*void x, *void y) { return 0; }); return 0; }
+
+
+@@ 15 bitout | ERR
+int main() { bool b; asm("nop" : "=r"(b)); return 0; }
+
+
+@@ 17 uninit | ERR uninitialized
+int main() { int x; return x; }
+
+
+@@ 17 message | ERR cannot convert 'float' to '*int'
+int main() { float f = 1.0; *int p = f; return 0; }
+
+
+@@ 18 strz | ERR
+#define S(x) #x
+int main() { return 0; }
+
+
+@@ 18 incl | ERR
+#include <stdio.h>
+int main() { return 0; }
+
+
+@@ 18 callf | OUT 3 4 16
+import <io>;
+#define F(x) ((x) + 1)
+#define CALLF F
+#define SQ(x) ((x) * (x))
+int main() { printf("%d %d %d", CALLF(2), SQ(2), SQ(SQ(2))); return 0; }
+
+
+@@ 18 ifexpr | OK
+#if 1 || 1 / 0
+int main() { return 0; }
+#else
+broken
+#endif
+
+
+@@ 18 ifdiv | ERR
+#if 1 / 0
+#endif
+int main() { return 0; }

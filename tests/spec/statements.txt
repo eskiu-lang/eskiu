@@ -1,0 +1,206 @@
+# See types.txt for the format.
+
+@@ 7.1 nan | OUT 1 0
+import <io>;
+int main() { double z = 0.0; double n = z / z; int a = 0; if (n) a = 1; int b = 0; if (z) b = 1; printf("%d %d", a, b); return 0; }
+
+@@ 7.1 structcond | ERR
+struct P { int a; }
+int main() { P p; if (p) { } return 0; }
+
+@@ 7.1 closcond | ERR
+int main() { fn()->void f; if (f) { } return 0; }
+
+@@ 7.2.1 rangeouter | OUT 012 8 4
+import <io>;
+int main() { int i = 3; for (i in 0..i) printf("%d", i); int64 n = 1; for (k in 0..n) printf(" %d", (int)sizeof(k)); uint8 a = 0; uint8 b = 1; for (j in a..b) printf(" %d", (int)sizeof(j)); return 0; }
+
+@@ 7.2.1 rangefloat | ERR
+int main() { for (i in 0..2.5) { } return 0; }
+
+@@ 7.2.1 row | OUT 2 6
+import <io>;
+int main() { int[2][3] a = {{1,2,3},{4,5,6}}; int n = 0; for (r in a) { n++; } printf("%d %d", n, a[1][2]); return 0; }
+
+@@ 7.2.1 int64size | OK
+struct L { int64 size; *int data; }
+int main() { L l; for (x in l) { } return 0; }
+
+@@ 7.2.1 range_operands | OUT 012
+import <io>;
+int main() { int n = 1; for (i in 0..n + 2) printf("%d", i); return 0; }
+
+@@ 7.2.1 any_int_size | OK
+struct L { uint8 size; *int data; }
+int main() { L l; for (x in l) { } return 0; }
+
+@@ 7.2.1 float_size | ERR
+struct L { float size; *int data; }
+int main() { L l; for (x in l) { } return 0; }
+
+@@ 7.2.1 range_not_value | ERR
+int main() { int a = 0..3; return 0; }
+
+@@ 7.3.2 badlabel | ERR
+int main() { while (true) { break nope; } return 0; }
+
+@@ 7.4 string | ERR
+int main() { string s = "a"; switch (s) { default: break; } return 0; }
+
+@@ 7.4 kinds | OK
+int main() { char c = 'a'; int64 l = 3; bool b = true; switch (c) { case 'a': break; } switch (l) { case 5000000000: break; } switch (b) { case true: break; } return 0; }
+
+@@ 7.4 decl | OUT 3
+import <io>;
+int main() { int x = 1; switch (x) { case 1: int y = 3; printf("%d", y); break; case 2: y = 1; break; } return 0; }
+
+@@ 7.4 duplicate_case | ERR
+int main() { switch (1) { case 1: break; case 1: break; } return 0; }
+
+@@ 7.4 enum | OK
+enum C { A, B } int main() { switch (B) { case A: return 1; default: return 0; } }
+
+@@ 7.4 float | ERR
+int main() { float f = 1.0; switch (f) { default: break; } return 0; }
+
+@@ 7.7 continue_in_switch | OUT 02
+import <io>;
+int main() { for (i in 0..3) { switch (i) { case 1: continue; default: break; } printf("%d", i); } return 0; }
+
+@@ 7.8 lifo | OUT 2 1 0
+import <io>;
+int main() { for (i in 0..1) { defer printf("0"); defer printf("1 "); defer printf("2 "); } return 0; }
+
+@@ 7.8 defret | ERR
+int main() { defer return 1; return 0; }
+
+@@ 7.8 defval | OUT 1 2
+import <io>;
+int g = 1; int f() { defer g = 2; return g; }
+int main() { int a = f(); printf("%d %d", a, g); return 0; }
+
+@@ 8.1 bits | OUT 4 -1 1
+import <io>;
+struct B { uint8 a : 4; uint32 w : 12; } struct C { uint32 u : 3; bool b : 1; }
+int main() { C c; printf("%d %d %d", (int)sizeof(B), c.u - 1, c.u - 1 < 0); return 0; }
+
+@@ 8.1 bitaddr | ERR
+struct C { uint32 u : 3; }
+int main() { C c; *uint32 p = &c.u; return 0; }
+
+@@ 8.1 zerobit | ERR
+struct C { int u : 0; }
+int main() { return 0; }
+
+@@ 8.1 width_literal | ERR
+const int W = 3; struct B { uint32 a : W; }
+int main() { return 0; }
+
+@@ 8.2 selfpar | ERR
+struct C { int u; void f(int self) { } }
+int main() { return 0; }
+
+@@ 8.2 prec | OUT 1
+import <io>;
+struct C { int u; int g() { return 1; } } int C_h(*C self) { return 2; }
+int main() { C c; printf("%d", c.g()); return 0; }
+
+@@ 8.2.1 opcount | ERR
+struct C { int u; } C operator !(C a, C b) { return a; }
+int main() { return 0; }
+
+@@ 8.2.1 opand | ERR
+struct C { int u; } C operator &&(C a, C b) { return a; }
+int main() { return 0; }
+
+@@ 8.2.1 opsub | OUT 7
+import <io>;
+struct C { int u; } int operator [](C a, int i) { return a.u + i; }
+int main() { C c = C{5}; printf("%d", c[2]); return 0; }
+
+@@ 8.2.1 noopm | ERR
+struct C { int u; }
+int main() { C a; C b; C c = a + b; return 0; }
+
+@@ 8.3 defaults | OUT 5 1 30000 1
+import <io>;
+struct O { int t = 30000; bool f = true; }
+int main() { O a = O{t: 5}; O[2] b; let c: O; printf("%d %d %d %d", a.t, a.f, b[1].t, c.f); return 0; }
+
+@@ 8.3 dupfield | ERR
+struct O { int t; }
+int main() { O a = O{t: 5, t: 6}; return 0; }
+
+@@ 8.3 gendef | ERR
+struct O<T> { T a; int t = 5; }
+int main() { return 0; }
+
+@@ 8.3 trailing_comma | OUT 2 3
+import <io>;
+struct P { int a; int b; }
+int main() { P p = P{1, 2,}; int[2] a = {2, 3,}; printf("%d %d", p.b, a[1]); return 0; }
+
+@@ 8.6 union | OUT 8 1.0
+import <io>;
+union V { int i; float f; *uint8 p; }
+int main() { V u; u.i = 0x3F800000; printf("%d %.1f", (int)sizeof(V), u.f); return 0; }
+
+@@ 8.6 two | ERR
+union V { int i; float f; }
+int main() { V v = V{i: 1, f: 2.0}; return 0; }
+
+@@ 8.6 not_generic | ERR
+union U<T> { T a; int b; } int main() { return 0; }
+
+@@ 8.7 enumvals | OUT 5 4 1 -1
+import <io>;
+const int K = 3; enum F { A = 1, B = A << 2, C } enum G { D = K > 2 ? 4 : 1, H = ((uint)3 - (uint)5) / 2 > 100, I = (1 << 31) >> 31 }
+int main() { printf("%d %d %d %d", C, D, H, I); return 0; }
+
+@@ 8.7 enummiss | ERR
+enum F { A, B }
+int main() { F f = A; match f { A -> { } } return 0; }
+
+@@ 8.7 matchdup | ERR
+enum F { A = 1, B = 1 }
+int main() { F f = A; match f { A -> { } B -> { } } return 0; }
+
+@@ 8.7 match_int | ERR
+int main() { match 5 { _ -> { } } return 0; }
+
+@@ 8.7.1 unitcall | ERR
+enum S { C(int), U }
+int main() { S s = U(); return 0; }
+
+@@ 8.7.1 generic | OUT 42
+import <io>;
+enum Opt<T> { No, So(T) }
+Opt<T> mk<T>() { return No; }
+int main() { Opt<int64> a = So(42); Opt<Opt<int64>> b = So(So(5)); Opt<int> c = No; Opt<int> d = mk<int>(); match a { So(v) -> printf("%lld", v); No -> { } } return 0; }
+
+@@ 8.8 alias | OUT 32
+import <io>;
+type IS = int[];
+int main() { IS[2] a; printf("%d", (int)sizeof(a)); return 0; }
+
+@@ 8.8 typeid | OK
+int main() { int type = 1; type = 2; return 0; }
+
+@@ 8.9 pack | OUT 5 8 16 6 5
+import <io>;
+packed struct H { uint8 t; uint32 v; } struct N { uint8 t; uint32 v; }
+#pragma pack(push, 4)
+struct Q { char a; int64 b; int16 c; }
+#pragma pack(pop)
+#pragma pack(2)
+union U { char[5] c; int x; }
+#pragma pack()
+#pragma pack(push, 1)
+struct W { uint8 k; uint32 l; }
+#pragma pack(pop)
+int main() { printf("%d %d %d %d %d", (int)sizeof(H), (int)sizeof(N), (int)sizeof(Q), (int)sizeof(U), (int)sizeof(W)); return 0; }
+
+@@ 8.9 pack3 | ERR
+#pragma pack(3)
+struct Q { char a; }
+int main() { return 0; }

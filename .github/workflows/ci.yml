@@ -147,6 +147,9 @@ jobs:
       - name: Grammar boundaries and reserved words
         run: python3 -B tests/selfhost/grammar.py && python3 -B tests/selfhost/grammar_values.py
 
+      - name: Claims of the language specification
+        run: CLANG=clang-22 python3 -B tests/spec/check.py
+
       - name: LLVM C API driver and AArch64 execution
         run: |
           sudo apt-get install -y gcc-aarch64-linux-gnu qemu-user

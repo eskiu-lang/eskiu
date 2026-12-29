@@ -1,0 +1,142 @@
+# See types.txt for the format.
+
+@@ 5.1 wrap | OUT -2147483648 -2147483648 0 1
+import <io>;
+int main() { int x = 2147483647; int m = -2147483647 - 1; int n = -1; int c = 32; printf("%d %d %d %d", x + 1, m / n, m % n, 1 << c); return 0; }
+
+@@ 5.3 structcmp | ERR
+struct P { int a; }
+int main() { P a; P b; bool c = a == b; return 0; }
+
+@@ 5.3 closcmp | ERR
+int main() { fn()->void a; bool c = a == a; return 0; }
+
+@@ 5.3 closnull | ERR invalid operands
+int main() { fn()->void a; bool c = a == null; return 0; }
+
+@@ 5.3 cmpbool | OUT 4 1
+import <io>;
+int main() { int a = 1; printf("%d %d", (int)sizeof(a), (int)sizeof(a < 2)); return 0; }
+
+@@ 5.3 bool_enum | OUT 1 1
+import <io>;
+enum C { A, B } int main() { C c = B; bool b = true; printf("%d %d", c == B, b == true); return 0; }
+
+@@ 5.3 string_address | OUT 1
+import <io>;
+int main() { string s = "a"; string t = s; printf("%d", s == t); return 0; }
+
+@@ 5.3 union | ERR
+union U { int a; float b; } int main() { U a; U b; if (a == b) {} return 0; }
+
+@@ 5.3 slice | ERR
+int main() { int[] a; int[] b; if (a == b) {} return 0; }
+
+@@ 5.3 array | ERR
+int main() { int[2] a; int[2] b; if (a == b) {} return 0; }
+
+@@ 5.3 sum_type | ERR
+enum S { A(int), B } int main() { S a = B; S b = B; if (a == b) {} return 0; }
+
+@@ 5.5 templv | ERR
+struct P { int x; } P mk() { return P{1}; }
+int main() { mk().x = 2; return 0; }
+
+@@ 5.5 order | OUT fg
+import <io>;
+int f() { printf("f"); return 0; } int g() { printf("g"); return 1; }
+int main() { int[2] a; a[f()] = g(); return 0; }
+
+@@ 5.5 argument_order | OUT 123
+import <io>;
+int f(int a) { printf("%d", a); return a; } void g(int a, int b, int c) {}
+int main() { g(f(1), f(2), f(3)); return 0; }
+
+@@ 5.5 operand_order | OUT 12
+import <io>;
+int f(int a) { printf("%d", a); return a; }
+int main() { int x = f(1) - f(2); return 0; }
+
+@@ 5.5 value | OK
+int main() { int a; int b = (a = 3); return b - a; }
+
+@@ 5.5.1 floatinc | ERR
+int main() { double d = 1.0; d++; return 0; }
+
+@@ 5.5.1 lit | ERR
+int main() { 5++; return 0; }
+
+@@ 5.5.1 bool | ERR
+int main() { bool b = true; b++; return 0; }
+
+@@ 5.5.1 enum | ERR
+enum C { A, B } int main() { C c = A; c++; return c - 1; }
+
+@@ 5.5.1 float_prefix | ERR
+int main() { float f = 1.0; ++f; return 0; }
+
+@@ 5.6 fnaddr | OK
+int main() { int v = 42; *int p = &v; *p = 100; return v - 100; }
+
+@@ 5.7 stride | OUT 3 1 1
+import <io>;
+int main() { int[8] a; *int p = &a[0]; *void v = p; *char c = (*char)p; printf("%lld %d %d", (p + 3) - p, (int)((*uint8)(v + 1) - (*uint8)v), (int)((c + 1) - c)); return 0; }
+
+@@ 5.7 mixsub | ERR
+int main() { *int a = null; *char b = null; int64 c = a - b; return 0; }
+
+@@ 5.7 byte_stride | OUT 1 1
+import <io>;
+int main() { *void v = "ab"; *char c = "ab"; printf("%d %d", (int)((*char)(v + 1) - (*char)v), (int)((c + 1) - c)); return 0; }
+
+@@ 5.7 void_step | OK
+import <mem>;
+int main() { *uint8 buf = alloc<uint8>(1024); *void raw = buf; *void mid = raw + 512; uint8 first = *(*uint8)mid; free(buf); return first; }
+
+@@ 5.8 sizeofty | OUT 8 4 0
+import <io>;
+int g = 0; int f() { g = 1; return 0; }
+int main() { int[3] a; printf("%d %d %d", (int)sizeof(sizeof(int)), (int)sizeof(f()), g); return 0; }
+
+@@ 5.8 unkn | ERR
+int main() { int64 a = sizeof(nope); return 0; }
+
+@@ 5.8 precedence | OUT 5
+import <io>;
+int main() { printf("%d", (int)sizeof(int) + 1); return 0; }
+
+@@ 5.8 signed_enum | OUT 0 0
+import <io>;
+enum E { A = sizeof(int) - 5 > 0 } int main() { printf("%d %d", A, sizeof(int) - 5 > 0); return 0; }
+
+@@ 5.8 signed_const | OUT 0
+import <io>;
+const bool K = sizeof(int) - 5 > 0; int main() { printf("%d", K); return 0; }
+
+@@ 5.8 signed_case | OUT d
+import <io>;
+int main() { switch (1) { case sizeof(int) - 5 > 0: printf("x"); break; default: printf("d"); } return 0; }
+
+@@ 5.9 floatcond | OK
+int main() { double d = 1.0; int a = d ? 1 : 2; return 0; }
+
+@@ 5.9 iface | OK
+interface S { int a(); } struct C { int x; int a() { return 1; } } struct D { int x; int a() { return 2; } }
+int main() { C c; D d; bool r = true; S s = r ? &c : &d; return 0; }
+
+@@ 5.10 prec | OUT 1 7 0 1
+import <io>;
+int main() { int x = 5; int y = 1; printf("%d %d %d %d", 1 | 2 == 3, 1 + 2 * 3, 6 & 3 == 3, -1 < 0 == true); return 0; }
+
+@@ 5.10 notpost | OUT 6 6
+import <io>;
+int main() { int[1] a = {5}; *int p = &a[0]; int v = ++*p; printf("%d %d", v, *p++); return 0; }
+
+@@ 5.10 postfix_first | OUT 6 5 -6
+import <io>;
+int main() { int[1] a = {5}; *int p = &a[0]; int n = -a[0]++; printf("%d %d %d", a[0], -n, -*p); return 0; }
+
+@@ 5.10 await | OK
+import <future>; import <timer>; import <eventloop>;
+async int f(*EventLoop l) { int a = -await timer_after(l, 1); return a; }
+int main() { return 0; }
