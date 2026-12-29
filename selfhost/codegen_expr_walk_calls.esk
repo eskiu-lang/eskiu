@@ -5,7 +5,7 @@ CgVal cg_expr_call(Codegen* g, *ExprNode e, CgVal v) {
     if (e.a != null && e.a.kind == EK_IDENT && cg_is_atomic(g, e.a.sval) == 1) {
         return cg_emit_atomic(g, e.a.sval, e);
     }
-    if (e.dbg_builtin == 1) {
+    if (ast_is_dbg(e) == 1) {
         return cg_emit_dbg(g, e);
     }
     // Variadic access: va_start(ap)/va_end(ap) → the llvm.va_{start,end} intrinsic on the
@@ -238,7 +238,6 @@ CgVal cg_expr_call(Codegen* g, *ExprNode e, CgVal v) {
         CgCabi cab = cg_find_cabi(g, fname);
         if (cab.name[0] != 0) {                     // a C-ABI-lowered extern
             List<CgVal> cargs;
-            List_init<CgVal>(&cargs, 4);
             int ci = 0;
             while (ci < List_len<*ExprNode>(&e.kids)) {
                 CgVal a = cg_call_arg(g, &f, ci, List_get<*ExprNode>(&e.kids, ci));
@@ -342,7 +341,6 @@ CgVal cg_expr_templatecall(Codegen* g, *ExprNode e, CgVal v) {
     // argument of type T from the va_list's address.
     if (cg_streq(cg_gen_base(e.sval), "va_arg") == 1) {
         List<string> ta;
-        List_init<string>(&ta, 1);
         cg_gen_args(e.sval, &ta);
         string ety = cg_apply_sub(g, List_get<string>(&ta, 0));
         string llty = cg_lltype(g, ety);
@@ -359,7 +357,6 @@ CgVal cg_expr_templatecall(Codegen* g, *ExprNode e, CgVal v) {
     CgVariant gvar = cg_find_gvariant(g, vb);
     if (gvar.ename[0] != 0) {
         List<string> targs;
-        List_init<string>(&targs, 4);
         cg_gen_args(e.sval, &targs);
         String sp;
         String_init(&sp, 16);

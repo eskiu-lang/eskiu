@@ -22,7 +22,6 @@ void sema_check_struct_init(Sema* s, *ExprNode e) {
         return;
     }
     List<string> targs;
-    List_init<string>(&targs, 2);
     sema_parse_targs(e.sval, &targs);
     int nf = List_len<Param>(&d.params);
     int n = List_len<*ExprNode>(&e.kids);

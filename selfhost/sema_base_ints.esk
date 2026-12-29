@@ -508,9 +508,7 @@ void sema_warn_unused(Sema* s, int d) {
         return;
     }
     List<int> idx;
-    List_init<int>(&idx, 4);
     List<string> seen;
-    List_init<string>(&seen, 4);
     int i = List_len<Sym>(&s.syms) - 1;
     while (i >= 0 && List_get<Sym>(&s.syms, i).depth >= d) {
         Sym y = List_get<Sym>(&s.syms, i);

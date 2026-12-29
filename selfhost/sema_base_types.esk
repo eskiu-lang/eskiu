@@ -204,7 +204,6 @@ int64 sema_const_layout(Sema* s, string t0, int64* al, int depth) {
         return fx;
     }
     List<string> targs;
-    List_init<string>(&targs, 2);
     string base = t;
     int i = 0;
     while (i < n && (int)t[i] != 60) {

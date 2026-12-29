@@ -87,7 +87,6 @@ string pp_expand(string input, List<PPMacro>* tbl, List<string>* expanding, *int
                         // Split at top-level commas; string/char literals are copied whole
                         // and a comment counts as a space.
                         List<string> args;
-                        List_init<string>(&args, 4);
                         String cur;
                         String_init(&cur, 16);
                         int depth = 0;

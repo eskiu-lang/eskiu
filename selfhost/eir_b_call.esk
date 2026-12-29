@@ -89,7 +89,7 @@ void eb_call(EB* b, *ExprNode node) {
             b.lastv = eo_var(rv, et_ptr(et_u8()));
             return;
         }
-        if (node.dbg_builtin == 1 && nargs == 1) {
+        if (ast_is_dbg(node) == 1 && nargs == 1) {
             b.lastv = eb_emit_dbg(b, node);
             return;
         }

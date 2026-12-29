@@ -46,8 +46,8 @@ void sema_stamp_captures(Sema* s, *ExprNode e) {
         }
         i = i + 1;
     }
-    e.caps = ns;
-    e.cap_tys = ts;
+    ast_extra(e).caps = ns;
+    ast_extra(e).cap_tys = ts;
 }
 
 *DeclNode sema_op_decl(Sema* s, *ExprNode e);

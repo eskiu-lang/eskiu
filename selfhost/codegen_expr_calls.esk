@@ -250,7 +250,6 @@ CgVal cg_indirect_call(Codegen* g, string cval, string fnty, *ExprNode e) {
     cg_emit(g, cval);
     cg_emit(g, ", 1\n");
     List<string> fpt;
-    List_init<string>(&fpt, 4);
     cg_paren_list(fnty, &fpt);
     string rt = cg_lltype(g, cg_fnty_ret(fnty));
     string cargs = cg_cat("ptr ", ep);                  // env is the first argument
@@ -318,10 +317,8 @@ string cg_iface_slot_fn(Codegen* g, CgIface* f, int mi, string sname) {
     }
     string selfty = List_get<Param>(&gd.params, 0).ty;
     List<string> sargs;
-    List_init<string>(&sargs, 2);
     cg_gen_args(cg_strip_ptr(selfty), &sargs);
     List<string> rargs;
-    List_init<string>(&rargs, 2);
     cg_gen_args(sname, &rargs);
     List<string> ipts = List_get<List<string>>(&f.mparams, mi);
     String sp;
@@ -385,7 +382,6 @@ string cg_iface_vtable(Codegen* g, string ifaceName, string structName) {
         cg_push_inst(g, key);
         // Resolve every slot first: instantiating one may itself append to g.globals.
         List<string> slots;
-        List_init<string>(&slots, 4);
         int mi = 0;
         int mn = List_len<string>(&f.mnames);
         while (mi < mn) {

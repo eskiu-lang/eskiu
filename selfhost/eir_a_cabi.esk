@@ -44,13 +44,11 @@ void ea_leaves(EA* a, *ETy t, List<*ETy>* out, int depth) {
     int nf = List_len<*EField>(&si.fields);
     if (si.is_union == 1) {
         List<*ETy> widest;
-        List_init<*ETy>(&widest, 4);
         int same = 1;
         *ETy base = null;
         for (fi in 0..nf) {
             *EField f = List_get<*EField>(&si.fields, fi);
             List<*ETy> mm;
-            List_init<*ETy>(&mm, 4);
             if (f.is_bf == 1) {
                 List_push<*ETy>(&mm, et_i64());
             } else {
@@ -89,7 +87,6 @@ void ea_leaves(EA* a, *ETy t, List<*ETy>* out, int depth) {
 // The HFA member count (0: not one) and whether its members are doubles.
 int ea_hfa_of(EA* a, *ETy t, *int is_double) {
     List<*ETy> l;
-    List_init<*ETy>(&l, 8);
     ea_leaves(a, t, &l, 0);
     int n = List_len<*ETy>(&l);
     if (n == 0 || n > 4) {
@@ -120,7 +117,6 @@ void ea_on_stack(EA* a, EaCLoc* l, *int64 off, int64 size, int64 al) {
 
 List<EaCLoc> ea_classify_c(EA* a, List<*ETy>* tys, int fixed, int variadic, *int64 stack_bytes) {
     List<EaCLoc> locs;
-    List_init<EaCLoc>(&locs, 8);
     int ngr = 0;
     int nvr = 0;
     int64 off = 0;
@@ -255,7 +251,6 @@ void ea_c_record_call(EA* a, EInst* ins, EaShape* cs, String* os) {
     }
     int64 scratch = (int64)sk;
     List<int64> copy_at;
-    List_init<int64>(&copy_at, 8);
     for (i in 0..nargs) {
         List_push<int64>(&copy_at, 0);
         *ETy t = List_get<*ETy>(&cs.tys, i);
@@ -411,7 +406,6 @@ int64 ea_thunk_alloc(*int64 local, int64 sz) {
 // va_list in a slot of its own, a record result through f's buffer).
 void ea_cabi_thunk(EA* a, *EFunc fun, String* os) {
     List<*ETy> ctys;
-    List_init<*ETy>(&ctys, 8);
     for (i in 0..List_len<*ETy>(&fun.ptypes)) {
         List_push<*ETy>(&ctys, List_get<*ETy>(&fun.ptypes, i));
     }
@@ -421,7 +415,6 @@ void ea_cabi_thunk(EA* a, *EFunc fun, String* os) {
     List<EaArg> outl = ea_classify(a, &ctys, np, 0, &outgoing);
     int64 local = outgoing;
     List<int64> slot;
-    List_init<int64>(&slot, 8);
     for (i in 0..np) {
         *ETy t = List_get<*ETy>(&ctys, i);
         int64 sz = ec_is_valist(t) == 1 ? 32 : ec_is_cagg(t) == 1 ? ea_size_of(a, t) : 8;

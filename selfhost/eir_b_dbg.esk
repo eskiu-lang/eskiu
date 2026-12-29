@@ -208,7 +208,7 @@ EOp eb_emit_dbg(EB* b, *ExprNode node) {
     String_init(&fmt, 64);
     string head = et_cat3("[dbg ", et_itoa(node.a.line), ":");
     head = et_cat3(head, et_itoa(node.a.col), "] ");
-    head = et_cat3(head, et_s(node.dbg_text), " = ");
+    head = et_cat3(head, et_s(ast_extra(node).dbg_text), " = ");
     eb_fmt_lit(&fmt, head);
     List<EOp> args;
     eb_dbg_format(b, t, addr, &fmt, &args, 0);

@@ -275,7 +275,6 @@ int sema_check(Sema* s, *Program prog) {
         // A type parameter is named once (`<T, T>`).
         if (d.kind == DK_FUNCTION || d.kind == DK_STRUCT || d.kind == DK_ENUM) {
             List<string> tpn;
-            List_init<string>(&tpn, 2);
             int ti2 = 0;
             while (ti2 < List_len<TypeParam>(&d.type_params)) {
                 string tpname = List_get<TypeParam>(&d.type_params, ti2).name;
@@ -291,7 +290,6 @@ int sema_check(Sema* s, *Program prog) {
         // An interface requires each method once.
         if (d.kind == DK_INTERFACE) {
             List<string> imn;
-            List_init<string>(&imn, 4);
             int ii2 = 0;
             while (ii2 < List_len<*DeclNode>(&d.methods)) {
                 string imname = List_get<*DeclNode>(&d.methods, ii2).name;
@@ -448,7 +446,7 @@ int sema_check(Sema* s, *Program prog) {
             // counts), checked before the global itself is declared.
             if (d.init.kind == EK_LAMBDA && sema_is_fn_type(d.ret_type) == 1) {
                 s.lam_ret = sema_fn_ret(d.ret_type);
-                d.init.lam_ret = sema_fn_ret(d.ret_type);
+                ast_extra(d.init).lam_ret = sema_fn_ret(d.ret_type);
             }
             sema_expr(s, d.init);
             s.lam_ret = "";

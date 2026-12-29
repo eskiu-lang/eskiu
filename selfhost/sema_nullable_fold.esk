@@ -76,7 +76,6 @@ int sema_fold_ci(Sema* s, *ExprNode e, AstCInt* out) {
     if (e.kind == EK_BINARY) {
         // A left-leaning chain (`A + B + C ...`) is folded along its spine with a loop.
         List<*ExprNode> spine;
-        List_init<*ExprNode>(&spine, 4);
         *ExprNode b = e;
         while (b != null && b.kind == EK_BINARY) {
             List_push<*ExprNode>(&spine, b);
@@ -292,7 +291,6 @@ int sema_fold_num_ci(Sema* s, *ExprNode e, int* is_int, AstCInt* iv, double* dv)
     }
     if (e.kind == EK_BINARY) {
         List<*ExprNode> spine;
-        List_init<*ExprNode>(&spine, 4);
         *ExprNode b = e;
         while (b != null && b.kind == EK_BINARY) {
             List_push<*ExprNode>(&spine, b);

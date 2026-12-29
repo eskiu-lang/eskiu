@@ -168,7 +168,6 @@ void sema_check_decl_type(Sema* s, string t) {
     string b = sema_base_name(sema_struct_of_type(sema_strip_nullable(sema_strip_const(t))));
     *DeclNode d = sema_find_tdecl(s, b);
     List<string> targs;
-    List_init<string>(&targs, 2);
     sema_parse_targs(t, &targs);
     int want = 0;
     if (d != null) {
@@ -304,9 +303,7 @@ void sema_cycle_dfs(Sema* s, *DeclNode d, List<string>* onstack, StrTab* done, L
     s.line = d.line;
     s.col = d.col;
     List<string> ftys;
-    List_init<string>(&ftys, 4);
     List<string> fdescs;
-    List_init<string>(&fdescs, 4);
     sema_value_members(d, &ftys, &fdescs);
     int i = 0;
     int n = List_len<string>(&ftys);
@@ -391,16 +388,13 @@ int sema_gen_cycle_walk(Sema* s, string sp, List<string>* stack, *DeclNode root,
         return 0;
     }
     List<string> args;
-    List_init<string>(&args, 2);
     ast_targs(sp, &args);
     if (List_len<TypeParam>(&d.type_params) != List_len<string>(&args)) {
         return 0;
     }
     List_push<string>(stack, sp);
     List<string> ftys;
-    List_init<string>(&ftys, 4);
     List<string> fdescs;
-    List_init<string>(&fdescs, 4);
     sema_value_members(d, &ftys, &fdescs);
     int i = 0;
     int n = List_len<string>(&ftys);
@@ -463,11 +457,9 @@ int sema_gen_cycle_walk(Sema* s, string sp, List<string>* stack, *DeclNode root,
 
 void sema_check_value_cycles(Sema* s) {
     List<string> onstack;
-    List_init<string>(&onstack, 4);
     let done: StrTab;
     memset((*void)&done, 0, sizeof(StrTab));
     List<string> reported;
-    List_init<string>(&reported, 2);
     int i = 0;
     int n = List_len<*DeclNode>(&s.tdecls);
     while (i < n) {
@@ -481,7 +473,6 @@ void sema_check_value_cycles(Sema* s) {
     // Through generic instances: from every struct (a generic one with its own type
     // parameters, `N<T>`).
     List<string> greported;
-    List_init<string>(&greported, 2);
     i = 0;
     while (i < n) {
         *DeclNode d = List_get<*DeclNode>(&s.tdecls, i);
@@ -501,7 +492,6 @@ void sema_check_value_cycles(Sema* s) {
                 sp = sema_cat(sp, ">");
             }
             List<string> stack;
-            List_init<string>(&stack, 8);
             sema_gen_cycle_walk(s, sp, &stack, d, &greported);
         }
         i = i + 1;

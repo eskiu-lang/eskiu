@@ -19,7 +19,6 @@ String format_source(*uint8 src, int n) {
     // comment for the following lines. In a string opened inside a conditional (maybe a
     // branch that is not compiled) a `#` line keeps its bytes but counts as a directive.
     List<int> condStr;
-    List_init<int>(&condStr, 4);
     int strSeen = 0;       // inStr was already set at the start of the previous line
     int strInCond = 0;     // the open string began inside a conditional
     let ppLine: String;    // the directive's logical line (continuations joined)
@@ -35,9 +34,7 @@ String format_source(*uint8 src, int n) {
     // The nesting at each open #if: each branch starts from it (only one reaches the
     // lexer), and the code after `#endif` continues from the last branch.
     List<int> condDepth;
-    List_init<int>(&condDepth, 4);
     List<FmtLay> condLay;
-    List_init<FmtLay>(&condLay, 4);
     int stmtOrig = 0;      // the current statement's first line: indent before and after
     int stmtNew = 0;
     int sepNext = 0;       // the last line closed a top-level block
@@ -428,9 +425,7 @@ void fmt_wrap_line(*uint8 s, int n, int width, List<String>* out) {
         indent = indent + 1;
     }
     List<int> cpos;
-    List_init<int>(&cpos, 8);
     List<int> cdep;
-    List_init<int>(&cdep, 8);
     int depth = 0;
     int quote = 0;
     int i = indent;
@@ -462,9 +457,7 @@ void fmt_wrap_line(*uint8 s, int n, int width, List<String>* out) {
         }
     }
     List<int> starts;
-    List_init<int>(&starts, 8);
     List<int> ends;
-    List_init<int>(&ends, 8);
     int start = 0;
     for (k in 0..List_len<int>(&cpos)) {
         if (List_get<int>(&cdep, k) != least) {
@@ -484,7 +477,6 @@ void fmt_wrap_line(*uint8 s, int n, int width, List<String>* out) {
     List_push<int>(&starts, start);
     List_push<int>(&ends, n);
     List<String> lines;
-    List_init<String>(&lines, 4);
     let cur: String;
     String_init(&cur, n + 1);
     fmt_put(&cur, s, List_get<int>(&starts, 0), List_get<int>(&ends, 0));
@@ -578,7 +570,6 @@ String fmt_wrap(String* text, int width) {
         int directive = first < e && (int)t[first] == 35 ? 1 : 0;
         if (plain == 1 && comment == 0 && directive == 0 && in_block == 0 && quote == 0 && e - pos > width) {
             List<String> parts;
-            List_init<String>(&parts, 4);
             fmt_wrap_line((*uint8)((*uint8)t + pos), e - pos, width, &parts);
             for (k in 0..List_len<String>(&parts)) {
                 String p = List_get<String>(&parts, k);

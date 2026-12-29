@@ -93,7 +93,7 @@
             p_expect(p, RPAREN, "Expected ')'");
             p.last_call_close = p.pos;
             if (e.kind == EK_IDENT && List_len<*ExprNode>(&c.kids) == 1 && str_eq(e.sval, "dbg") == 1) {
-                c.dbg_text = p_source_span(p, first_arg, close_tok);
+                ast_extra(c).dbg_text = p_source_span(p, first_arg, close_tok);
             }
             e = c;
         } else if (t == LBRACKET) {
@@ -360,7 +360,6 @@ void tca_build(Parser* p) {
     List<int> closer;
     List_init<int>(&closer, n + 1);
     List<int> open;
-    List_init<int>(&open, 16);
     int i = 0;
     while (i < n) {
         List_push<int>(&closer, n);

@@ -19,7 +19,6 @@ void al_collect_idents_e(*ExprNode e, List<string>* out) {
         return;
     }
     List<*ExprNode> ch;
-    List_init<*ExprNode>(&ch, 4);
     al_children(e, &ch);
     int i = 0;
     while (i < List_len<*ExprNode>(&ch)) {
@@ -100,13 +99,10 @@ void al_lambda_caps(*AlCtx c, *ExprNode e, List<string>* caps) {
     }
     if (e.kind == EK_LAMBDA) {
         List<string> ids;
-        List_init<string>(&ids, 8);
         al_collect_idents_s(e.stmt, &ids);
         List<string> ps;
-        List_init<string>(&ps, 2);
         al_lambda_params(e.sval, &ps);
         List<string> own;
-        List_init<string>(&own, 4);
         int i = 0;
         while (i < List_len<string>(&ids)) {
             string nm = List_get<string>(&ids, i);
@@ -131,7 +127,6 @@ void al_lambda_caps(*AlCtx c, *ExprNode e, List<string>* caps) {
         return;
     }
     List<*ExprNode> ch;
-    List_init<*ExprNode>(&ch, 4);
     al_children(e, &ch);
     int i = 0;
     while (i < List_len<*ExprNode>(&ch)) {
@@ -165,7 +160,6 @@ string al_field_type(*AlCtx c, string nm) {
         return s;
     }
     List<string> caps;
-    List_init<string>(&caps, 2);
     if (s.kind == SK_SWITCH || s.kind == SK_MATCH) {
         al_lambda_caps(c, s.expr, &caps);
         int i = 0;
@@ -203,7 +197,6 @@ string al_field_type(*AlCtx c, string nm) {
         return s;
     }
     List<*StmtNode> blk;
-    List_init<*StmtNode>(&blk, 4);
     int k = 0;
     while (k < List_len<string>(&caps)) {
         string nm = List_get<string>(&caps, k);
@@ -282,7 +275,6 @@ void al_ren_expr(AlRen* r, *ExprNode e) {
     if (e.kind == EK_LAMBDA) {                           // body follows renames; params shadow
         int lmark = List_len<string>(&r.keys);
         List<string> lps;
-        List_init<string>(&lps, 2);
         al_lambda_params(e.sval, &lps);
         int li = 0;
         while (li < List_len<string>(&lps)) {

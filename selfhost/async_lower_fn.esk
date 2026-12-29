@@ -18,7 +18,6 @@ void al_transform(*Program prog, *DeclNode d, List<*DeclNode>* out) {
     // Every synthesized name avoids the names already spelled in the function (and the
     // program's top-level names, for the frame type and resume function).
     List<string> used;
-    List_init<string>(&used, 32);
     int ti = 0;
     while (ti < List_len<*DeclNode>(&prog.decls)) {
         List_push<string>(&used, List_get<*DeclNode>(&prog.decls, ti).name);
@@ -95,7 +94,6 @@ void al_transform(*Program prog, *DeclNode d, List<*DeclNode>* out) {
     List_init<int>(&c.exc_reg, 2);
     List_init<string>(&c.exc_name, 2);
     List<*StmtNode> exf;
-    List_init<*StmtNode>(&exf, 1);
     al_exc_free = al_block(&exf);
     c.errname = name;
     c.used = &used;
@@ -136,7 +134,6 @@ void al_transform(*Program prog, *DeclNode d, List<*DeclNode>* out) {
     al_changing(&c, d.body);
     // Desugar awaits to let-bindings, then hoist all locals to frame fields.
     List<*StmtNode> dbody;
-    List_init<*StmtNode>(&dbody, 8);
     al_desugar_items(&c, &d.body.items, &dbody);
     int bi = 0;
     while (bi < List_len<*StmtNode>(&dbody)) {
@@ -159,7 +156,6 @@ void al_transform(*Program prog, *DeclNode d, List<*DeclNode>* out) {
     // Closure locals owning their env: each binding frees the env bound before it, and the
     // frame's end frees the last one (al_exc_free).
     List<string> owned;
-    List_init<string>(&owned, 2);
     al_owned_closures(&dbody, &owned);
     if (List_len<string>(&owned) > 0) {
         al_free_rebind_items(&dbody, &owned);
@@ -234,7 +230,6 @@ void al_transform(*Program prog, *DeclNode d, List<*DeclNode>* out) {
     while (si >= 0) {
         List<*StmtNode> body = List_get<List<*StmtNode>>(&c.states, si);
         List<*StmtNode> blk;
-        List_init<*StmtNode>(&blk, 8);
         int k = 0;
         while (k < List_len<*StmtNode>(&body)) {
             List_push<*StmtNode>(&blk, List_get<*StmtNode>(&body, k));
@@ -247,11 +242,9 @@ void al_transform(*Program prog, *DeclNode d, List<*DeclNode>* out) {
     wh.kind = SK_WHILE;
     wh.expr = mk_lit(LIT_BOOL, "true");
     List<*StmtNode> wb;
-    List_init<*StmtNode>(&wb, 1);
     List_push<*StmtNode>(&wb, chain);
     wh.s1 = al_block(&wb);
     List<*StmtNode> rb;
-    List_init<*StmtNode>(&rb, 1);
     int sti = 0;
     while (sti < List_len<*StmtNode>(&ren.statics)) {
         List_push<*StmtNode>(&rb, List_get<*StmtNode>(&ren.statics, sti));
@@ -282,9 +275,7 @@ void al_transform(*Program prog, *DeclNode d, List<*DeclNode>* out) {
 
     // ctor: *Future<Tret> name(params) { fr = alloc<frameT>(1); init; resume(fr); return &fr.ret; }
     List<*StmtNode> ctor;
-    List_init<*StmtNode>(&ctor, 8);
     List<*ExprNode> aa;
-    List_init<*ExprNode>(&aa, 1);
     List_push<*ExprNode>(&aa, al_int(1));
     List_push<*StmtNode>(&ctor, mk_vardecl(al_frp, str_concat("*", frameT), al_tcall(str_concat("alloc<", str_concat(frameT, ">")), &aa), 0));
     List_push<*StmtNode>(&ctor, al_assign(al_fr(al_fst), al_int(0)));
@@ -354,7 +345,6 @@ void al_transform(*Program prog, *DeclNode d, List<*DeclNode>* out) {
 // A no-op `void(){}` waker lambda.
 *ExprNode al_waker_noop() {
     List<*StmtNode> empty;
-    List_init<*StmtNode>(&empty, 1);
     *ExprNode e = alloc<ExprNode>(1);
     e.kind = EK_LAMBDA;
     e.sval = "void()";
@@ -369,13 +359,10 @@ void al_transform(*Program prog, *DeclNode d, List<*DeclNode>* out) {
 // and this env.
 *ExprNode al_ondrop(*AlCtx c) {
     List<*ExprNode> da;
-    List_init<*ExprNode>(&da, 1);
     List_push<*ExprNode>(&da, al_fr(al_fawt));
     List<*StmtNode> drop;
-    List_init<*StmtNode>(&drop, 1);
     List_push<*StmtNode>(&drop, al_exprstmt(al_call("Future_drop", &da)));
     List<*StmtNode> body;
-    List_init<*StmtNode>(&body, 1);
     List_push<*StmtNode>(&body, al_if(mk_bin("!=", al_fr(al_fawt), mk_cast("*FutureHdr", al_int(0))), al_block(&drop), null));
     // Parked where no cleanup is pending, the frame's end runs from here.
     *StmtNode cleanup = null;
@@ -385,10 +372,8 @@ void al_transform(*Program prog, *DeclNode d, List<*DeclNode>* out) {
     int di = List_len<int>(&c.drop_from) - 1;
     while (di >= 0) {
         List<*StmtNode> go;
-        List_init<*StmtNode>(&go, 3);
         if (List_get<int>(&c.drop_det, di) == 1) {          // the cleanup awaits: it runs detached
             List<*ExprNode> sa;
-            List_init<*ExprNode>(&sa, 2);
             List_push<*ExprNode>(&sa, mk_un("&", al_member(al_fr(al_fret), "state")));
             List_push<*ExprNode>(&sa, al_int(4));
             List_push<*StmtNode>(&go, al_exprstmt(al_call("atomic_store", &sa)));
@@ -431,7 +416,6 @@ int al_expr_has_await(*ExprNode e) {
         return 1;
     }
     List<*ExprNode> ch;
-    List_init<*ExprNode>(&ch, 4);
     al_children(e, &ch);
     int i = 0;
     while (i < List_len<*ExprNode>(&ch)) {
@@ -453,7 +437,6 @@ int al_expr_has_await(*ExprNode e) {
         return e;
     }
     List<*ExprNode> ch;
-    List_init<*ExprNode>(&ch, 4);
     al_children(e, &ch);
     int i = 0;
     while (i < List_len<*ExprNode>(&ch)) {

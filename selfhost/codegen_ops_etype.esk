@@ -39,10 +39,8 @@
     }
     string selfty = List_get<Param>(&gd.params, 0).ty;
     List<string> sargs;
-    List_init<string>(&sargs, 2);
     cg_gen_args(cg_strip_ptr(selfty), &sargs);
     List<string> rargs;
-    List_init<string>(&rargs, 2);
     cg_gen_args(sname, &rargs);
     String sp;
     String_init(&sp, 16);
@@ -117,7 +115,6 @@ string cg_generic_call_ret(Codegen* g, string spelling) {
         return "";
     }
     List<string> args;
-    List_init<string>(&args, 4);
     cg_gen_args(spelling, &args);
     List<CgSub> oldsub = cg_push_sub(g, gd, &args);
     string rt = cg_apply_sub(g, gd.ret_type);
@@ -166,7 +163,6 @@ int cg_chain_begin(Codegen* g, *ExprNode e) {
         return 0;
     }
     List<*ExprNode> chain;
-    List_init<*ExprNode>(&chain, 4);
     *ExprNode base = e;
     while (base != null && base.kind == EK_MEMBER) {
         List_push<*ExprNode>(&chain, base);
@@ -278,7 +274,6 @@ string cg_etype_raw(Codegen* g, *ExprNode e) {
         // A chain of prefix operators (`- - x`, `!!p`, `**pp`) is typed along its operand
         // spine with a loop, each operand's type computed once.
         List<*ExprNode> spine;
-        List_init<*ExprNode>(&spine, 4);
         *ExprNode u = e;
         while (u != null && u.kind == EK_UNARY) {
             List_push<*ExprNode>(&spine, u);
@@ -306,7 +301,6 @@ string cg_etype_raw(Codegen* g, *ExprNode e) {
             return e.cg_ety;
         }
         List<*ExprNode> spine;
-        List_init<*ExprNode>(&spine, 8);
         *ExprNode b = e;
         while (b != null && b.kind == EK_BINARY && cg_streq(b.sval, "=") == 0) {
             List_push<*ExprNode>(&spine, b);
@@ -335,7 +329,6 @@ string cg_etype_raw(Codegen* g, *ExprNode e) {
     }
     if (e.kind == EK_TEMPLATECALL) {
         List<string> ta;
-        List_init<string>(&ta, 2);
         cg_gen_args(e.sval, &ta);
         string vb = cg_gen_base(e.sval);
         if (cg_streq(vb, "va_arg") == 1 && List_len<string>(&ta) > 0) {
@@ -410,7 +403,7 @@ string cg_etype_raw(Codegen* g, *ExprNode e) {
             if (cg_streq(e.a.sval, "__exception_text_into") == 1) {
                 return "void";
             }
-            if (e.dbg_builtin == 1) {
+            if (ast_is_dbg(e) == 1) {
                 return cg_etype(g, List_get<*ExprNode>(&e.kids, 0));
             }
             CgVariant var = cg_find_variant(g, e.a.sval);  // ADT variant constructor `Circle(4)`
@@ -437,9 +430,7 @@ string cg_etype_raw(Codegen* g, *ExprNode e) {
             return e.cg_ety;
         }
         List<*ExprNode> chain;
-        List_init<*ExprNode>(&chain, 4);
         List<string> etys;
-        List_init<string>(&etys, 4);
         cg_ternary_etys(g, e, &chain, &etys);
         string tty = List_get<string>(&etys, 0);
         List_free<*ExprNode>(&chain);

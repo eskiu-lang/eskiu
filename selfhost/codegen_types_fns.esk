@@ -414,15 +414,15 @@ void cg_collect_idents_e(*ExprNode e, List<string>* out) {
         // A lambda's identifiers are the same wherever it is walked from, so they are
         // collected once and replayed; otherwise each enclosing lambda would walk the
         // nested ones again (quadratic in the nesting depth).
-        if (e.ids_done == 0) {
-            List_init<string>(&e.ids_memo, 8);
-            cg_collect_idents_s(e.stmt, &e.ids_memo);
-            e.ids_done = 1;
+        if (ast_extra(e).ids_done == 0) {
+            List_init<string>(&ast_extra(e).ids_memo, 8);
+            cg_collect_idents_s(e.stmt, &ast_extra(e).ids_memo);
+            ast_extra(e).ids_done = 1;
         }
         int j = 0;
-        int m = List_len<string>(&e.ids_memo);
+        int m = List_len<string>(&ast_extra(e).ids_memo);
         while (j < m) {
-            List_push<string>(out, List_get<string>(&e.ids_memo, j));
+            List_push<string>(out, List_get<string>(&ast_extra(e).ids_memo, j));
             j = j + 1;
         }
     }

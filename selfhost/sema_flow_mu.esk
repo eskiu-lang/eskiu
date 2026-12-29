@@ -173,7 +173,6 @@ void mu_run_defers(Mu* m, int from) {
     *MuSt saved = mu_copy(m.s);
     m.in_defer = 1;
     List<*StmtNode> run;
-    List_init<*StmtNode>(&run, 4);
     int i = List_len<*StmtNode>(&m.dfr) - 1;
     while (i >= 0) {
         if (List_get<int>(&m.dfr_scope, i) >= from) {
@@ -198,7 +197,6 @@ void mu_run_scope_defers(Mu* m) {
     m.in_defer = 1;
     int top = List_len<int>(&m.scope_env) - 1;
     List<*StmtNode> run;
-    List_init<*StmtNode>(&run, 4);
     int i = List_len<*StmtNode>(&m.dfr) - 1;
     while (i >= 0) {
         if (List_get<int>(&m.dfr_scope, i) == top) {
@@ -235,7 +233,6 @@ void mu_cond(Mu* m, *ExprNode e, *MuSt on_t, *MuSt on_f) {
     }
     int is_and = sema_streq(e.sval, "&&");
     List<*ExprNode> spine;
-    List_init<*ExprNode>(&spine, 4);
     List_push<*ExprNode>(&spine, e);
     while (1 == 1) {
         *ExprNode l = List_get<*ExprNode>(&spine, List_len<*ExprNode>(&spine) - 1).a;
@@ -292,9 +289,7 @@ void mu_lambda(Mu* m, *ExprNode e) {
     List_init<*MuFrame>(&m.frames, 2);
     m.s = mu_st(1);
     List<string> ptys;
-    List_init<string>(&ptys, 4);
     List<string> pnames;
-    List_init<string>(&pnames, 4);
     sema_lambda_sig(e.sval, &ptys, &pnames);
     mu_function(m, &pnames, e.stmt);
     m.env_n = saved_n;
@@ -350,7 +345,6 @@ void mu_expr(Mu* m, *ExprNode e) {
         }
         // A left-leaning operator chain is walked down its left spine by a loop.
         List<*ExprNode> spine;
-        List_init<*ExprNode>(&spine, 4);
         List_push<*ExprNode>(&spine, e);
         while (1 == 1) {
             *ExprNode l = List_get<*ExprNode>(&spine, List_len<*ExprNode>(&spine) - 1).a;
@@ -389,7 +383,6 @@ void mu_expr(Mu* m, *ExprNode e) {
     if (k == EK_LAMBDA) {
         Sema* s = m.sm;                            // its captures are read when it is created
         List<string> caps;
-        List_init<string>(&caps, 4);
         int i = 0;
         while (i < List_len<*ExprNode>(&s.cap_lams)) {
             if (List_get<*ExprNode>(&s.cap_lams, i) == e) {

@@ -27,7 +27,6 @@ void sema_check_variant_args(Sema* s, *ExprNode e, string v, List<string>* targs
     }
     int tn = List_len<TypeParam>(&ed.type_params);
     List<string> subs;
-    List_init<string>(&subs, 2);
     if (targs != null) {
         int ti = 0;
         while (ti < List_len<string>(targs)) {

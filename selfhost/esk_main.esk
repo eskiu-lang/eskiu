@@ -317,7 +317,6 @@ string android_ndk() {
         return e;
     }
     List<string> sdks;
-    List_init<string>(&sdks, 4);
     string h = getenv("ANDROID_HOME");
     if (h != null && h[0] != 0) {
         List_push<string>(&sdks, h);
@@ -335,7 +334,6 @@ string android_ndk() {
     while (si < List_len<string>(&sdks)) {
         string dir = cg_cat(List_get<string>(&sdks, si), "/ndk");
         List<String> names;
-        List_init<String>(&names, 8);
         string best = "";
         if (fs_list_dir(dir, &names) == 0) {
             int ni = 0;
@@ -384,7 +382,6 @@ int cross_driver(string triple, List<string>* out) {
             return 0;
         }
         List<string> hosts;
-        List_init<string>(&hosts, 3);
         List_push<string>(&hosts, "darwin-x86_64");
         List_push<string>(&hosts, "linux-x86_64");
         List_push<string>(&hosts, "windows-x86_64");

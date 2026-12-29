@@ -406,7 +406,6 @@ string cg_ensure_struct_inst(Codegen* g, string spelling) {
     cg_push_inst(g, mangled);             // mark before building (recursion)
 
     List<string> args;
-    List_init<string>(&args, 4);
     cg_gen_args(spelling, &args);
 
     List<CgSub> oldsub = g.cursub;                        // save/restore the active sub

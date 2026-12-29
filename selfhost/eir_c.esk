@@ -202,7 +202,6 @@ string ec_export_name(EC* c, string n) {
 // entries' (in module order).
 List<string> ec_thunk_order(EC* c) {
     List<string> out;
-    List_init<string>(&out, 4);
     StrTab seen;
     memset((*void)&seen, 0, sizeof(StrTab));
     for (i in 0..List_len<string>(&c.cabi_order)) {

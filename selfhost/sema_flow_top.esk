@@ -2,7 +2,6 @@
 
 void sema_check_top_names(Sema* s, *Program prog) {
     List<NameEnt> tab;
-    List_init<NameEnt>(&tab, 64);
     let tix: NameIdx;
     let exts: StrTab;    // name -> index of its first extern declaration
     memset((*void)&tix, 0, sizeof(NameIdx));
@@ -128,7 +127,6 @@ void sema_check_sig_types(Sema* s, *DeclNode f) {
     int i = 0;
     int n = List_len<Param>(&f.params);
     List<string> pnames;
-    List_init<string>(&pnames, 4);
     while (i < n) {
         Param pm = List_get<Param>(&f.params, i);
         if (pm.name != null && pm.name[0] != 0 && sema_streq(pm.ty, "...") == 0) {

@@ -146,6 +146,19 @@ void StrTab_set(StrTab* t, string k, int v) {
     t.count = t.count + 1;
 }
 
+// The names and type spellings of the program, one copy of each for the whole run: they are
+// never changed or freed.
+StrTab g_names;
+
+string ast_name(string s) {
+    int i = StrTab_slot(&g_names, s, strtab_hash(s));
+    if (i < 0) {
+        StrTab_set(&g_names, s, 1);
+        i = StrTab_slot(&g_names, s, strtab_hash(s));
+    }
+    return (string)g_names.keys[i];
+}
+
 void StrTab_remove(StrTab* t, string k) {
     int hole = StrTab_slot(t, k, strtab_hash(k));
     if (hole < 0) {

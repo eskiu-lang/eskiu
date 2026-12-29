@@ -147,7 +147,6 @@ int dj_id_word(string w) {
 string diag_id(string message, string severity) {
     string m = message;
     List<string> pre;
-    List_init<string>(&pre, 3);
     List_push<string>(&pre, "initializing '");
     List_push<string>(&pre, "In struct '");
     List_push<string>(&pre, "In union '");
@@ -168,7 +167,6 @@ string diag_id(string message, string severity) {
         }
     }
     List<string> words;
-    List_init<string>(&words, 8);
     String cur;
     String_init(&cur, 16);
     int n = dj_len(m);
@@ -528,7 +526,6 @@ void dj_line(string line) {
     int col = 0;
     int located = 0;
     List<string> sevs;
-    List_init<string>(&sevs, 3);
     List_push<string>(&sevs, "error");
     List_push<string>(&sevs, "warning");
     List_push<string>(&sevs, "note");

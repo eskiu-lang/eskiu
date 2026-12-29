@@ -192,7 +192,6 @@ string al_expr_type(*Program prog, *DeclNode curfn, *ExprNode e) {
         }
         string sn = al_deref(bt);
         List<string> targs;
-        List_init<string>(&targs, 2);
         ast_targs(sn, &targs);
         int lt = 0;
         while (sn[lt] != 0 && (int)sn[lt] != 60) {
@@ -295,7 +294,6 @@ string al_call_rettype(*Program prog, *DeclNode curfn, *ExprNode e, int* is_asyn
             return "";
         }
         List<string> targs;
-        List_init<string>(&targs, 2);
         ast_targs(sp, &targs);
         *is_async = d.is_async;
         return al_subst(d.ret_type, &d.type_params, &targs);
@@ -313,7 +311,6 @@ string al_call_rettype(*Program prog, *DeclNode curfn, *ExprNode e, int* is_asyn
             return d.ret_type;
         }
         List<string> targs;
-        List_init<string>(&targs, 2);
         int ti = 0;
         while (ti < List_len<TypeParam>(&d.type_params)) {
             List_push<string>(&targs, "");
@@ -335,7 +332,6 @@ string al_call_rettype(*Program prog, *DeclNode curfn, *ExprNode e, int* is_asyn
         }
         string base = al_substr(sn, 0, lt);
         List<string> sargs;
-        List_init<string>(&sargs, 2);
         ast_targs(sn, &sargs);
         *DeclNode sd = al_find_struct(prog, base);
         if (sd != null) {
@@ -358,7 +354,6 @@ string al_call_rettype(*Program prog, *DeclNode curfn, *ExprNode e, int* is_asyn
             return d.ret_type;
         }
         List<string> targs;
-        List_init<string>(&targs, 2);
         int ti = 0;
         while (ti < List_len<TypeParam>(&d.type_params)) {
             List_push<string>(&targs, "");
@@ -523,7 +518,6 @@ string al_generic_data_elem(*Program prog, string sn) {
     }
     string base = al_substr(sn, 0, lt);
     List<string> args;
-    List_init<string>(&args, 2);
     int i = lt + 1;
     int start = i;
     int depth = 1;

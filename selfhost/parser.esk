@@ -280,7 +280,6 @@ void pkg_load_roots(string input) {
         }
         if (stop > pos && (int)text[pos] != 35) {
             List<string> f;
-            List_init<string>(&f, 5);
             int a = pos;
             int k = pos;
             while (k <= stop) {
@@ -394,7 +393,6 @@ void apply_pragma(Parser* p, Token t, string text) {
     }
     // collect comma-separated args inside (...)
     List<string> args;
-    List_init<string>(&args, 2);
     if (lp < n) {
         int j = lp + 1;
         int start = j;

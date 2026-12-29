@@ -352,7 +352,6 @@ string cg_cfnptr_kinds(Codegen* g, string spelling) {
         return "";
     }
     List<string> ps;
-    List_init<string>(&ps, 4);
     cg_paren_list(spelling, &ps);
     List_push<string>(&ps, cg_fnty_ret(spelling));
     String k;

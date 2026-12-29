@@ -162,7 +162,6 @@ void cg_program(Codegen* g, *Program prog) {
     // of an already-registered struct/union name (the same header-style struct in two
     // inputs of a multi-file build) is skipped: the first one wins, as in the C++ back-end.
     List<*DeclNode> dup_types;
-    List_init<*DeclNode>(&dup_types, 2);
     int si = 0;
     while (si < n) {
         *DeclNode d = List_get<*DeclNode>(&prog.decls, si);

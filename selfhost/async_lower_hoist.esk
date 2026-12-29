@@ -72,7 +72,6 @@ int al_has_side(*ExprNode e) {
         return 1;
     }
     List<*ExprNode> ch;
-    List_init<*ExprNode>(&ch, 4);
     al_children(e, &ch);
     int i = 0;
     while (i < List_len<*ExprNode>(&ch)) {
@@ -181,7 +180,6 @@ void al_place(*AlCtx c, *ExprNode e, List<*StmtNode>* pre) {
 
 *StmtNode al_set_true(string tn) {
     List<*StmtNode> b;
-    List_init<*StmtNode>(&b, 1);
     List_push<*StmtNode>(&b, al_assign(mk_ident(tn), mk_lit(LIT_BOOL, "true")));
     return al_block(&b);
 }
@@ -284,7 +282,6 @@ void al_slot_set(*ExprNode e, int sl, *ExprNode v) {
             string tn = al_fresh(c, "__sc_t");
             List_push<*StmtNode>(pre, mk_vardecl(tn, "bool", mk_lit(LIT_BOOL, "false"), 0));
             List<*StmtNode> rp;
-            List_init<*StmtNode>(&rp, 4);
             *ExprNode r = al_hoist(c, e.b, &rp);
             List_push<*StmtNode>(&rp, al_if(r, al_set_true(tn), null));
             if (str_eq(e.sval, "&&") == 1) {
@@ -314,14 +311,12 @@ void al_slot_set(*ExprNode e, int sl, *ExprNode v) {
         string tn = al_fresh(c, "__tn_t");
         List_push<*StmtNode>(pre, mk_vardecl(tn, t, null, 0));
         List<*StmtNode> tp;
-        List_init<*StmtNode>(&tp, 4);
         *ExprNode ta = e.b;
         if (al_expr_has_await(ta) == 1) {
             ta = al_hoist(c, ta, &tp);
         }
         List_push<*StmtNode>(&tp, al_assign(mk_ident(tn), ta));
         List<*StmtNode> ep;
-        List_init<*StmtNode>(&ep, 4);
         *ExprNode ea = List_get<*ExprNode>(&e.kids, 0);
         if (al_expr_has_await(ea) == 1) {
             ea = al_hoist(c, ea, &ep);
@@ -341,7 +336,6 @@ void al_slot_set(*ExprNode e, int sl, *ExprNode v) {
     // Any other node: its operands in evaluation order. Those before the last one that
     // awaits are held when that matters (al_rval); those after it run after it.
     List<int> sl;
-    List_init<int>(&sl, 4);
     al_slots(e, &sl);
     int last = 0 - 1;
     int i = 0;
@@ -378,9 +372,7 @@ void al_slot_set(*ExprNode e, int sl, *ExprNode v) {
     *StmtNode br = ast_new_stmt();
     br.kind = SK_BREAK;
     List<*StmtNode> e;
-    List_init<*StmtNode>(&e, 1);
     List<*StmtNode> b;
-    List_init<*StmtNode>(&b, 1);
     List_push<*StmtNode>(&b, br);
     return al_if(cnd, al_block(&e), al_block(&b));
 }
@@ -388,7 +380,6 @@ void al_slot_set(*ExprNode e, int sl, *ExprNode v) {
 // `if (first) { first = false; } else { <else_items> }`
 *StmtNode al_first_pass(string first, List<*StmtNode>* else_items) {
     List<*StmtNode> tb;
-    List_init<*StmtNode>(&tb, 1);
     List_push<*StmtNode>(&tb, al_assign(mk_ident(first), mk_lit(LIT_BOOL, "false")));
     return al_if(mk_ident(first), al_block(&tb), al_block(else_items));
 }

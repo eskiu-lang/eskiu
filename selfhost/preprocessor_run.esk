@@ -70,7 +70,6 @@ string pp_run(string src, int len, string filename, *int had_err) {
     ppx_clear(filename);
 
     List<PPCond> stack;
-    List_init<PPCond>(&stack, 8);
     let budget: PPBudget;
     budget.used = 0;
     budget.hit = 0;
@@ -389,7 +388,6 @@ string pp_run(string src, int len, string filename, *int had_err) {
             pp_define(tblp, lm);
 
             List<string> expanding;
-            List_init<string>(&expanding, 4);
             let ctx: PPCtx;
             pp_ctx_init(&ctx);
             ctx.budget = &budget;

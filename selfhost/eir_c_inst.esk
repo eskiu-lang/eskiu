@@ -2,7 +2,6 @@
 
 void ec_inline_asm(EC* c, EInst* ins) {
     List<string> cons;
-    List_init<string>(&cons, 8);
     String cur;
     String_init(&cur, 16);
     int depth = 0;
@@ -28,7 +27,6 @@ void ec_inline_asm(EC* c, EInst* ins) {
         List_push<string>(&cons, et_cat("", (string)String_cstr(&cur)));
     }
     List<*ETy> rtys;
-    List_init<*ETy>(&rtys, 4);
     if (ins.ty != null && ins.ty.kind == ETK_STRUCT) {
         for (k in 0..List_len<*ETy>(&ins.ty.members)) {
             List_push<*ETy>(&rtys, List_get<*ETy>(&ins.ty.members, k));
@@ -38,13 +36,9 @@ void ec_inline_asm(EC* c, EInst* ins) {
     }
     string res = et_len(ins.res) == 0 ? "" : ec_var(ins.res);
     List<string> outs;
-    List_init<string>(&outs, 4);
     List<string> inps;
-    List_init<string>(&inps, 4);
     List<string> clob;
-    List_init<string>(&clob, 4);
     List<*ETy> out_tys;
-    List_init<*ETy>(&out_tys, 4);
     int op_idx = 0;
     int out_idx = 0;
     String pre;
@@ -441,7 +435,6 @@ void ec_instruction_body(EC* c, EInst* ins) {
     if (op == EO_SWITCH) {
         ec_w(c, et_cat3("    switch (", ec_ival(c, &o0), ") {\n"));
         List<int64> used;
-        List_init<int64>(&used, 8);
         for (k in 0..List_len<int64>(&ins.case_vals)) {
             int64 v = List_get<int64>(&ins.case_vals, k);
             int dup = 0;

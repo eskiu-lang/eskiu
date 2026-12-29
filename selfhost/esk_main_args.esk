@@ -102,7 +102,6 @@ int esk_commands(int argc, string* argv) {
         int check = 0;
         int width = 0;
         List<string> ffiles;
-        List_init<string>(&ffiles, 2);
         int fj = 2;
         while (fj < argc) {
             if (esk_is_help(argv[fj]) == 1) {
@@ -511,7 +510,6 @@ int esk_check_args(EskOpts* o) {
     o.emit_asm = cg_streq(o.mode, "--emit-asm");
     if (o.emit_asm == 1 || (o.backend_eir == 1 && o.mode[0] == 0)) {
         List<string> bad;
-        List_init<string>(&bad, 4);
         if (o.optflag[0] != 0 && o.optflag[2] != '0' && o.emit_asm == 1) {
             List_push<string>(&bad, o.optflag);
         }

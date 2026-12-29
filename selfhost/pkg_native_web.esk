@@ -97,7 +97,6 @@ int ntv_web_inside(string root, string from) {
 void ntv_copy_web(string page) {
     string to = str_dir(canonical_path(page));
     List<string> done;
-    List_init<string>(&done, 4);
     for (i in 0..List_len<string>(&g_web_assets)) {
         string from = List_get<string>(&g_web_assets, i);
         string pkg = List_get<string>(&g_web_pkgs, i);

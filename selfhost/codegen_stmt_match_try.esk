@@ -152,7 +152,6 @@ void cg_stmt_match(Codegen* g, *StmtNode st) {
         cg_dbg_push(g);
         CgVariant var = cg_find_variant_in(g, vn, enm);
         List<string> binds;
-        List_init<string>(&binds, 2);
         cg_arm_binds(arm.name, &binds);
         int nb = List_len<string>(&binds);
         if (nb > 0 && var.ename[0] != 0) {

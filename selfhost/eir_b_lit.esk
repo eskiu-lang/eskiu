@@ -209,10 +209,10 @@ void eb_lambda(EB* b, *ExprNode node) {
     List<int64> cap_offs;
     int64 env_off = (int64)0;
     int64 max_al = (int64)1;
-    int nc = List_len<string>(&node.caps);
+    int nc = List_len<string>(&ast_extra(node).caps);
     int c = 0;
     while (c < nc) {
-        *ETy ct = eb_type(b, List_get<string>(&node.cap_tys, c));
+        *ETy ct = eb_type(b, List_get<string>(&ast_extra(node).cap_tys, c));
         int64 al = et_type_align(ct, null);
         if (al > max_al) {
             max_al = al;
@@ -230,14 +230,14 @@ void eb_lambda(EB* b, *ExprNode node) {
     EOp env = eo_null();
     if (nc > 0) {
         string es = et_cat(eb_new_var(b), ".env");
-        if (node.stack_env == 0) {
+        if (ast_extra(node).stack_env == 0) {
             eb_i2(b, EO_CALL, es, et_ptr(null), eo_global("malloc", et_ptr(null)), eo_int(total, et_i64()));
         } else {
             eb_i1(b, EO_ALLOCA, es, et_array(et_u8(), total), eo_int(max_al, et_i32()));
         }
         c = 0;
         while (c < nc) {
-            string cn = List_get<string>(&node.caps, c);
+            string cn = List_get<string>(&ast_extra(node).caps, c);
             int vi = eb_find_var(b, cn);
             if (vi >= 0) {
                 *ETy ct = List_get<*ETy>(&cap_types, c);
@@ -253,8 +253,8 @@ void eb_lambda(EB* b, *ExprNode node) {
     }
     string cs = et_cat(eb_new_var(b), ".closure");
     string lrs = sema_lambda_ret(node.sval);
-    if (et_len(node.lam_ret) > 0) {
-        lrs = node.lam_ret;
+    if (et_len(ast_extra(node).lam_ret) > 0) {
+        lrs = ast_extra(node).lam_ret;
     }
     *ETy lret = eb_type(b, lrs);
     eb_i2(b, EO_MAKECLOSURE, cs, et_closure(lret), eo_global(lname, et_ptr(null)), env);
@@ -301,7 +301,7 @@ void eb_lambda(EB* b, *ExprNode node) {
     }
     c = 0;
     while (c < nc) {
-        string cn = List_get<string>(&node.caps, c);
+        string cn = List_get<string>(&ast_extra(node).caps, c);
         *ETy ct = List_get<*ETy>(&cap_types, c);
         string fp = et_cat3(eb_new_var(b), ".", cn);
         fp = et_cat(fp, ".ptr");

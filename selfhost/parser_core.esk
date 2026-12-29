@@ -281,6 +281,11 @@ string tok_text(*uint8 src, Token t) {
         i = i + 1;
     }
     buf[t.len] = 0;
+    if (t.type == IDENT) {
+        string name = ast_name((string)buf);
+        free((*void)buf);
+        return name;
+    }
     return (string)buf;
 }
 

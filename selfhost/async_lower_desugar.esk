@@ -17,7 +17,6 @@ int al_addressed(*AlCtx c, *ExprNode e) {
         return s;
     }
     List<*StmtNode> pre;
-    List_init<*StmtNode>(&pre, 4);
     if (s.kind == SK_EXPR) {
         if (al_expr_has_await(s.expr) == 0) {
             return s;
@@ -59,7 +58,6 @@ int al_addressed(*AlCtx c, *ExprNode e) {
     }
     if (s.kind == SK_BLOCK) {
         List<*StmtNode> out;
-        List_init<*StmtNode>(&out, 8);
         al_desugar_items(c, &s.items, &out);
         return al_block(&out);
     }
@@ -76,7 +74,6 @@ int al_addressed(*AlCtx c, *ExprNode e) {
         }
         // while (C) B  →  while (true) { <C's awaits>; if (C) {} else break; B }
         List<*StmtNode> body;
-        List_init<*StmtNode>(&body, 4);
         *ExprNode cnd = al_hoist(c, s.expr, &body);
         List_push<*StmtNode>(&body, al_break_unless(cnd));
         List_push<*StmtNode>(&body, al_desugar_stmt(c, s.s1));
@@ -90,15 +87,12 @@ int al_addressed(*AlCtx c, *ExprNode e) {
         }
         string first = al_fresh(c, "__first");
         List<*StmtNode> test;
-        List_init<*StmtNode>(&test, 4);
         *ExprNode cnd = al_hoist(c, s.expr, &test);
         List_push<*StmtNode>(&test, al_break_unless(cnd));
         List<*StmtNode> body;
-        List_init<*StmtNode>(&body, 4);
         List_push<*StmtNode>(&body, al_first_pass(first, &test));
         List_push<*StmtNode>(&body, al_desugar_stmt(c, s.s1));
         List<*StmtNode> outer;
-        List_init<*StmtNode>(&outer, 2);
         List_push<*StmtNode>(&outer, mk_vardecl(first, "bool", mk_lit(LIT_BOOL, "true"), 0));
         List_push<*StmtNode>(&outer, al_while(mk_lit(LIT_BOOL, "true"), al_block(&body)));
         return al_block(&outer);
@@ -110,7 +104,6 @@ int al_addressed(*AlCtx c, *ExprNode e) {
         }
         string first = al_fresh(c, "__first");
         List<*StmtNode> step;
-        List_init<*StmtNode>(&step, 4);
         if (s.expr2 != null) {
             *ExprNode stp = s.expr2;
             if (al_expr_has_await(stp) == 1) {
@@ -121,7 +114,6 @@ int al_addressed(*AlCtx c, *ExprNode e) {
             }
         }
         List<*StmtNode> body;
-        List_init<*StmtNode>(&body, 4);
         List_push<*StmtNode>(&body, al_first_pass(first, &step));
         if (s.expr != null) {
             *ExprNode cnd = s.expr;
@@ -132,7 +124,6 @@ int al_addressed(*AlCtx c, *ExprNode e) {
         }
         List_push<*StmtNode>(&body, al_desugar_stmt(c, s.s2));
         List<*StmtNode> outer;
-        List_init<*StmtNode>(&outer, 3);
         if (init != null) {
             List_push<*StmtNode>(&outer, init);
         }
@@ -172,7 +163,6 @@ int al_addressed(*AlCtx c, *ExprNode e) {
         string fi = fresh_name(str_concat("__forin_i_", int_to_str(c.forinseq)), c.used);
         c.forinseq = c.forinseq + 1;
         List<*StmtNode> initb;
-        List_init<*StmtNode>(&initb, 2);
         if (ast_stable_place(iter) == 0 && s.resolved_iter != null && s.resolved_iter[0] != 0) {
             // Any other iterable is evaluated once, held as codegen's for-in holds it: a
             // List-like value with an address by a pointer to it (the body may grow it), a
@@ -234,7 +224,6 @@ int al_addressed(*AlCtx c, *ExprNode e) {
             elemTy = s.resolved_elem;
         }
         List<*StmtNode> body;
-        List_init<*StmtNode>(&body, 2);
         List_push<*StmtNode>(&body, mk_vardecl(s.name, elemTy, elemE, 0));
         List_push<*StmtNode>(&body, al_desugar_stmt(c, s.s1));
         return al_with_pre(&pre, al_for(al_block(&initb), cond, step, al_block(&body)));
@@ -246,13 +235,11 @@ int al_addressed(*AlCtx c, *ExprNode e) {
             subj = al_hoist(c, subj, &pre);
         }
         List<*StmtNode> ncases;
-        List_init<*StmtNode>(&ncases, 4);
         int k = 0;
         while (k < List_len<*StmtNode>(&s.items)) {
             *StmtNode cs = List_get<*StmtNode>(&s.items, k);
             k = k + 1;
             List<*StmtNode> nb;
-            List_init<*StmtNode>(&nb, 4);
             al_desugar_items(c, &cs.items, &nb);
             List_push<*StmtNode>(&ncases, al_case(cs.expr, &nb));
         }
@@ -378,7 +365,6 @@ void al_own_expr(AlOwn* o, *ExprNode e, int in_lam) {
         al_own_bump(&o.allowed, al_own_idx(o, e.a.sval));
     }
     List<*ExprNode> ch;
-    List_init<*ExprNode>(&ch, 4);
     al_children(e, &ch);
     int i = 0;
     while (i < List_len<*ExprNode>(&ch)) {
@@ -520,7 +506,6 @@ void al_free_rebind_items(List<*StmtNode>* items, List<string>* owned);
         if (a != null && a.kind == EK_BINARY && str_eq(a.sval, "=") == 1 && a.a != null && a.a.kind == EK_IDENT
             && al_in(owned, a.a.sval) == 1 && a.b != null && a.b.kind == EK_LAMBDA) {
             List<*StmtNode> two;
-            List_init<*StmtNode>(&two, 2);
             List_push<*StmtNode>(&two, al_free_closure_of(mk_ident(a.a.sval)));
             List_push<*StmtNode>(&two, s);
             return al_block(&two);

@@ -203,7 +203,6 @@ int pp_eval_if(string expr, List<PPMacro>* tbl, *int64 value, *string err, PPBud
         i = i + 1;
     }
     List<string> expanding;
-    List_init<string>(&expanding, 4);
     let b0: int = 0;
     let ctx: PPCtx;
     pp_ctx_init(&ctx);

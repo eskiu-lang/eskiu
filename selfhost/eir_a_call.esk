@@ -182,7 +182,6 @@ void ea_call(EA* a, EInst* ins, string unwind_label, String* os) {
 
     List<EaArg> locs = ea_classify(a, &cs.tys, cs.fixed, cs.variadic, null);
     List<EOp> args;
-    List_init<EOp>(&args, 8);
     if (cs.indirect_env == 1) {
         List_push<EOp>(&args, eo_null());
     }
@@ -274,7 +273,6 @@ string ea_reg_name(int r, *ETy t) {
 
 void ea_inline_asm(EA* a, EInst* ins, String* os) {
     List<string> cons;
-    List_init<string>(&cons, 8);
     {
         String cur;
         String_init(&cur, 16);
@@ -302,13 +300,9 @@ void ea_inline_asm(EA* a, EInst* ins, String* os) {
         }
     }
     List<EaBound> bound;
-    List_init<EaBound>(&bound, 8);
     List<int> out_regs;
-    List_init<int>(&out_regs, 4);
     List<*ETy> out_types;
-    List_init<*ETy>(&out_types, 4);
     List<*ETy> rtys;
-    List_init<*ETy>(&rtys, 4);
     if (et_is_struct(ins.ty) == 1) {
         for (k in 0..List_len<*ETy>(&ins.ty.members)) {
             List_push<*ETy>(&rtys, List_get<*ETy>(&ins.ty.members, k));
@@ -320,7 +314,6 @@ void ea_inline_asm(EA* a, EInst* ins, String* os) {
     // Operand registers, skipping any the asm clobbers.
     const int[15] pool_regs = {9, 10, 11, 12, 13, 14, 15, 0, 1, 2, 3, 4, 5, 6, 7};
     List<int> pool;
-    List_init<int>(&pool, 16);
     for (pi in 0..15) {
         int r = pool_regs[pi];
         int clobbered = 0;

@@ -260,7 +260,6 @@ string cg_binary_ety(Codegen* g, string op, string l, string r) {
 // The fn-type spelling of a lambda: `int(int x, double y)` → "fn(int,double)->int".
 string cg_lambda_ety(*ExprNode e) {
     List<string> pp;
-    List_init<string>(&pp, 4);
     cg_lam_params(e.sval, &pp);
     String s;
     String_init(&s, 32);
@@ -287,7 +286,6 @@ string cg_infer_generic_ret(Codegen* g, *DeclNode gd, *ExprNode e) {
     }
     spelling = cg_apply_sub(g, spelling);
     List<string> args;
-    List_init<string>(&args, 4);
     cg_gen_args(spelling, &args);
     List<CgSub> oldsub = cg_push_sub(g, gd, &args);
     string rt = cg_apply_sub(g, gd.ret_type);
@@ -380,9 +378,7 @@ void cg_tern_stamp(Codegen* g, *ExprNode e) {
         n = els;
     }
     List<*ExprNode> chain;
-    List_init<*ExprNode>(&chain, 4);
     List<string> etys;
-    List_init<string>(&etys, 4);
     cg_ternary_etys(g, e, &chain, &etys);
     int i = 0;
     while (i < List_len<*ExprNode>(&chain)) {
@@ -413,7 +409,6 @@ int cg_tern_begin(Codegen* g, *ExprNode e) {
 // each link's type, computed once, bottom-up, instead of once per link.
 void cg_ternary_etys(Codegen* g, *ExprNode e, List<*ExprNode>* chain, List<string>* etys) {
     List<string> tts;
-    List_init<string>(&tts, 4);
     *ExprNode n = e;
     while (true) {
         List_push<*ExprNode>(chain, n);

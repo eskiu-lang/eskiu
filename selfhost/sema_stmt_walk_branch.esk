@@ -36,9 +36,7 @@ void sema_stmt_switch_match(Sema* s, *StmtNode st, int k) {
         // Duplicate case values: compare folded values (so `7` and `(4 * 2) - 1`
         // collide, as in C); a label that doesn't fold (a `const` name) by its text.
         List<string> seen;
-        List_init<string>(&seen, 8);
         List<int64> seen_cv;
-        List_init<int64>(&seen_cv, 8);
         int ci = 0;
         int cn = List_len<*StmtNode>(&st.items);
         int defaults = 0;
@@ -106,7 +104,6 @@ void sema_stmt_switch_match(Sema* s, *StmtNode st, int k) {
         // Collect arm variants (label is "Variant(binds)" or "_"), catching dups
         // and noting a `_` wildcard, then check exhaustiveness.
         List<string> seen;
-        List_init<string>(&seen, 8);
         List<string> seen_vals;                // values of the arms of a classic enum
         List_init<string>(&seen_vals, 8);
         string mraw = sema_infer_type(s, st.expr);
@@ -156,7 +153,6 @@ void sema_stmt_switch_match(Sema* s, *StmtNode st, int k) {
                         dprintf(2, "error: %s:%d:%d: '%s' is not a variant of %s\n", s.filename, s.line, s.col, v, msty);
                     } else {
                         List<string> binds;
-                        List_init<string>(&binds, 2);
                         sema_arm_binds(arm.name, &binds);
                         int want = 0;
                         if (vi < List_len<List<string>>(&med.payloads)) {
@@ -171,10 +167,8 @@ void sema_stmt_switch_match(Sema* s, *StmtNode st, int k) {
                 }
                 // Each binding of `A(x, y)` names a different variable.
                 List<string> binds;
-                List_init<string>(&binds, 2);
                 sema_arm_bindings(arm.name, &binds);
                 List<string> bseen;
-                List_init<string>(&bseen, 2);
                 int bi = 0;
                 while (bi < List_len<string>(&binds)) {
                     string bn = List_get<string>(&binds, bi);
@@ -317,7 +311,6 @@ void sema_stmt_arm(Sema* s, *StmtNode st, int k) {
     // type arguments substituted), in a scope of their own.
     sema_push(s);
     List<string> binds;
-    List_init<string>(&binds, 2);
     // An invalid match subject has no payload from which to bind names.
     if (s.match_ty != null) {
         sema_arm_binds(st.name, &binds);
@@ -329,11 +322,9 @@ void sema_stmt_arm(Sema* s, *StmtNode st, int k) {
     }
     *DeclNode med = sema_find_tdecl(s, sema_struct_of_type(mty));
     List<string> fts;
-    List_init<string>(&fts, 2);
     if (med != null && med.kind == DK_ENUM) {
         int vi = sema_variant_index(med, v);
         List<string> mtargs;
-        List_init<string>(&mtargs, 2);
         sema_parse_targs(sema_strip_ptr_sp(sema_strip_const(mty)), &mtargs);
         if (vi >= 0 && vi < List_len<List<string>>(&med.payloads)
             && List_len<string>(&mtargs) == List_len<TypeParam>(&med.type_params)) {

@@ -123,7 +123,6 @@ string sema_int_promote(string t) {
 // The user overload of binary `op` for operand types `lt`, `rt` (null if none).
 *DeclNode sema_find_binop(Sema* s, string op, string lt, string rt) {
     List<string> tys;
-    List_init<string>(&tys, 2);
     List_push<string>(&tys, lt);
     List_push<string>(&tys, rt);
     return sema_find_op(s, op, &tys);
@@ -240,7 +239,6 @@ string sema_lambda_fn_type(string sig) {
         return "";
     }
     List<string> ps;
-    List_init<string>(&ps, 4);
     sema_lambda_params(sig, &ps);
     string out = "fn(";
     int k = 0;
@@ -265,7 +263,6 @@ string sema_future_inner(Sema* s, string t) {
         return "";
     }
     List<string> targs;
-    List_init<string>(&targs, 1);
     sema_parse_targs(inr, &targs);
     if (List_len<string>(&targs) != 1) {
         return "";
@@ -308,7 +305,6 @@ string sema_method_ret(Sema* s, *ExprNode e) {
         return "";
     }
     List<string> rtargs;
-    List_init<string>(&rtargs, 2);
     sema_parse_targs(sema_strip_ptr_sp(sema_strip_const(bt)), &rtargs);
     int j = 0;
     while (j < List_len<*DeclNode>(&sd.methods)) {
@@ -344,7 +340,6 @@ string sema_method_ret(Sema* s, *ExprNode e) {
         return ffn.ret_type;
     }
     List<string> gtargs;
-    List_init<string>(&gtargs, 2);
     if (sema_method_targs(s, ffn, bt, e, &gtargs) == 0) {
         return "";
     }
@@ -374,7 +369,6 @@ string sema_variant_ctor_type(Sema* s, *DeclNode ed, *ExprNode e) {
     List<string> pl = List_get<List<string>>(&ed.payloads, vi);
     int tn = List_len<TypeParam>(&ed.type_params);
     List<string> bound;
-    List_init<string>(&bound, 2);
     int t = 0;
     while (t < tn) {
         List_push<string>(&bound, "");
@@ -479,7 +473,6 @@ string sema_member_type(Sema* s, string mbt, string field) {
         }
         *DeclNode msd = sema_find_struct(s, sema_struct_of_type(mbt));
         List<string> mtargs;
-        List_init<string>(&mtargs, 2);
         if (msd != null) {
             sema_parse_targs(sema_strip_ptr_sp(sema_strip_const(mbt)), &mtargs);
         }

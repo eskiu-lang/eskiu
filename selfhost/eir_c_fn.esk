@@ -292,9 +292,7 @@ void ec_call(EC* c, EInst* ins) {
     int sret = ec_is_agg(ins.ty);
     int c_ret = external == 1 && ec_is_cagg(ins.ty) == 1 && ec_is_runtime(target) == 0 ? 1 : 0;
     List<string> args;
-    List_init<string>(&args, 8);
     List<string> atys;
-    List_init<string>(&atys, 8);
     if (sret == 1 && external == 0) {
         List_push<string>(&args, res);
         List_push<string>(&atys, "void*");

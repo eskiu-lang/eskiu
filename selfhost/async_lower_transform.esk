@@ -125,7 +125,6 @@ void al_snap_frames(List<List<*StmtNode>>* out, AlSnap* snap) {
     int f = 0;
     while (f + 1 < List_len<int>(&snap.offs)) {
         List<*StmtNode> fr;
-        List_init<*StmtNode>(&fr, 2);
         int q = List_get<int>(&snap.offs, f);
         while (q < List_get<int>(&snap.offs, f + 1)) {
             List_push<*StmtNode>(&fr, List_get<*StmtNode>(&snap.flat, q));
@@ -178,7 +177,6 @@ int al_frames_await(List<List<*StmtNode>>* frs, int from, int to, int on_err) {
 
 int al_newst_in(*AlCtx c, int region, int depth) {
     List<*StmtNode> s;
-    List_init<*StmtNode>(&s, 8);
     List_push<List<*StmtNode>>(&c.states, s);
     List_push<int>(&c.st_region, region);
     List_push<int>(&c.st_cancel, c.cancel);
@@ -207,10 +205,8 @@ void al_goto(*AlCtx c, int st, int target) {
 // Shared by the if/while/for lowerings, whose only difference is the target states.
 *StmtNode al_dispatch2(*ExprNode cond, int thenE, int elseE) {
     List<*StmtNode> tb;
-    List_init<*StmtNode>(&tb, 1);
     List_push<*StmtNode>(&tb, al_assign(al_fr(al_fst), al_int(thenE)));
     List<*StmtNode> eb;
-    List_init<*StmtNode>(&eb, 1);
     List_push<*StmtNode>(&eb, al_assign(al_fr(al_fst), al_int(elseE)));
     return al_if(cond, al_block(&tb), al_block(&eb));
 }
@@ -269,14 +265,11 @@ void al_publish(List<*StmtNode>* out) {
 
 void al_publish_state(List<*StmtNode>* out) {
     List<*ExprNode> sa;
-    List_init<*ExprNode>(&sa, 2);
     List_push<*ExprNode>(&sa, mk_un("&", al_member(al_fr(al_fret), "state")));
     List_push<*ExprNode>(&sa, al_int(2));
     *ExprNode swap = al_call("atomic_swap", &sa);
     List<*StmtNode> wk;
-    List_init<*StmtNode>(&wk, 1);
     List<*ExprNode> wa;
-    List_init<*ExprNode>(&wa, 1);
     List_push<*StmtNode>(&wk, al_exprstmt(al_call_on(al_member(al_fr(al_fret), "waker"), &wa)));
     List_push<*StmtNode>(out, al_if(mk_bin("==", swap, al_int(1)), al_block(&wk), null));
     List_push<*StmtNode>(out, al_return(null));
@@ -370,7 +363,6 @@ void al_emit_exit(*AlCtx c, int st0, int downTo, int target, int complete) {
         reg = p;
     }
     List<*StmtNode> items;
-    List_init<*StmtNode>(&items, 3);
     al_publish(&items);
     int i = 0;
     while (i < List_len<*StmtNode>(&items)) {
@@ -381,7 +373,6 @@ void al_emit_exit(*AlCtx c, int st0, int downTo, int target, int complete) {
 
 void al_complete(*AlCtx c, int st, *ExprNode v) {
     List<*StmtNode> items;
-    List_init<*StmtNode>(&items, 3);
     al_completion_items(c, v, 0, &items);
     int i = 0;
     while (i < List_len<*StmtNode>(&items)) {
@@ -392,7 +383,6 @@ void al_complete(*AlCtx c, int st, *ExprNode v) {
 
 *StmtNode al_complete_block(*AlCtx c, *ExprNode v, int is_err) {
     List<*StmtNode> items;
-    List_init<*StmtNode>(&items, 3);
     al_completion_items(c, v, is_err, &items);
     return al_block(&items);
 }
@@ -501,7 +491,6 @@ int al_has_return(*StmtNode s) {
         string zn = fresh_name(str_concat("__zero_t", int_to_str(c.inittmp)), c.used);
         c.inittmp = c.inittmp + 1;
         List<*StmtNode> zb;
-        List_init<*StmtNode>(&zb, 2);
         List_push<*StmtNode>(&zb, mk_vardecl(zn, vd.type, null, 0));
         List_push<*StmtNode>(&zb, al_assign(al_fr(vd.name), mk_ident(zn)));
         return al_block(&zb);
@@ -513,7 +502,6 @@ int al_has_return(*StmtNode s) {
     string tn = fresh_name(str_concat("__init_t", int_to_str(c.inittmp)), c.used);
     c.inittmp = c.inittmp + 1;
     List<*StmtNode> blk;
-    List_init<*StmtNode>(&blk, 2);
     List_push<*StmtNode>(&blk, mk_vardecl(tn, vd.type, vd.expr, 0));
     List_push<*StmtNode>(&blk, al_assign(al_fr(vd.name), mk_ident(tn)));
     return al_block(&blk);
@@ -530,7 +518,6 @@ int al_has_return(*StmtNode s) {
     }
     if (s.kind == SK_BLOCK) {
         List<*StmtNode> out;
-        List_init<*StmtNode>(&out, 8);
         int i = 0;
         while (i < List_len<*StmtNode>(&s.items)) {
             *StmtNode it = List_get<*StmtNode>(&s.items, i);
@@ -607,14 +594,12 @@ int al_has_return(*StmtNode s) {
     if (s.kind == SK_SWITCH) {
         al_rewrite(s.expr, &c.vars);
         List<*StmtNode> ncases;
-        List_init<*StmtNode>(&ncases, 4);
         int k = 0;
         while (k < List_len<*StmtNode>(&s.items)) {
             *StmtNode cs = List_get<*StmtNode>(&s.items, k);
             k = k + 1;
             al_rewrite(cs.expr, &c.vars);
             List<*StmtNode> nb;
-            List_init<*StmtNode>(&nb, 4);
             int j = 0;
             while (j < List_len<*StmtNode>(&cs.items)) {
                 *StmtNode ci = List_get<*StmtNode>(&cs.items, j);

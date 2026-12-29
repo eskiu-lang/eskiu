@@ -13,7 +13,6 @@ string sema_question_type(Sema* s, string t) {
                 return f.ty;
             }
             List<string> targs;
-            List_init<string>(&targs, 2);
             sema_parse_targs(qt, &targs);
             return sema_subst_params(f.ty, &qd.type_params, &targs);
         }
@@ -142,7 +141,6 @@ string sema_infer_type_raw(Sema* s, *ExprNode e) {
         if (fd != null) {
             if (List_len<TypeParam>(&fd.type_params) > 0) {
                 List<string> btargs;
-                List_init<string>(&btargs, 2);
                 string unb = sema_uninferable_tparam(fd);
                 if (unb[0] != 0 || sema_bind_targs(s, fd, e, &btargs) == 0) {
                     return "";
@@ -180,7 +178,6 @@ string sema_infer_type_raw(Sema* s, *ExprNode e) {
     if (e.kind == EK_TEMPLATECALL) {
         string tb = sema_base_name(e.sval);
         List<string> targs;
-        List_init<string>(&targs, 2);
         sema_parse_targs(e.sval, &targs);
         int ti = 0;
         while (ti < List_len<string>(&targs)) {
@@ -239,7 +236,6 @@ string sema_infer_type_raw(Sema* s, *ExprNode e) {
         string ot = sema_infer_type(s, e.a);
         if (sema_streq(e.sval, "!") == 1) {                 // bool, or a user `operator !`
             List<string> nty;
-            List_init<string>(&nty, 1);
             List_push<string>(&nty, ot);
             *DeclNode nd = ot[0] == 0 ? null : sema_find_op(s, "!", &nty);
             return nd != null ? nd.ret_type : "bool";
@@ -272,7 +268,6 @@ string sema_infer_type_raw(Sema* s, *ExprNode e) {
                 uop = "u-";
             }
             List<string> tys;
-            List_init<string>(&tys, 1);
             List_push<string>(&tys, ot);
             *DeclNode od = sema_find_op(s, uop, &tys);
             if (od != null) {
@@ -293,7 +288,6 @@ string sema_infer_type_raw(Sema* s, *ExprNode e) {
         // An operator chain (`a + b + c ...`) is typed along its left spine with a loop:
         // the leftmost operand, then each operator bottom-up over the running type.
         List<*ExprNode> spine;
-        List_init<*ExprNode>(&spine, 8);
         *ExprNode b = e;
         while (b != null && b.kind == EK_BINARY && sema_is_valop(b.sval) == 1) {
             List_push<*ExprNode>(&spine, b);
@@ -349,7 +343,6 @@ string sema_infer_type_raw(Sema* s, *ExprNode e) {
             return sema_pointee(bt);
         }
         List<string> tys;
-        List_init<string>(&tys, 2);
         List_push<string>(&tys, bt);
         List_push<string>(&tys, sema_infer_type(s, e.b));
         *DeclNode od = sema_find_op(s, "[]", &tys);

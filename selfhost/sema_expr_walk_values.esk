@@ -244,17 +244,13 @@ void sema_expr_ternary(Sema* s, *ExprNode e, int k) {
         sema_hint_iface(s, elseE, ihint);
     }
     List<string> tkeys;
-    List_init<string>(&tkeys, 2);
     List<string> tins;
-    List_init<string>(&tins, 2);
     sema_cond_narrow(s, e.a, 1, &tkeys);
     sema_narrow_apply(s, &tkeys, &tins);
     sema_expr(s, e.b);
     sema_narrow_undo(s, &tins);
     List<string> fkeys;
-    List_init<string>(&fkeys, 2);
     List<string> fins;
-    List_init<string>(&fins, 2);
     sema_cond_narrow(s, e.a, 0, &fkeys);
     sema_narrow_apply(s, &fkeys, &fins);
     sema_expr(s, elseE);
@@ -319,7 +315,6 @@ void sema_expr_member(Sema* s, *ExprNode e, int k) {
     // each base forward: re-walking and re-inferring every base from scratch costs
     // time quadratic in the chain's length.
     List<*ExprNode> chain;
-    List_init<*ExprNode>(&chain, 4);
     *ExprNode base = e;
     while (base != null && base.kind == EK_MEMBER) {
         List_push<*ExprNode>(&chain, base);
@@ -330,9 +325,7 @@ void sema_expr_member(Sema* s, *ExprNode e, int k) {
     int pl = s.line;
     int pc = s.col;
     List<int> lines;
-    List_init<int>(&lines, 4);
     List<int> cols;
-    List_init<int>(&cols, 4);
     int ln = pl;
     int cl = pc;
     int cj = 0;
@@ -455,7 +448,6 @@ void sema_expr_question(Sema* s, *ExprNode e, int k) {
             // `?` tests `ok` as a flag (zero is the error): an integer or a bool.
             if (List_len<TypeParam>(&qd.type_params) > 0) {
                 List<string> qtargs;
-                List_init<string>(&qtargs, 2);
                 sema_parse_targs(qt, &qtargs);
                 okty = sema_subst_params(okty, &qd.type_params, &qtargs);
             }

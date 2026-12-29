@@ -36,7 +36,6 @@ void sema_expr_unary_cast(Sema* s, *ExprNode e, int k) {
                     uop = "u-";
                 }
                 List<string> utys;
-                List_init<string>(&utys, 1);
                 List_push<string>(&utys, ut);
                 *DeclNode uod = sema_find_op(s, uop, &utys);
                 if (uod != null) {
@@ -340,7 +339,6 @@ void sema_expr_index(Sema* s, *ExprNode e, int k) {
         if (icls == 3 && sema_is_arr_ty(ibt) == 0 && sema_is_fn_type(ibt) == 0) {
             // a struct value: only through a user `operator []`
             List<string> oty;
-            List_init<string>(&oty, 2);
             List_push<string>(&oty, ibt);
             List_push<string>(&oty, "int");
             if (sema_find_fn(s, ast_op_name("[]", &oty)) < 0 && sema_any_index_op(s) == 0) {

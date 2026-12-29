@@ -8,7 +8,6 @@
 // narrowing in force.
 void sema_binary_chain(Sema* s, *ExprNode e) {
     List<*ExprNode> spine;
-    List_init<*ExprNode>(&spine, 8);
     *ExprNode b = e;
     while (b != null && b.kind == EK_BINARY && sema_is_assign(b.sval) == 0) {
         List_push<*ExprNode>(&spine, b);
@@ -80,7 +79,6 @@ void sema_binary_chain(Sema* s, *ExprNode e) {
     // same `&&` (or `||`), the next operator's left narrows to those plus the previous
     // right operand's, so each operand is scanned once instead of the whole prefix.
     List<string> keys;
-    List_init<string>(&keys, 2);
     i = n - 1;
     while (i >= 0) {
         *ExprNode vn = List_get<*ExprNode>(&spine, i);
@@ -103,7 +101,6 @@ void sema_binary_chain(Sema* s, *ExprNode e) {
                 sema_cond_narrow(s, vn.a, wt, &keys);
             }
             List<string> ins;
-            List_init<string>(&ins, 2);
             sema_narrow_apply(s, &keys, &ins);
             sema_expr(s, vn.b);
             sema_narrow_undo(s, &ins);
@@ -303,7 +300,6 @@ string sema_did_you_mean(Sema* s, string name, int kind, string recv) {
         return "";
     }
     List<string> c;
-    List_init<string>(&c, 64);
     if (kind == 1) {
         List_push<string>(&c, "int");
         List_push<string>(&c, "int8");

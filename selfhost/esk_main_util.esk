@@ -208,7 +208,6 @@ string temp_exe_path() {
 // Run `cc ... args` (with -target for a cross build); `what` names the step in the error.
 int eir_run_cc(string cc, string triple, List<string>* args, string what) {
     List<string> argv;
-    List_init<string>(&argv, 12);
     push_words(&argv, cc);
 #ifndef ESKIU_LLVM_C
     if (triple[0] != 0) {
@@ -273,13 +272,11 @@ int eir_join_runtime(string cc, string triple, string asm_path, string out) {
         eprint("\n");
     }
     List<string> a1;
-    List_init<string>(&a1, 4);
     List_push<string>(&a1, "-c");
     List_push<string>(&a1, asm_path);
     List_push<string>(&a1, "-o");
     List_push<string>(&a1, code_obj);
     List<string> a2;
-    List_init<string>(&a2, 6);
     List_push<string>(&a2, "-O2");
     List_push<string>(&a2, "-w");
     List_push<string>(&a2, "-c");
@@ -287,7 +284,6 @@ int eir_join_runtime(string cc, string triple, string asm_path, string out) {
     List_push<string>(&a2, "-o");
     List_push<string>(&a2, rt_obj);
     List<string> a3;
-    List_init<string>(&a3, 6);
     List_push<string>(&a3, "-r");
     List_push<string>(&a3, "-nostdlib");
     List_push<string>(&a3, code_obj);

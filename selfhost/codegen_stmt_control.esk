@@ -29,11 +29,8 @@ void cg_stmt_if(Codegen* g, *StmtNode st) {
     // link's else body is a scope of its own (as cg_scoped_stmt makes it); those scopes
     // and the branches to each link's end label are closed innermost first.
     List<string> ends;
-    List_init<string>(&ends, 2);
     List<int> marks;
-    List_init<int>(&marks, 2);
     List<int> lmarks;
-    List_init<int>(&lmarks, 2);
     *StmtNode n = st;
     while (n != null) {
         CgVal c = cg_cond(g, n.expr);

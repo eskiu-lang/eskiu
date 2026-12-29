@@ -46,7 +46,6 @@ string al_generalize(*AlCtx c, string recs, int part) {
     List<TypeParam>* tps = &c.curfn.type_params;
     int n = List_len<TypeParam>(tps);
     List<string> lines;
-    List_init<string>(&lines, 4);
     al_split_ch(recs, 10, &lines);
     int nr = List_len<string>(&lines);
     if (nr > 0 && cstr_len(List_get<string>(&lines, nr - 1)) == 0) {   // after the last '\n'
@@ -70,7 +69,6 @@ string al_generalize(*AlCtx c, string recs, int part) {
             return "";
         }
         List<string> as;
-        List_init<string>(&as, 2);
         al_split_ch(al_substr(ln, 0, f), 9, &as);
         if (List_len<string>(&as) != n) {
             return "";
@@ -78,7 +76,6 @@ string al_generalize(*AlCtx c, string recs, int part) {
         string t = al_substr(ln, f + 1, cstr_len(ln));
         if (part >= 0) {
             List<string> ps;
-            List_init<string>(&ps, 2);
             al_split_semi(t, &ps);
             if (part >= List_len<string>(&ps)) {
                 return "";

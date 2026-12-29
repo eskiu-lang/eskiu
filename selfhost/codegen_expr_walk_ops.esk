@@ -7,9 +7,7 @@ CgVal cg_expr_ternary(Codegen* g, *ExprNode e, CgVal v) {
     // A chain of ternaries in else position is emitted with a loop: each link's else
     // arm is the next link, whose value is stored into the link's slot on the way out.
     List<*ExprNode> chain;
-    List_init<*ExprNode>(&chain, 4);
     List<string> etys;
-    List_init<string>(&etys, 4);
     cg_ternary_etys(g, e, &chain, &etys);
     int k = List_len<*ExprNode>(&chain);
     string forced = "";                             // bound for an interface: box every arm

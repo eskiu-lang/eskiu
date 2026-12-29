@@ -299,7 +299,6 @@ CgVariant cg_variant_none(string vname) {
     none.vname = vname;
     none.ename = "";
     none.tag = 0;
-    List_init<string>(&none.ptys, 1);
     return none;
 }
 
@@ -367,7 +366,6 @@ string cg_ensure_enum_inst(Codegen* g, string spelling) {
     cg_push_inst(g, mangled);
 
     List<string> targs;
-    List_init<string>(&targs, 4);
     cg_gen_args(spelling, &targs);
     List<CgSub> oldsub = g.cursub;
     List_init<CgSub>(&g.cursub, 4);

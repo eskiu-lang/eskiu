@@ -367,7 +367,6 @@ int ntv_fetch(NtvSrc* src) {
     eprint(src.url);
     eprint("\n");
     List<string> args;
-    List_init<string>(&args, 8);
     List_push<string>(&args, "curl");
     List_push<string>(&args, "-fsSL");
     List_push<string>(&args, "--retry");
@@ -401,7 +400,6 @@ int ntv_fetch(NtvSrc* src) {
     }
     fs_mkdir_p(tmp);
     List<string> ux;
-    List_init<string>(&ux, 6);
     string tool = "tar";
 #ifdef __linux__
     // GNU tar does not read zip archives; macOS tar (libarchive) does.
@@ -453,14 +451,12 @@ int ntv_fetch(NtvSrc* src) {
         let pst: FileStat;
         if (str_ends(nm.cstr(), ".dylib") == 1 && fs_lstat(p, &pst) == 0 && pst.is_file && !pst.is_symlink) {
             List<string> it;
-            List_init<string>(&it, 4);
             List_push<string>(&it, "install_name_tool");
             List_push<string>(&it, "-id");
             List_push<string>(&it, str_concat("@rpath/", nm.cstr()));
             List_push<string>(&it, p);
             if (ntv_run_quiet(&it) == 0) {
                 List<string> cs;
-                List_init<string>(&cs, 5);
                 List_push<string>(&cs, "codesign");
                 List_push<string>(&cs, "--force");
                 List_push<string>(&cs, "--sign");
@@ -510,7 +506,6 @@ int ntv_prefer_system(string lib) {
 // usual library directories), or "" when none has it; *file gets the file.
 string ntv_find_system(string lib, *string file) {
     List<string> dirs;
-    List_init<string>(&dirs, 8);
     string lp = getenv("LIBRARY_PATH");
     if (lp != null) {
         int sep = 58;
@@ -534,7 +529,6 @@ string ntv_find_system(string lib, *string file) {
         }
     }
     List<string> exts;
-    List_init<string>(&exts, 3);
 #ifdef __APPLE__
     List_push<string>(&dirs, "/opt/homebrew/lib");
     List_push<string>(&dirs, "/usr/local/lib");

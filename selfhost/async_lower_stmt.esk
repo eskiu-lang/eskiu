@@ -50,7 +50,6 @@ int al_await_index(*AlCtx c, *ExprNode aw) {
 int al_lower_item(*AlCtx c, *StmtNode s, int cur) {
     // What it adds to the states has its position.
     List<int> had;
-    List_init<int>(&had, 8);
     defer had.free();
     for (i in 0..c.states.size) {
         had.push(c.states.data[i].size);
@@ -78,12 +77,10 @@ int al_lower_item_k(*AlCtx c, *StmtNode s, int cur) {
             al_push(c, cur, al_assign(al_fr(awf), callE));
             int next = al_newst(c);
             List<*ExprNode> pa;
-            List_init<*ExprNode>(&pa, 2);
             List_push<*ExprNode>(&pa, al_fr(awf));
             List_push<*ExprNode>(&pa, al_waker(c.resumeN, next));
             *ExprNode poll = al_tcall(str_concat("Future_poll<", str_concat(Ti, ">")), &pa);
             List<*StmtNode> pk;
-            List_init<*StmtNode>(&pk, 2);
             List_push<*StmtNode>(&pk, al_assign(al_fr(al_fawt), mk_cast("*FutureHdr", al_fr(awf))));
             List_push<*StmtNode>(&pk, al_leave(0));
             al_push(c, cur, al_if(mk_bin("==", poll, al_int(0)), al_block(&pk), null));
@@ -114,7 +111,6 @@ int al_lower_item_k(*AlCtx c, *StmtNode s, int cur) {
             fw.a = al_member(al_fr(awf), "waker");
             al_push(c, next, al_exprstmt(fw));
             List<*ExprNode> fa;
-            List_init<*ExprNode>(&fa, 1);
             List_push<*ExprNode>(&fa, al_fr(awf));
             al_push(c, next, al_exprstmt(al_tcall(str_concat("Future_free<", str_concat(Ti, ">")), &fa)));
             return next;
@@ -128,7 +124,6 @@ int al_lower_item_k(*AlCtx c, *StmtNode s, int cur) {
 int al_lower_seq(*AlCtx c, List<*StmtNode>* items, int entry) {
     int cur = entry;
     List<*StmtNode> frame;
-    List_init<*StmtNode>(&frame, 2);
     List_push<List<*StmtNode>>(&c.dfr, frame);     // this split block's defers
     int top = List_len<List<*StmtNode>>(&c.dfr) - 1;
     int i = 0;
@@ -345,10 +340,8 @@ int al_lower_stmt(*AlCtx c, *StmtNode s, int cur) {
             if (cs.expr != null) {
                 al_rewrite(cs.expr, &c.vars);
                 List<*StmtNode> tb;
-                List_init<*StmtNode>(&tb, 1);
                 List_push<*StmtNode>(&tb, al_assign(al_fr(al_fst), al_int(List_get<int>(&entry, k))));
                 List<*StmtNode> eb;
-                List_init<*StmtNode>(&eb, 1);
                 List_push<*StmtNode>(&eb, chain);
                 chain = al_if(mk_bin("==", s.expr, cs.expr), al_block(&tb), al_block(&eb));
             }

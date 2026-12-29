@@ -21,7 +21,7 @@ void sema_note_local_capture(Sema* s, string name) {
 // Does lambda `l` outlive its creating call? Not when its env is already on the stack, nor
 // when it is bound to a local only called outside an async body.
 int sema_lam_outlives(Sema* s, *ExprNode l) {
-    if (l.stack_env == 1) {
+    if (ast_extra(l).stack_env == 1) {
         return 0;
     }
     int i = 0;
@@ -59,7 +59,7 @@ void sema_stack_envs(Sema* s) {
     while (k < List_len<*ExprNode>(&s.wlam) && s.in_inst == 0) {   // not per instance (as the C++)
         if (List_get<int>(&s.wlam_async, k) == 0 && sema_in_list(&s.wlocals_esc, List_get<string>(&s.wlam_name, k)) == 0) {
             *ExprNode wl = List_get<*ExprNode>(&s.wlam, k);
-            wl.stack_env = 1;
+            ast_extra(wl).stack_env = 1;
         }
         k = k + 1;
     }
@@ -231,9 +231,9 @@ void sema_finalize_generic_escapes(Sema* s) {
             v = v + 1;
         }
         if (esc == 1) {
-            lam.stack_env = 0;
+            ast_extra(lam).stack_env = 0;
         } else {
-            lam.stack_env = 1;
+            ast_extra(lam).stack_env = 1;
         }
         l = l + 1;
     }
@@ -241,15 +241,13 @@ void sema_finalize_generic_escapes(Sema* s) {
 
 void sema_check_lambda(Sema* s, *ExprNode e) {
     List<string> ptys;
-    List_init<string>(&ptys, 4);
     List<string> pnames;
-    List_init<string>(&pnames, 4);
     sema_lambda_sig(e.sval, &ptys, &pnames);
     string saved_ret = s.cur_ret;
     int saved_async = s.in_async;
     int saved_seen = s.await_seen;
     int saved_trailing = s.in_trailing;
-    s.in_trailing = e.trailing;
+    s.in_trailing = ast_extra(e).trailing;
     int saved_fin = s.fin_depth;
     s.fin_depth = 0;
     int saved_catch = s.catch_depth;
@@ -292,7 +290,7 @@ void sema_check_lambda(Sema* s, *ExprNode e) {
     // An argument to a non-escaping param of a (non-async) function does not outlive the
     // call: its env goes on the stack.
     if (s.lam_arg_stack == 1) {
-        e.stack_env = 1;
+        ast_extra(e).stack_env = 1;
     }
     s.lam_arg_stack = 0;
     List_push<*ExprNode>(&s.lam_nodes, e);
@@ -300,7 +298,6 @@ void sema_check_lambda(Sema* s, *ExprNode e) {
     s.lam_local = "";
     sema_push(s);
     List<string> seen;
-    List_init<string>(&seen, 4);
     int i = 0;
     while (i < List_len<string>(&ptys)) {
         string pn = List_get<string>(&pnames, i);
@@ -311,8 +308,8 @@ void sema_check_lambda(Sema* s, *ExprNode e) {
             } else {
                 List_push<string>(&seen, pn);
             }
-            int pln = e.lam_pos != null ? e.lam_pos[i * 2] : e.line;
-            int pcl = e.lam_pos != null ? e.lam_pos[i * 2 + 1] : e.col;
+            int pln = ast_extra(e).lam_pos != null ? ast_extra(e).lam_pos[i * 2] : e.line;
+            int pcl = ast_extra(e).lam_pos != null ? ast_extra(e).lam_pos[i * 2 + 1] : e.col;
             sema_define_at(s, pn, sema_isub(s, List_get<string>(&ptys, i)), 0, pln, pcl, 1);
         }
         i = i + 1;
@@ -331,7 +328,7 @@ void sema_check_lambda(Sema* s, *ExprNode e) {
     s.cur_ret_raw = saved_ret_raw;
     s.in_async = saved_async;
     // An `await` in a trailing block is reported there; the function does not also lack one.
-    if (e.trailing == 0 || s.await_seen == 0) {
+    if (ast_extra(e).trailing == 0 || s.await_seen == 0) {
         s.await_seen = saved_seen;
     }
     s.in_trailing = saved_trailing;
@@ -356,7 +353,7 @@ void sema_warn_unused_result(Sema* s, *ExprNode ex) {
         return;
     }
     string fname = "";
-    if (ex.kind == EK_CALL && ex.a != null && ex.dbg_builtin == 0) {
+    if (ex.kind == EK_CALL && ex.a != null && ast_is_dbg(ex) == 0) {
         if (ex.a.kind == EK_IDENT || ex.a.kind == EK_MEMBER) {
             fname = ex.a.sval;
         }

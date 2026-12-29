@@ -244,7 +244,6 @@ int esk_link_args(EskOpts* o) {
         // spawns threads, for the platform g_pp_os names. After every object, once each.
         if (o.default_libs == 1) {
             List<string> implied;
-            List_init<string>(&implied, 4);
             int pi = 0;
             while (pi < List_len<string>(&g_link_libs)) {
                 List_push<string>(&implied, List_get<string>(&g_link_libs, pi));
@@ -298,12 +297,10 @@ int esk_link_args(EskOpts* o) {
     }
     List_init<string>(&o.native_dirs, 2);
     List<string> system_dirs;
-    List_init<string>(&system_dirs, 2);
     o.win_target = cg_streq(g_pp_os, "_WIN32");
     if (o.want_obj == 0 || o.cross == 1) {
         ntv_load(o.triple);
         List<string> want_libs;
-        List_init<string>(&want_libs, 4);
         for (wi in 0..List_len<string>(&o.linked)) {
             List_push<string>(&want_libs, List_get<string>(&o.linked, wi));
         }
@@ -361,7 +358,6 @@ int esk_finish(EskOpts* o) {
         // clang collects the debug information of what it compiles; of a finished object, we do.
         if (rc == 0 && o.debug == 1 && o.llvm_native == 1 && o.g.darwin == 1 && o.want_obj == 0 && o.runmode == 0) {
             List<string> dargs;
-            List_init<string>(&dargs, 2);
             defer dargs.free();
             dargs.push("dsymutil");
             dargs.push(o.outfile);
@@ -374,7 +370,6 @@ int esk_finish(EskOpts* o) {
     }
     if (rc == 0 && o.want_lib == 1) {
         List<string> aargs;
-        List_init<string>(&aargs, 4);
         List_push<string>(&aargs, archiver());
         List_push<string>(&aargs, "rcs");
         List_push<string>(&aargs, o.final_out);
@@ -427,7 +422,6 @@ int esk_finish(EskOpts* o) {
         return 0;
     }
     List<string> pargs;
-    List_init<string>(&pargs, 4);
     List_push<string>(&pargs, o.outfile);
     int k = 0;
     while (k < List_len<string>(&o.runargs)) {

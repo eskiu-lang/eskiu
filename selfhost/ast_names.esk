@@ -376,10 +376,8 @@ string ast_unify_tparam(string pat0, string arg0, string tp) {
         k = k + 1;
     }
     List<string> pa;
-    List_init<string>(&pa, 2);
     ast_targs(pat, &pa);
     List<string> aa;
-    List_init<string>(&aa, 2);
     ast_targs(arg, &aa);
     k = 0;
     while (k < List_len<string>(&pa) && k < List_len<string>(&aa)) {
@@ -424,6 +422,21 @@ struct Param {   // line/col: a function parameter's name (else 0)
     int col;
 }
 
+// What only a few expressions have: out of ExprNode, as a program has a node per name and
+// literal. ast_extra gives a node's, made on first use.
+struct ExprExtra {
+    List<string> ids_memo; // EK_LAMBDA: identifiers of the body, collected once (cg_collect_idents_e)
+    int ids_done;          // EK_LAMBDA: ids_memo is filled
+    int stack_env;         // EK_LAMBDA: sema proved it does not outlive its creating call, so its env is on the stack
+    int trailing;          // EK_LAMBDA: a call statement's trailing block (`f(a) { ... }`)
+    *int lam_pos;          // EK_LAMBDA: line and column of each parameter name, in pairs
+    string lam_ret;        // EK_LAMBDA: the return type of the fn type it initializes (else null)
+    List<string> caps;     // EK_LAMBDA under --test-eir: its captures by name (sema_stamp_captures) ...
+    List<string> cap_tys;  // ... and their types
+    string dbg_text;       // EK_CALL `dbg(e)`: the source text of `e`, whitespace folded
+    int dbg_builtin;       // EK_CALL: sema resolved `dbg(e)` to the builtin (no user `dbg`)
+}
+
 struct ExprNode {
     int kind;
     int lit_kind;          // for EK_LITERAL
@@ -434,11 +447,8 @@ struct ExprNode {
     List<*ExprNode> kids;  // call/template args, struct-init values
     List<string> names;    // struct-init field names (parallel to kids; "" = positional)
     *StmtNode stmt;        // lambda body
+    *ExprExtra extra;      // a lambda's and dbg's own fields (ast_extra), null for the rest
     string op_fn;          // EK_BINARY/EK_UNARY/EK_INDEX: resolved operator-overload fn ("" = built-in)
-    List<string> ids_memo; // EK_LAMBDA: identifiers of the body, collected once (cg_collect_idents_e)
-    int ids_done;          // EK_LAMBDA: ids_memo is filled
-    int stack_env;         // EK_LAMBDA: sema proved it does not outlive its creating call, so its env is on the stack
-    int trailing;          // EK_LAMBDA: a call statement's trailing block (`f(a) { ... }`)
     string cg_ety;         // EK_MEMBER: codegen's type of this member, valid while cg_stamp is active
     int cg_stamp;
     string aty;            // in an async function: the type sema inferred (the async lowering types its temporaries by it)
@@ -449,13 +459,7 @@ struct ExprNode {
     int col;
     int mline;             // EK_MEMBER: position of the member name (line/col are the '.')
     int mcol;
-    string dbg_text;       // EK_CALL `dbg(e)`: the source text of `e`, whitespace folded
-    int dbg_builtin;       // EK_CALL: sema resolved `dbg(e)` to the builtin (no user `dbg`)
     int script_init;       // EK_BINARY `=`: a script global's initializer in the implicit main (checked at the declaration)
-    *int lam_pos;          // EK_LAMBDA: line and column of each parameter name, in pairs
-    string lam_ret;        // EK_LAMBDA: the return type of the fn type it initializes (else null)
-    List<string> caps;     // EK_LAMBDA under --test-eir: its captures by name (sema_stamp_captures) ...
-    List<string> cap_tys;  // ... and their types
 }
 
 struct StmtNode {
@@ -595,6 +599,18 @@ int g_pos_col = 0;
     e.line = g_pos_line;
     e.col = g_pos_col;
     return e;
+}
+
+*ExprExtra ast_extra(*ExprNode e) {
+    if (e.extra == null) {
+        e.extra = alloc<ExprExtra>(1);
+    }
+    return e.extra;
+}
+
+// Did sema resolve `e`, a call of `dbg`, to the builtin?
+int ast_is_dbg(*ExprNode e) {
+    return e.extra != null && e.extra.dbg_builtin == 1 ? 1 : 0;
 }
 
 *StmtNode ast_new_stmt() {

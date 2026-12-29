@@ -220,7 +220,6 @@ void mu_stmt(Mu* m, *StmtNode st) {
             mu_assign(m.s, entry);
             mu_push_scope(m);
             List<string> binds;
-            List_init<string>(&binds, 2);
             sema_arm_binds(arm.name, &binds);
             int bi = 0;
             while (bi < List_len<string>(&binds)) {
@@ -296,7 +295,6 @@ void sema_warn_maybe_uninit(Sema* s, *DeclNode f) {
     m.sm = s;
     m.s = mu_st(1);
     List<string> params;
-    List_init<string>(&params, 4);
     int i = 0;
     while (i < List_len<Param>(&f.params)) {
         List_push<string>(&params, List_get<Param>(&f.params, i).name);
@@ -343,7 +341,6 @@ string sema_void_type_err(Sema* s, string t0) {
         return "";
     }
     List<string> targs;
-    List_init<string>(&targs, 2);
     sema_parse_targs(bt, &targs);
     int i = 0;
     while (i < List_len<Param>(&d.params)) {

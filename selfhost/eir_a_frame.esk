@@ -271,7 +271,6 @@ int64 ea_arg_size(*ETy t) {
 
 List<EaArg> ea_classify(EA* a, List<*ETy>* tys, int fixed, int variadic, *int64 stack_bytes) {
     List<EaArg> locs;
-    List_init<EaArg>(&locs, 8);
     int ngr = 0;
     int nvr = 0;
     int64 off = 0;

@@ -72,9 +72,7 @@ string cg_img_render(Codegen* g, CgImg* im, string llty, int off) {
     }
     if ((int)body[0] == 123 || (int)body[0] == 60) {            // { … } / <{ … }>
         List<string> tys;
-        List_init<string>(&tys, 8);
         List<int> offs;
-        List_init<int>(&offs, 8);
         cg_ll_elem_offs(g, body, &tys, &offs);
         int pkd = 0;
         if ((int)body[0] == 60) {
@@ -215,9 +213,7 @@ string cg_const_image(Codegen* g, string sname, *ExprNode e) {
     List_init<CgLeaf>(&im.dir, 4);
     List_init<string>(&im.dtx, 4);
     List<string> etys;
-    List_init<string>(&etys, 8);
     List<int> eoffs;
-    List_init<int>(&eoffs, 8);
     cg_ll_elem_offs(g, cg_tydef_body(g, sname), &etys, &eoffs);
     int isu = cg_is_union(g, sname);
     int nk = List_len<*ExprNode>(&e.kids);

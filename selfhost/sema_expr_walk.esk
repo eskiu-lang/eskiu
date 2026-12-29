@@ -115,7 +115,7 @@ void sema_expr_k(Sema* s, *ExprNode e) {
             s.had_error = 1;
             dprintf(2, "error: %s:%d:%d: dbg needs a value: its argument is a void call\n", s.filename, e.a.line, e.a.col);
         }
-        e.dbg_builtin = 1;
+        ast_extra(e).dbg_builtin = 1;
         return;
     }
     if (sema_call_site_builtin(s, e) == 1 && sema_lookup(s, e.a.sval) == 0) {

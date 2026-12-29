@@ -56,7 +56,6 @@ void al_fn_defers(*AlCtx c, List<*StmtNode>* body) {
 
 *ExprNode al_atomic_load(*ExprNode state) {
     List<*ExprNode> a;
-    List_init<*ExprNode>(&a, 1);
     List_push<*ExprNode>(&a, mk_un("&", state));
     return al_call("atomic_load", &a);
 }
@@ -64,10 +63,8 @@ void al_fn_defers(*AlCtx c, List<*StmtNode>* body) {
 // `if (atomic_load(&fr.awf.state) == 7) _future_raise((*FutureHdr)fr.awf);`
 *StmtNode al_raise_failed(string awf) {
     List<*ExprNode> a;
-    List_init<*ExprNode>(&a, 1);
     List_push<*ExprNode>(&a, mk_cast("*FutureHdr", al_fr(awf)));
     List<*StmtNode> b;
-    List_init<*StmtNode>(&b, 1);
     List_push<*StmtNode>(&b, al_exprstmt(al_call("_future_raise", &a)));
     return al_if(mk_bin("==", al_atomic_load(al_member(al_fr(awf), "state")), al_int(7)), al_block(&b), null);
 }
@@ -79,7 +76,6 @@ void al_fn_defers(*AlCtx c, List<*StmtNode>* body) {
     th.expr = mk_ident(n);
     th.is_err = 1;
     List<*StmtNode> b;
-    List_init<*StmtNode>(&b, 1);
     List_push<*StmtNode>(&b, th);
     return al_block(&b);
 }
@@ -99,15 +95,12 @@ void al_fn_defers(*AlCtx c, List<*StmtNode>* body) {
     string x = fresh_name("__err", c.used);
     string e = fresh_name("__thrown", c.used);
     List<*StmtNode> body;
-    List_init<*StmtNode>(&body, 5);
     List_push<*StmtNode>(&body, mk_vardecl(r, "int", al_int(0), 0));
     List_push<*StmtNode>(&body, mk_vardecl(x, "*uint8", mk_cast("*uint8", al_int(0)), 0));
 
     List<*StmtNode> run;
-    List_init<*StmtNode>(&run, 1);
     List_push<*StmtNode>(&run, al_assign(mk_ident(r), al_resume_call(stepN)));
     List<*StmtNode> keep;
-    List_init<*StmtNode>(&keep, 1);
     List_push<*StmtNode>(&keep, al_assign(mk_ident(x), mk_ident(cx)));
     *StmtNode cn = ast_new_stmt();
     cn.kind = SK_CATCH;
@@ -131,10 +124,8 @@ void al_fn_defers(*AlCtx c, List<*StmtNode>* body) {
     tp.ty = "bool";
     List_push<Param>(&sig.params, tp);
     List<*ExprNode> xa;
-    List_init<*ExprNode>(&xa, 1);
     List_push<*ExprNode>(&xa, mk_cast("*void", mk_ident(e)));
     List<*StmtNode> tb;
-    List_init<*StmtNode>(&tb, 2);
     List_push<*StmtNode>(&tb, al_if(mk_ident(tp.name), al_throw_again(e), null));
     List_push<*StmtNode>(&tb, al_exprstmt(al_call("__cxa_free_exception", &xa)));
     *ExprNode thrower = ast_new_expr();
@@ -142,12 +133,10 @@ void al_fn_defers(*AlCtx c, List<*StmtNode>* body) {
     thrower.sval = lambda_sig("void", sig);
     thrower.stmt = al_block(&tb);
     List<*ExprNode> fa;
-    List_init<*ExprNode>(&fa, 3);
     List_push<*ExprNode>(&fa, mk_cast("*FutureHdr", mk_un("&", al_fr(al_fret))));
     List_push<*ExprNode>(&fa, mk_ident(x));
     List_push<*ExprNode>(&fa, thrower);
     List<*StmtNode> failed;
-    List_init<*StmtNode>(&failed, 4);
     List_push<*StmtNode>(&failed, al_if(mk_bin(">=", al_atomic_load(al_member(al_fr(al_fret), "state")), al_int(3)), al_throw_again(x), null));
     List_push<*StmtNode>(&failed, al_exc_free);
     List_push<*StmtNode>(&failed, al_exprstmt(al_call("_future_fail", &fa)));
@@ -155,7 +144,6 @@ void al_fn_defers(*AlCtx c, List<*StmtNode>* body) {
     List_push<*StmtNode>(&body, al_if(mk_bin("!=", mk_ident(x), mk_cast("*uint8", al_int(0))), al_block(&failed), null));
 
     List<*StmtNode> done;
-    List_init<*StmtNode>(&done, 2);
     al_publish_state(&done);
     List_push<*StmtNode>(&body, al_if(mk_bin("==", mk_ident(r), al_int(1)), al_block(&done), null));
     return al_block(&body);

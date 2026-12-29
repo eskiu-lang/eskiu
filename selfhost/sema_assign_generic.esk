@@ -3,7 +3,6 @@
 // Parameter types of a lambda's signature spelling "R(T1 a, T2 b)" into `out`.
 void sema_lambda_params(string sig, List<string>* out) {
     List<string> names;
-    List_init<string>(&names, 4);
     sema_lambda_sig(sig, out, &names);
 }
 
@@ -197,7 +196,10 @@ string sema_strip_ptr_sp(string t) {
     while (b > a && ((int)t[b - 1] == 42 || (int)t[b - 1] == 32)) {
         b = b - 1;
     }
-    return sema_sub_str(t, a, b);
+    string bare = sema_sub_str(t, a, b);
+    string name = ast_name(bare);
+    free((*void)bare);
+    return name;
 }
 
 // Token-wise substitution: each identifier in `t` found in `names` becomes the matching
@@ -317,7 +319,6 @@ string sema_subst_params(string t, List<TypeParam>* tps, List<string>* args) {
         return t;
     }
     List<string> names;
-    List_init<string>(&names, 4);
     int i = 0;
     while (i < List_len<TypeParam>(tps)) {
         List_push<string>(&names, List_get<TypeParam>(tps, i).name);
@@ -435,10 +436,8 @@ int sema_bind_targs(Sema* s, *DeclNode fd, *ExprNode e, List<string>* out) {
 // exactly as it. 1 when every type parameter is bound.
 int sema_method_targs(Sema* s, *DeclNode fd, string bt, *ExprNode e, List<string>* out) {
     List<string> sargs;
-    List_init<string>(&sargs, 2);
     sema_parse_targs(sema_strip_ptr_sp(List_get<Param>(&fd.params, 0).ty), &sargs);
     List<string> rargs;
-    List_init<string>(&rargs, 2);
     sema_parse_targs(sema_strip_ptr_sp(bt), &rargs);
     int t = 0;
     int tn = List_len<TypeParam>(&fd.type_params);
@@ -476,7 +475,6 @@ int sema_method_targs(Sema* s, *DeclNode fd, string bt, *ExprNode e, List<string
 // A call through a fn-typed value of type `ft`.
 void sema_check_fn_value_call(Sema* s, *ExprNode e, string what, string ft) {
     List<string> pts;
-    List_init<string>(&pts, 4);
     sema_fn_params(ft, &pts);
     sema_check_call_args(s, e, what, &pts);
 }

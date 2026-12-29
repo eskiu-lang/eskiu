@@ -139,9 +139,10 @@ string sema_canon(Sema* s, string t0) {
     }
     string b = sema_bare(t0);
     string r = sema_canon_d(s, b, 0);
-    if (r != b) {
-        free((*void)b);
+    if (r == b) {
+        r = ast_name(b);
     }
+    free((*void)b);
     return r;
 }
 
@@ -152,7 +153,6 @@ string sema_canon_d(Sema* s, string t, int d) {
     int n = sema_slen(t);
     if (sema_is_fn_type(t) == 1) {
         List<string> ps;
-        List_init<string>(&ps, 4);
         sema_fn_params(t, &ps);
         string out = "fn(";
         int i = 0;
@@ -196,7 +196,6 @@ string sema_canon_d(Sema* s, string t, int d) {
     }
     else if (sema_has_lt(inner) == 1) {
         List<string> targs;
-        List_init<string>(&targs, 2);
         sema_parse_targs(inner, &targs);
         ci = sema_cat(sema_base_name(inner), "<");
         int i = 0;
@@ -267,7 +266,6 @@ int sema_judgeable(Sema* s, string c) {
     }
     if (sema_is_fn_type(c) == 1) {
         List<string> ps;
-        List_init<string>(&ps, 4);
         sema_fn_params(c, &ps);
         int i = 0;
         while (i < List_len<string>(&ps)) {
@@ -305,7 +303,6 @@ int sema_judgeable(Sema* s, string c) {
         return 0;
     }
     List<string> targs;
-    List_init<string>(&targs, 2);
     sema_parse_targs(c, &targs);
     if (List_len<TypeParam>(&d.type_params) != List_len<string>(&targs)) {
         return 0;

@@ -218,7 +218,6 @@ string al_substr(string s, int a, int b) {
 // `__name_resume(fr)`, or `__name_resume<T..>(fr)` for a generic async function.
 *ExprNode al_resume_call(string resumeN) {
     List<*ExprNode> ra;
-    List_init<*ExprNode>(&ra, 1);
     List_push<*ExprNode>(&ra, mk_ident(al_frp));
     if (al_tps[0] == 0) {
         return al_call(resumeN, &ra);
@@ -229,7 +228,6 @@ string al_substr(string s, int a, int b) {
 // The waker closure `void() { fr.st = <state>; __name_resume(fr); }` (captures fr).
 *ExprNode al_waker(string resumeN, int state) {
     List<*StmtNode> body;
-    List_init<*StmtNode>(&body, 2);
     List_push<*StmtNode>(&body, al_assign(al_fr(al_fst), al_int(state)));
     List_push<*StmtNode>(&body, al_exprstmt(al_resume_call(resumeN)));
     *ExprNode e = alloc<ExprNode>(1);
@@ -314,7 +312,6 @@ void al_rewrite(*ExprNode e, List<string>* vars) {
         return;
     }
     List<*ExprNode> ch;
-    List_init<*ExprNode>(&ch, 4);
     al_children(e, &ch);
     int i = 0;
     while (i < List_len<*ExprNode>(&ch)) {

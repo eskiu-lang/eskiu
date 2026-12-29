@@ -497,7 +497,6 @@ string sema_q_field(Sema* s, string t, string fname) {
             string ft = f.ty;
             if (List_len<TypeParam>(&d.type_params) > 0) {
                 List<string> targs;
-                List_init<string>(&targs, 2);
                 sema_parse_targs(t, &targs);
                 ft = sema_subst_params(ft, &d.type_params, &targs);
             }

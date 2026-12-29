@@ -23,7 +23,6 @@ void al_variant_types(*AlCtx c, *ExprNode subj, string v, List<string>* out) {
             continue;
         }
         List<string> targs;
-        List_init<string>(&targs, 2);
         if (List_len<TypeParam>(&d.type_params) > 0) {
             ast_targs(al_deref(al_expr_type(c.prog, c.curfn, subj)), &targs);
             if (List_len<string>(&targs) != List_len<TypeParam>(&d.type_params)) {
@@ -67,11 +66,9 @@ int al_lower_match(*AlCtx c, *StmtNode m, int cur) {
     while (k < n) {
         *StmtNode arm = List_get<*StmtNode>(&m.items, k);
         List<string> binds;
-        List_init<string>(&binds, 2);
         int paren = 0;
         string v = al_arm_split(arm.name, &binds, &paren);
         List<string> tys;
-        List_init<string>(&tys, 2);
         string ats = arm.arm_types;
         if (generic == 1) {               // in terms of the type parameters
             ats = null;
@@ -106,7 +103,6 @@ int al_lower_match(*AlCtx c, *StmtNode m, int cur) {
             al_error_at(c, fl, fc, "'await' in a 'match' arm that binds a payload is not supported in a generic async function");
         }
         List<*StmtNode> bi;
-        List_init<*StmtNode>(&bi, 4);
         string lb = v;
         if (paren == 1) {
             lb = str_concat(lb, "(");
@@ -180,7 +176,6 @@ void al_extext_e(*AlCtx c, *ExprNode e, string* tf) {
         return;
     }
     List<*ExprNode> ch;
-    List_init<*ExprNode>(&ch, 4);
     al_children(e, &ch);
     int i = 0;
     while (i < List_len<*ExprNode>(&ch)) {
@@ -225,7 +220,6 @@ int al_lower_try(*AlCtx c, *StmtNode t, int cur) {
     int start = List_len<List<*StmtNode>>(&c.dfr);
     if (fin != null) {
         List<*StmtNode> ff;
-        List_init<*StmtNode>(&ff, 1);
         List_push<*StmtNode>(&ff, fin);
         List_push<List<*StmtNode>>(&c.dfr, ff);
     }
@@ -322,10 +316,8 @@ string al_exc_field(*AlCtx c, int r) {
 // `if (fr.f != null) { __cxa_free_exception((*void)fr.f); fr.f = null; }`
 *StmtNode al_free_exc(string f) {
     List<*ExprNode> a;
-    List_init<*ExprNode>(&a, 1);
     List_push<*ExprNode>(&a, mk_cast("*void", al_fr(f)));
     List<*StmtNode> b;
-    List_init<*StmtNode>(&b, 2);
     List_push<*StmtNode>(&b, al_exprstmt(al_call("__cxa_free_exception", &a)));
     List_push<*StmtNode>(&b, al_assign(al_fr(f), mk_cast("*uint8", al_int(0))));
     return al_if(mk_bin("!=", al_fr(f), mk_cast("*uint8", al_int(0))), al_block(&b), null);
@@ -380,7 +372,6 @@ void al_wrap_state(*AlCtx c, int si, string cx) {
         int rpar = List_get<int>(&c.rg_parent, r);
         int pend_aw = al_frames_await(&frames, rbase, top, 0);
         List<*StmtNode> pend;
-        List_init<*StmtNode>(&pend, 4);
         if (pend_aw == 0) {
             int f = top - 1;
             while (f >= rbase) {
@@ -396,12 +387,10 @@ void al_wrap_state(*AlCtx c, int si, string cx) {
             }
         }
         List<*StmtNode> cs;
-        List_init<*StmtNode>(&cs, 2);
         int ci = 0;
         while (ci < List_len<int>(&c.ci_region)) {
             if (List_get<int>(&c.ci_region, ci) == r) {
                 List<*StmtNode> hb;
-                List_init<*StmtNode>(&hb, 4);
                 int pi = 0;
                 while (pi < List_len<*StmtNode>(&pend)) {
                     List_push<*StmtNode>(&hb, List_get<*StmtNode>(&pend, pi));
@@ -414,7 +403,6 @@ void al_wrap_state(*AlCtx c, int si, string cx) {
                 string ctxt = List_get<string>(&c.ci_txt, ci);
                 if (ctxt[0] != 0) {
                     List<*ExprNode> into;
-                    List_init<*ExprNode>(&into, 1);
                     List_push<*ExprNode>(&into, mk_un("&", al_index(al_fr(ctxt), al_int(0))));
                     List_push<*StmtNode>(&hb, al_exprstmt(al_call("__exception_text_into", &into)));
                 }
@@ -443,7 +431,6 @@ void al_wrap_state(*AlCtx c, int si, string cx) {
             ci = ci + 1;
         }
         List<*StmtNode> ub;
-        List_init<*StmtNode>(&ub, 4);
         if (al_frames_await(&frames, rstart, top, 0) == 1) {
             string ef = al_exc_field(c, r);
             int s0 = 0;
@@ -453,7 +440,6 @@ void al_wrap_state(*AlCtx c, int si, string cx) {
                 // { *uint8 t = fr.ef; fr.ef = null; <throw t again>; }
                 string tn = fresh_name("__rx", c.used);
                 List<*StmtNode> rb;
-                List_init<*StmtNode>(&rb, 3);
                 List_push<*StmtNode>(&rb, mk_vardecl(tn, "*uint8", al_fr(ef), 0));
                 List_push<*StmtNode>(&rb, al_assign(al_fr(ef), mk_cast("*uint8", al_int(0))));
                 *StmtNode th = ast_new_stmt();
@@ -464,7 +450,6 @@ void al_wrap_state(*AlCtx c, int si, string cx) {
                 al_push(c, e, al_block(&rb));
             }
             List<*StmtNode> kb;
-            List_init<*StmtNode>(&kb, 3);
             List_push<*StmtNode>(&kb, al_free_exc(ef));
             List_push<*StmtNode>(&kb, al_assign(al_fr(ef), mk_ident(cx)));
             List_push<*StmtNode>(&kb, al_assign(al_fr(al_fst), al_int(s0)));
@@ -505,7 +490,6 @@ void al_wrap_state(*AlCtx c, int si, string cx) {
         r = rpar;
     }
     List<*StmtNode> one;
-    List_init<*StmtNode>(&one, 1);
     List_push<*StmtNode>(&one, x);
     List_set<List<*StmtNode>>(&c.states, si, one);
     c.cancel = saved_cancel;
@@ -534,16 +518,13 @@ void al_build_drop(*AlCtx c, int i) {
         if (det == 1) {
             // if (atomic_cas(&fr.ret.state, 4, 6)) return;  free((*void)fr); return;
             List<*ExprNode> ca;
-            List_init<*ExprNode>(&ca, 3);
             List_push<*ExprNode>(&ca, mk_un("&", al_member(al_fr(al_fret), "state")));
             List_push<*ExprNode>(&ca, al_int(4));
             List_push<*ExprNode>(&ca, al_int(6));
             List<*StmtNode> rb;
-            List_init<*StmtNode>(&rb, 1);
             List_push<*StmtNode>(&rb, al_leave(0));
             al_push(c, e, al_if(al_call("atomic_cas", &ca), al_block(&rb), null));
             List<*ExprNode> fa;
-            List_init<*ExprNode>(&fa, 1);
             List_push<*ExprNode>(&fa, mk_cast("*void", mk_ident(al_frp)));
             al_push(c, e, al_exprstmt(al_call("free", &fa)));
         }

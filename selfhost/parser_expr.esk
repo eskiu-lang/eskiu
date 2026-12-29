@@ -471,11 +471,11 @@ int lambda_ahead(Parser* p) {
         e.kind = EK_LAMBDA;
         e.sval = lambda_sig(ret, tmp);
         int np = List_len<Param>(&tmp.params);
-        e.lam_pos = alloc<int>(np * 2 + 1);
+        ast_extra(e).lam_pos = alloc<int>(np * 2 + 1);
         for (pi in 0..np) {
             Param lp = List_get<Param>(&tmp.params, pi);
-            e.lam_pos[pi * 2] = lp.line;
-            e.lam_pos[pi * 2 + 1] = lp.col;
+            ast_extra(e).lam_pos[pi * 2] = lp.line;
+            ast_extra(e).lam_pos[pi * 2 + 1] = lp.col;
         }
         int lmark = local_mark();
         local_push_params(tmp);

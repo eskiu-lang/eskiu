@@ -492,9 +492,7 @@ int cg_img_put_agg(Codegen* g, CgImg* im, int off, string llty, string t) {
         return 0;
     }
     List<string> tys;
-    List_init<string>(&tys, 8);
     List<int> offs;
-    List_init<int>(&offs, 8);
     if (b0 == 91) {
         int q = 1;
         cg_ll_ws(body, &q);

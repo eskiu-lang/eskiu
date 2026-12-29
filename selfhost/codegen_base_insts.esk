@@ -61,7 +61,6 @@ string cg_ensure_fn_inst(Codegen* g, string spelling) {
     cg_push_inst(g, mangled);
 
     List<string> args;
-    List_init<string>(&args, 4);
     cg_gen_args(spelling, &args);
 
     let inst: CgInst;
@@ -144,7 +143,6 @@ string cg_ensure_method_inst(Codegen* g, string sname, string method) {
     cg_push_inst(g, llname);
 
     List<string> args;
-    List_init<string>(&args, 4);
     cg_gen_args(sp, &args);
     let inst: CgInst;
     inst.decl = m;

@@ -169,7 +169,6 @@ void cg_hide_text(Codegen* g, String* s, List<string>* exports) {
 
 void cg_hide_non_exports(Codegen* g, *Program prog) {
     List<string> exports;
-    List_init<string>(&exports, 4);
     int i = 0;
     while (i < List_len<*DeclNode>(&prog.decls)) {
         *DeclNode d = List_get<*DeclNode>(&prog.decls, i);
@@ -280,7 +279,6 @@ void cg_emit_tydecl(Codegen* g, *DeclNode d) {
     cg_emit_tydecl_body(g, d);
     if (d.kind == DK_STRUCT || d.kind == DK_UNION) {
         List<string> ftys;
-        List_init<string>(&ftys, 4);
         int i = 0;
         while (i < List_len<Param>(&d.params)) {
             List_push<string>(&ftys, List_get<Param>(&d.params, i).ty);

@@ -62,7 +62,6 @@ void sema_expr_method_call(Sema* s, *ExprNode e, int k) {
                 sema_tool_hsym(s, mem.mline, mem.mcol, sema_slen(mem.sval), sym_sig_text(im));
             }
             List<string> ipts;
-            List_init<string>(&ipts, 4);
             int pi = 0;
             int pn = List_len<Param>(&im.params);
             while (pi < pn) {
@@ -114,7 +113,6 @@ void sema_expr_method_call(Sema* s, *ExprNode e, int k) {
             }
             string tsig = sema_sig_text(s, tfn);
             List<string> itargs;
-            List_init<string>(&itargs, 2);
             sema_parse_targs(sema_strip_ptr_sp(sema_strip_const(sema_dealias(s, bt))), &itargs);
             if (inline_m == 1 && sd != null && List_len<TypeParam>(&sd.type_params) > 0
                 && List_len<string>(&itargs) == List_len<TypeParam>(&sd.type_params)) {
@@ -141,9 +139,7 @@ void sema_expr_method_call(Sema* s, *ExprNode e, int k) {
         string mwhat = sema_cat(sema_cat("method '", mem.sval), "'");
         if (imd != null) {
             List<string> mpts;
-            List_init<string>(&mpts, 4);
             List<string> rtargs;
-            List_init<string>(&rtargs, 2);
             sema_parse_targs(sema_strip_ptr_sp(bt), &rtargs);
             int mpi = 0;
             int mpn = List_len<Param>(&imd.params);
@@ -170,7 +166,6 @@ void sema_expr_method_call(Sema* s, *ExprNode e, int k) {
                    s.filename, s.line, s.col, ffn.name, mem.sval, sn, sn, fp0);
         } else if (ffn != null && List_len<TypeParam>(&ffn.type_params) == 0 && List_len<Param>(&ffn.params) > 0) {
             List<string> fpts;
-            List_init<string>(&fpts, 4);
             int fpi = 1;
             int fpn = List_len<Param>(&ffn.params);
             while (fpi < fpn) {
@@ -184,10 +179,8 @@ void sema_expr_method_call(Sema* s, *ExprNode e, int k) {
             // (the `Type_method` convention): the type arguments come from the receiver
             // (then the arguments); check the arguments against the instantiated params.
             List<string> gtargs;
-            List_init<string>(&gtargs, 2);
             if (sema_method_targs(s, ffn, bt, e, &gtargs) == 1) {
                 List<string> gpts;
-                List_init<string>(&gpts, 4);
                 int gpi = 1;
                 int gpn = List_len<Param>(&ffn.params);
                 while (gpi < gpn) {

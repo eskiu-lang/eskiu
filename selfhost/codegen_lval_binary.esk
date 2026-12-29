@@ -94,7 +94,6 @@ CgVal cg_unary_apply(Codegen* g, *ExprNode e, CgVal operand) {
 // ordinary operand, through its own call).
 CgVal cg_binary_chain(Codegen* g, *ExprNode e) {
     List<*ExprNode> spine;
-    List_init<*ExprNode>(&spine, 8);
     *ExprNode b = e;
     while (b != null && b.kind == EK_BINARY && cg_streq(b.sval, "=") == 0) {
         List_push<*ExprNode>(&spine, b);

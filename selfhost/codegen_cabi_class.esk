@@ -89,7 +89,6 @@ int cg_x86_ret_regs(Codegen* g, string lt) {
         return 1;
     }
     List<string> fs;
-    List_init<string>(&fs, 4);
     if (cg_x86_fields(g, lt, &fs) == 0) {
         return 1;
     }
@@ -109,7 +108,6 @@ int cg_x86_ret_regs(Codegen* g, string lt) {
 // padding around it; "" if none.
 string cg_x86_single(Codegen* g, string lt) {
     List<string> fs;
-    List_init<string>(&fs, 4);
     if ((int)lt[0] != 37 || cg_x86_fields(g, lt, &fs) == 0) {
         return "";
     }
@@ -182,7 +180,6 @@ CgAbi cg_abi_classify(Codegen* g, string ety, int isret, int* fint, int* fsse) {
     r.off = 0;
     string lt = cg_lltype(g, ety);
     List<CgLeaf> lv;
-    List_init<CgLeaf>(&lv, 8);
     int al = 1;
     int p = 0;
     int size = cg_ll_leaves(g, lt, &p, 0, &lv, &al);
@@ -292,7 +289,6 @@ CgAbi cg_abi_classify(Codegen* g, string ety, int isret, int* fint, int* fsse) {
         // eightbyte holding no named field takes no register: the other one passes alone
         // (the high one at offset 8), as in clang.
         List<CgSpan> ud;
-        List_init<CgSpan>(&ud, 2);
         cg_ll_udata(g, lt, 0, &ud);
         // GCC assigns INTEGER to every eightbyte containing unnamed bits,
         // including in nested records. Empty alignment markers have no class.
@@ -454,7 +450,6 @@ CgAbi cg_abi_classify(Codegen* g, string ety, int isret, int* fint, int* fsse) {
         // At most 16 bytes of 32- and 64-bit scalars with no padding: those scalars (not a
         // struct or union with an unnamed bitfield: clang expands no record with a bitfield).
         List<string> fs;
-        List_init<string>(&fs, 4);
         int unn = cg_in_strlist(&g.unnamed_tys, cg_sub_str(lt, 1, cg_strlen(lt)));
         if (size <= 16 && unn == 0 && cg_x86_fields(g, lt, &fs) == 1 && List_len<string>(&fs) > 0) {
             int sum = 0;
@@ -509,7 +504,6 @@ CgAbi cg_abi_classify(Codegen* g, string ety, int isret, int* fint, int* fsse) {
 // The scalar types of a kind-6 expansion (`i32, double` -> ["i32", "double"]).
 List<string> cg_abi_expand_list(string tys) {
     List<string> out;
-    List_init<string>(&out, 4);
     int n = cg_strlen(tys);
     int st = 0;
     int i = 0;

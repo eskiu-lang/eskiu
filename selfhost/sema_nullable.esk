@@ -143,7 +143,6 @@ void sema_mark_addr(Sema* s, string name) {
 // trust a pointer taken further down; mirrors the C++ markAddrTakenIn).
 void sema_mark_addr_in(Sema* s, *StmtNode st) {
     List<string> names;
-    List_init<string>(&names, 4);
     sema_addr_names(st, &names);
     int i = 0;
     while (i < List_len<string>(&names)) {
@@ -316,7 +315,6 @@ void sema_infer_variant_r(Sema* s, *ExprNode x, string t, int raw) {
         return;
     }
     List<string> targs;
-    List_init<string>(&targs, 2);
     sema_parse_targs(c, &targs);
     if (List_len<string>(&targs) != List_len<TypeParam>(&ve.type_params)) {
         return;
@@ -359,7 +357,6 @@ void sema_infer_variant_payload(Sema* s, *ExprNode e, string v, List<string>* ta
     }
     List<string> pl = List_get<List<string>>(&ed.payloads, vi);
     List<string> names;
-    List_init<string>(&names, 2);
     int k = 0;
     while (k < List_len<TypeParam>(&ed.type_params)) {
         List_push<string>(&names, List_get<TypeParam>(&ed.type_params, k).name);
@@ -377,7 +374,6 @@ void sema_infer_variant_payload(Sema* s, *ExprNode e, string v, List<string>* ta
 // instance.
 void sema_infer_struct_fields(Sema* s, *ExprNode e) {
     List<string> targs;
-    List_init<string>(&targs, 2);
     sema_parse_targs(e.sval, &targs);
     if (List_len<string>(&targs) > 0) {
         return;

@@ -448,7 +448,6 @@ CgVal cg_call_arg(Codegen* g, CgFn* f, int i, *ExprNode ax) {
 // spine (it is evaluated as an ordinary operand, through its own call).
 CgVal cg_unary_chain(Codegen* g, *ExprNode e) {
     List<*ExprNode> spine;
-    List_init<*ExprNode>(&spine, 4);
     *ExprNode u = e;
     while (u != null && u.kind == EK_UNARY
            && (cg_streq(u.sval, "-") == 1 || cg_streq(u.sval, "!") == 1 || cg_streq(u.sval, "~") == 1)) {

@@ -369,7 +369,6 @@ int sema_check_uninit(Sema* s, *StmtNode body) {
     int had = s.had_error;
     s.had_error = 0;
     List<string> uninit;
-    List_init<string>(&uninit, 4);
     int i = 0;
     int n = List_len<*StmtNode>(&body.items);
     while (i < n) {

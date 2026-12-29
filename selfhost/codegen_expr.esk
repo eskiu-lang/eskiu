@@ -232,8 +232,8 @@ CgVal cg_emit_dbg(Codegen* g, *ExprNode e) {
     String_append(&fmt, ":");
     String_append(&fmt, cg_itoa(e.a.col));
     String_append(&fmt, "] ");
-    if (e.dbg_text != null) {
-        cg_dbg_lit(&fmt, e.dbg_text);
+    if (ast_extra(e).dbg_text != null) {
+        cg_dbg_lit(&fmt, ast_extra(e).dbg_text);
     }
     String_append(&fmt, " = ");
     cg_dbg_format(g, t, slot, &fmt, &args, 0);

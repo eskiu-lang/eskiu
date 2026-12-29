@@ -86,9 +86,7 @@ void cg_bf_layout(Codegen* g, *DeclNode d) {
         cap = d.pack_align;
     }
     List<CgSpan> units;
-    List_init<CgSpan>(&units, 8);
     List<CgSpan> normals;
-    List_init<CgSpan>(&normals, 8);
     List<CgSpan> uds;    // unnamed bitfields' C ABI data bytes
     List_init<CgSpan>(&uds, 4);
     int bitpos = 0;
@@ -243,7 +241,6 @@ void cg_bf_layout(Codegen* g, *DeclNode d) {
     // Maximal storage units (aligned power-of-two units nest or are disjoint; a packed
     // struct's overlapping byte runs merge).
     List<CgSpan> store;
-    List_init<CgSpan>(&store, 8);
     i = 0;
     while (i < List_len<CgSpan>(&units)) {
         CgSpan u = List_get<CgSpan>(&units, i);
@@ -262,7 +259,6 @@ void cg_bf_layout(Codegen* g, *DeclNode d) {
         i = i + 1;
     }
     List<CgSpan> elems;
-    List_init<CgSpan>(&elems, 8);
     i = 0;
     while (i < List_len<CgSpan>(&store)) {
         cg_span_insert(&elems, List_get<CgSpan>(&store, i), 0);

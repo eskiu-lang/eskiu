@@ -153,7 +153,7 @@ void p_reject_trailing(Parser* p) {
         if (p.failed == 0 && p_at(p) == LBRACE) {
             *ExprNode lam = p_pos(ast_new_expr(), brace);
             lam.kind = EK_LAMBDA;
-            lam.trailing = 1;
+            ast_extra(lam).trailing = 1;
             lam.sval = lambda_sig("void", ast_new_decl());
             int lmark = local_mark();
             lam.stmt = parse_block(p);
@@ -332,7 +332,6 @@ int refs_name_e(*ExprNode e, string nm) {
         }
         if (e.kind == EK_LAMBDA) {
             List<string> ln;
-            List_init<string>(&ln, 8);
             collect_names_s(e.stmt, &ln);
             return names_has(&ln, nm);
         }
@@ -373,7 +372,6 @@ string fresh_name(string base, List<string>* used) {
     *StmtNode s = ast_new_stmt();
     s.kind = SK_FOR;
     List<string> used;
-    List_init<string>(&used, 8);
     List_push<string>(&used, var);
     collect_names_e(lo, &used);
     collect_names_e(hi, &used);

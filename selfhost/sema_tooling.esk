@@ -205,7 +205,6 @@ string sema_tool_ret_type(Sema* s, *ExprNode e) {
             uop = "u-";
         }
         List<string> utys;
-        List_init<string>(&utys, 1);
         List_push<string>(&utys, sema_infer_type(s, e.a));
         *DeclNode ud = sema_find_op(s, uop, &utys);
         if (ud != null && sema_is_aggregate(s, sema_infer_type(s, e.a)) == 1) {
@@ -220,7 +219,6 @@ string sema_tool_ret_type(Sema* s, *ExprNode e) {
 // substituted, the parameters unnamed.
 string sema_tool_inst_sig(Sema* s, *DeclNode sd, *DeclNode m, string base) {
     List<string> targs;
-    List_init<string>(&targs, 2);
     sema_parse_targs(base, &targs);
     string shown = sema_cat(sd.name, "<");
     int i = 0;
@@ -257,7 +255,6 @@ void sema_tool_note_inst(Sema* s, string t0) {
         return;
     }
     List<string> targs;
-    List_init<string>(&targs, 2);
     sema_parse_targs(base, &targs);
     if (List_len<string>(&targs) != List_len<TypeParam>(&sd.type_params)) {
         return;
@@ -285,7 +282,6 @@ void sema_tool_field(Sema* s, *ExprNode m, string bt) {
     }
     Param f = List_get<Param>(&sd.params, fi);
     List<string> targs;
-    List_init<string>(&targs, 2);
     sema_parse_targs(base, &targs);
     sema_tool_hsym(s, m.mline, m.mcol, sema_slen(m.sval), sema_subst_params(f.ty, &sd.type_params, &targs));
     if (f.line > 0) {

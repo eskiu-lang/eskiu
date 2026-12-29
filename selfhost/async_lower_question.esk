@@ -32,7 +32,6 @@ void al_changed_e(*ExprNode e, List<string>* out) {
         al_changed_root(e.a.a, out);
     }
     List<*ExprNode> ch;
-    List_init<*ExprNode>(&ch, 4);
     al_children(e, &ch);
     for (x in ch) {
         al_changed_e(x, out);
@@ -99,7 +98,6 @@ int al_reads_changing(*AlCtx c, *ExprNode e) {
         return al_place_reads(c, e.a);
     }
     List<*ExprNode> ch;
-    List_init<*ExprNode>(&ch, 4);
     defer ch.free();
     al_children(e, &ch);
     for (x in ch) {
@@ -139,7 +137,6 @@ int al_place_reads(*AlCtx c, *ExprNode e) {
     string tn = al_fresh(c, "__q_t");
     List_push<*StmtNode>(pre, mk_vardecl(tn, t, e.a, 0));
     List<*StmtNode> fail;
-    List_init<*StmtNode>(&fail, 4);
     *ExprNode out = mk_ident(tn);
     if (str_eq(al_no_space(t), al_no_space(c.curfn.ret_type)) == 0) {
         // A Result with another success type: a fresh one takes the error.
@@ -155,7 +152,6 @@ int al_place_reads(*AlCtx c, *ExprNode e) {
     rs.col = e.col;
     List_push<*StmtNode>(&fail, rs);
     List<*StmtNode> ok;
-    List_init<*StmtNode>(&ok, 1);
     List_push<*StmtNode>(pre, al_if(al_member(mk_ident(tn), "ok"), al_block(&ok), al_block(&fail)));
     return al_member(mk_ident(tn), "value");
 }
@@ -184,7 +180,6 @@ string al_no_space(string t) {
         return e;
     }
     List<*ExprNode> ch;
-    List_init<*ExprNode>(&ch, 4);
     defer ch.free();
     al_children(e, &ch);
     for (x in ch) {

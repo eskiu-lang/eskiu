@@ -168,10 +168,8 @@ string cg_global_init(Codegen* g, *ExprNode e, string llty) {
         // (or static) initializer holds a real callable, not a null closure. A capturing
         // closure needs a live frame, so it can't be a global constant (rare; deferred).
         List<string> pp;
-        List_init<string>(&pp, 4);
         cg_lam_params(e.sval, &pp);
         List<string> ids;
-        List_init<string>(&ids, 16);
         cg_collect_idents_s(e.stmt, &ids);
         int ci = 0;
         while (ci < List_len<string>(&ids)) {
@@ -196,9 +194,7 @@ string cg_global_init(Codegen* g, *ExprNode e, string llty) {
         string lname = cg_cat("__lambda", cg_itoa(g.lam_seq));
         g.lam_seq = g.lam_seq + 1;
         List<string> capn;
-        List_init<string>(&capn, 1);
         List<string> capt;
-        List_init<string>(&capt, 1);
         let lam: CgLambda;
         lam.name = lname;
         lam.node = e;

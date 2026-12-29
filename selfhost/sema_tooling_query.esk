@@ -9,9 +9,7 @@ void sema_complete_scope(Sema* s) {
     int d = s.depth;
     while (d >= 0) {
         List<string> ns;
-        List_init<string>(&ns, 8);
         List<string> ts;
-        List_init<string>(&ts, 8);
         let local: StrTab;
         memset((*void)&local, 0, sizeof(StrTab));
         int i = List_len<Sym>(&s.syms) - 1;
@@ -35,13 +33,9 @@ void sema_complete_scope(Sema* s) {
     // Functions: the non-generic ones (with each non-generic struct's inline methods,
     // `S_m`), then the generic ones.
     List<string> fns;
-    List_init<string>(&fns, 64);
     List<string> fds;
-    List_init<string>(&fds, 64);
     List<string> gns;
-    List_init<string>(&gns, 16);
     List<string> gds;
-    List_init<string>(&gds, 16);
     let fseen: StrTab;
     memset((*void)&fseen, 0, sizeof(StrTab));
     int fi = 0;
@@ -99,33 +93,19 @@ void sema_complete_scope(Sema* s) {
     sema_tool_add_group(s, &seen, "function", &gns, &gds);
     // Types: structs and unions, generic structs, interfaces, sum types, aliases.
     List<string> sn;
-    List_init<string>(&sn, 16);
     List<string> sdt;
-    List_init<string>(&sdt, 16);
     List<string> gsn;
-    List_init<string>(&gsn, 8);
     List<string> gsd;
-    List_init<string>(&gsd, 8);
     List<string> isn;
-    List_init<string>(&isn, 8);
     List<string> isd;
-    List_init<string>(&isd, 8);
     List<string> esn;
-    List_init<string>(&esn, 8);
     List<string> esd;
-    List_init<string>(&esd, 8);
     List<string> asn;
-    List_init<string>(&asn, 8);
     List<string> asd;
-    List_init<string>(&asd, 8);
     List<string> cn;
-    List_init<string>(&cn, 8);
     List<string> cd;
-    List_init<string>(&cd, 8);
     List<string> vn;
-    List_init<string>(&vn, 8);
     List<string> vd;
-    List_init<string>(&vd, 8);
     let tseen: StrTab;
     memset((*void)&tseen, 0, sizeof(StrTab));
     int ti = 0;
@@ -206,7 +186,6 @@ void sema_complete_members(Sema* s, string recv) {
     string bn = sema_base_name(sema_dealias(s, base));
     *DeclNode sd = sema_find_struct(s, bn);
     List<string> targs;
-    List_init<string>(&targs, 2);
     sema_parse_targs(base, &targs);
     int inst = 0;
     if (sd != null && List_len<TypeParam>(&sd.type_params) > 0 && List_len<string>(&targs) == List_len<TypeParam>(&sd.type_params)) {
@@ -228,9 +207,7 @@ void sema_complete_members(Sema* s, string recv) {
     string prefix = sema_cat(nb, "_");
     int pl = sema_slen(prefix);
     List<string> mns;
-    List_init<string>(&mns, 16);
     List<string> mds;
-    List_init<string>(&mds, 16);
     let fseen: StrTab;
     memset((*void)&fseen, 0, sizeof(StrTab));
     int fi = 0;
@@ -296,9 +273,7 @@ void sema_complete_members(Sema* s, string recv) {
         string gp = sema_cat(sd.name, "_");
         int gl = sema_slen(gp);
         List<string> gns;
-        List_init<string>(&gns, 16);
         List<string> gds;
-        List_init<string>(&gds, 16);
         let gseen: StrTab;
         memset((*void)&gseen, 0, sizeof(StrTab));
         int gi = 0;
@@ -467,7 +442,6 @@ string sema_tool_definition(Sema* s) {
     }
     // memberUses, in column order: an inline method's position, else the function's.
     List<int> order;
-    List_init<int>(&order, 4);
     i = 0;
     while (i < List_len<int>(&s.tm_col)) {
         int a = 0;

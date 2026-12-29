@@ -18,7 +18,6 @@ void sema_stmt_block(Sema* s, *StmtNode st, int k) {
                 else_exits = 1 - sema_can_complete(it.s2);
             }
             List<string> keys;
-            List_init<string>(&keys, 2);
             // A call on the path that falls through may have assigned a global.
             if (then_exits == 1 && else_exits == 0) {
                 sema_cond_narrow(s, it.expr, 0, &keys);
@@ -58,7 +57,7 @@ void sema_stmt_vardecl(Sema* s, *StmtNode st, int k) {
         s.lam_ret = sema_fn_ret(vty);
     }
     if (st.expr != null && st.expr.kind == EK_LAMBDA && sema_is_fn_type(st.type) == 1) {
-        st.expr.lam_ret = sema_fn_ret(st.type);   // the C++ sets the lambda's return type to the declared one
+        ast_extra(st.expr).lam_ret = sema_fn_ret(st.type);   // the C++ sets the lambda's return type to the declared one
     }
     int lam_bound = 0;                 // a lambda bound to a local that is only called does not escape
     if (st.expr != null && st.expr.kind == EK_LAMBDA && st.is_static == 0 && s.in_inst == 0) {
@@ -126,10 +125,8 @@ void sema_stmt_vardecl(Sema* s, *StmtNode st, int k) {
         if (st.expr.kind == EK_LAMBDA && sema_is_fn_type(vty) == 1) {
             // A lambda's return type is reconciled to the declared one; its parameters must match.
             List<string> dps;
-            List_init<string>(&dps, 4);
             sema_fn_params(vty, &dps);
             List<string> lps;
-            List_init<string>(&lps, 4);
             sema_lambda_params(st.expr.sval, &lps);
             int same = 1;
             if (List_len<string>(&dps) != List_len<string>(&lps)) {
@@ -244,7 +241,6 @@ void sema_stmt_return(Sema* s, *StmtNode st, int k) {
     // local lives on, and a field or element reached through a pointer is elsewhere.
     // The value may reach the return through a pointer cast or either `?:` arm.
     List<*ExprNode> leaves;
-    List_init<*ExprNode>(&leaves, 4);
     if (st.expr != null) {
         List_push<*ExprNode>(&leaves, st.expr);
     }
@@ -310,7 +306,6 @@ void sema_stmt_if(Sema* s, *StmtNode st, int k) {
     // An `else if` chain is checked with a loop (mirrors the C++ visit(IfStmt)); each
     // link's else-narrowings stay in force for the links after it, undone at the end.
     List<string> fins;
-    List_init<string>(&fins, 2);
     int pl = s.line;
     int pc = s.col;
     int then_start = s.call_epoch;
@@ -326,9 +321,7 @@ void sema_stmt_if(Sema* s, *StmtNode st, int k) {
         // Null-narrowing: `if (q != null)` proves `q` non-null in the then-branch (and
         // `if (q == null)` in the else-branch), so a `?*T` may be dereferenced there.
         List<string> tkeys;
-        List_init<string>(&tkeys, 2);
         List<string> tins;
-        List_init<string>(&tins, 2);
         sema_cond_narrow(s, n.expr, 1, &tkeys);
         sema_narrow_apply(s, &tkeys, &tins);
         if (n == st) {
@@ -340,7 +333,6 @@ void sema_stmt_if(Sema* s, *StmtNode st, int k) {
         }
         sema_narrow_undo(s, &tins);
         List<string> fkeys;
-        List_init<string>(&fkeys, 2);
         sema_cond_narrow(s, n.expr, 0, &fkeys);
         sema_narrow_apply(s, &fkeys, &fins);
         if (n.s2 != null && n.s2.kind == SK_IF) {
@@ -373,9 +365,7 @@ void sema_stmt_while(Sema* s, *StmtNode st, int k) {
     sema_warn_assign_cond(s, st.expr);
     sema_cond(s, st.expr);
     List<string> keys;
-    List_init<string>(&keys, 2);
     List<string> ins;
-    List_init<string>(&ins, 2);
     sema_cond_narrow(s, st.expr, 1, &keys);
     sema_narrow_apply(s, &keys, &ins);
     sema_lbl_push(s, st.label);
@@ -419,9 +409,7 @@ void sema_stmt_for(Sema* s, *StmtNode st, int k) {
     sema_mark_addr_in(s, st.s2);
     sema_cond(s, st.expr);
     List<string> keys;
-    List_init<string>(&keys, 2);
     List<string> ins;
-    List_init<string>(&ins, 2);
     sema_cond_narrow(s, st.expr, 1, &keys);
     sema_narrow_apply(s, &keys, &ins);
     sema_lbl_push(s, st.label);
@@ -540,7 +528,6 @@ void sema_stmt_forin(Sema* s, *StmtNode st, int k) {
             }
             if (List_len<TypeParam>(&lsd.type_params) > 0) {
                 List<string> targs;
-                List_init<string>(&targs, 2);
                 sema_parse_targs(itc, &targs);
                 dt = sema_subst_params(dt, &lsd.type_params, &targs);
             }

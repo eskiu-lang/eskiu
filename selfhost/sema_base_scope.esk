@@ -257,7 +257,10 @@ int sema_field_index(*DeclNode d, string name) {
     int i = 0;
     int n = List_len<Param>(&d.params);
     if (n > 8) {
-        string owner = sema_cat("s:", sema_i64_text((int64)d));
+        string at = sema_i64_text((int64)d);
+        string owner = sema_cat("s:", at);
+        free((*void)at);
+        defer free((*void)owner);
         if (ast_fx_ready(owner, n) == 0) {
             while (i < n) {
                 ast_fx_put(owner, List_get<Param>(&d.params, i).name, i);
@@ -477,7 +480,9 @@ string sema_struct_of_type(string t0) {
         k = k + 1;
     }
     buf[len] = 0;
-    return (string)buf;
+    string name = ast_name((string)buf);
+    free((*void)buf);
+    return name;
 }
 
 // `t` with every space removed ("Result<int, string>" -> "Result<int,string>").

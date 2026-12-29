@@ -29,7 +29,6 @@
         return null;
     }
     List<string> tys;
-    List_init<string>(&tys, 2);
     List_push<string>(&tys, sema_infer_type(s, e.a));
     if (e.kind != EK_UNARY) {
         List_push<string>(&tys, sema_infer_type(s, e.b));
@@ -63,9 +62,7 @@ void sema_cond_narrow(Sema* s, *ExprNode c, int when_true, List<string>* out) {
     // The left spine of a run of `&&` (or `||`) is followed with a loop; its right
     // operands are scanned afterwards, bottom-up, so the keys keep their source order.
     List<*ExprNode> rights;
-    List_init<*ExprNode>(&rights, 4);
     List<int> senses;
-    List_init<int>(&senses, 4);
     *ExprNode whole = c;
     while (c != null) {
         if (c.kind == EK_UNARY && sema_streq(c.sval, "!") == 1) {
@@ -103,7 +100,6 @@ void sema_cond_narrow(Sema* s, *ExprNode c, int when_true, List<string>* out) {
     // proven by an earlier test in it (mirrors the C++ condNarrowings).
     if (List_len<string>(out) > 0) {
         List<string> asg;
-        List_init<string>(&asg, 2);
         sema_assigned_names(whole, &asg);
         int k = List_len<string>(out) - 1;
         while (k >= 0 && List_len<string>(&asg) > 0) {
