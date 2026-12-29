@@ -1,0 +1,35 @@
+// A generic body reads a field whose type is an alias (a pointer, an array, a function,
+// a struct pointer) as a field of the target type.
+import <io>;
+
+struct P { int a; }
+
+type Ints = *int;
+type Row = int[2];
+type Op = fn(int)->int;
+type PP = *P;
+type MaybeInts = ?*int;
+
+struct L { int size; Ints data; Row row; Op op; PP p; MaybeInts m; string s; }
+
+T sum<T>(*L l, T z) {
+    T t = z;
+    for (x in l) { t += x; }
+    for (x in l.row) { t += x; }
+    t += l.data[1] + *l.data + l.row[0] + l.op(3) + l.p.a;
+    MaybeInts m = l.m;
+    if (m != null) { t += *m; }
+    Ints q = l.data + 1;
+    int[] part = l.data[0..2];
+    return t + *q + part[1] + (l.s[0] == 'x' ? 1 : 0);
+}
+
+int inc(int x) { return x + 1; }
+
+int main() {
+    int[2] a = {4, 5};
+    P p = P{100};
+    L l = L{size: 2, data: &a[0], row: {10, 20}, op: inc, p: &p, m: &a[1], s: "x"};
+    printf("%d\n", sum(&l, 1));
+    return 0;
+}

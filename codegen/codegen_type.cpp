@@ -390,7 +390,8 @@ std::string CodeGen::getExprEskiuTypeRaw(const ExprPtr& expr) const {
         // the structural derivation below legitimately carries the rest. (Only a
         // table/derivation *disagreement* above is a bug.)
     }
-    std::string r = deriveExprEskiuType(expr);
+    // It reads declared types, so the alias of a field (`Ints data;`) is expanded here too.
+    std::string r = expandAlias(deriveExprEskiuType(expr));
     return (!r.empty() && r[0] == '?') ? r.substr(1) : r;   // `?*T` codegens as `*T`
 }
 
