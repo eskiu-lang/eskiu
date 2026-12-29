@@ -525,24 +525,24 @@ Future<uint8>* http2_serve_conn_async(EventLoop* lp, int fd,
 }
 
 // Accept and serve `max_conns` connections concurrently (each detached), then
-// wait for all to finish, mirroring <http_async>'s http_serve_async_with: at
+// wait for all to finish; 0 serves until the loop stops, as <http_async>'s http_serve_async_with: at
 // most lim.max_open are open at once, one past that is closed right away.
 async void http2_serve_async_with(EventLoop* lp, int listen_fd,
                                   escaping fn(HttpRequest*, HttpResponse*)->void handler,
                                   int max_conns, HttpLimits lim) {
-    Chan<int>* done = chan_new<int>(max_conns);
+    Chan<int>* done = chan_new<int>(1);
     *int open = alloc<int>(1);
-    for (int accepted = 0; accepted < max_conns; accepted++) {
+    for (int accepted = 0; max_conns <= 0 || accepted < max_conns; accepted++) {
         int c = await net_accept_retry_async(lp, listen_fd);   // a failed accept is retried, never served
         if (lim.max_open > 0 && *open >= lim.max_open) {
             net_close(c);                               // over the limit: refused
-            Chan_send<int>(done, 1);
         } else {
             *open = *open + 1;
             spawn(http2_serve_conn_async_with(lp, c, handler, done, lim, open));
         }
     }
-    for (int finished = 0; finished < max_conns; finished++) {
+    // One pending signal is enough: each one only makes the count be read again.
+    while (*open > 0) {
         int sig = await Chan_recv(done);
     }
     free((*void)open);

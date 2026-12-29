@@ -103,26 +103,26 @@ Future<uint8>* http_conn_async(EventLoop* lp, int c,
 
 // Accept and serve `max_conns` connections concurrently, then wait for every
 // spawned handler to finish (so the returned future completes only when all the
-// work is truly done). Pass a large count for a long-running server. At most
+// work is truly done). With 0 it serves until the loop stops. At most
 // lim.max_open connections are open at once: one accepted past that is closed
 // right away (it still counts toward max_conns).
 async void http_serve_async_with(EventLoop* lp, int listen_fd,
                                  escaping fn(HttpRequest*, HttpResponse*)->void handler,
                                  int max_conns, HttpLimits lim) {
-    Chan<int>* done = chan_new<int>(max_conns);
+    Chan<int>* done = chan_new<int>(1);
     *int open = alloc<int>(1);
-    for (int accepted = 0; accepted < max_conns; accepted++) {
+    for (int accepted = 0; max_conns <= 0 || accepted < max_conns; accepted++) {
         int c = await net_accept_retry_async(lp, listen_fd);   // a failed accept is retried, never served
         if (lim.max_open > 0 && *open >= lim.max_open) {
             net_close(c);                               // over the limit: refused
-            Chan_send<int>(done, 1);
         } else {
             *open = *open + 1;
             spawn(http_conn_async_with(lp, c, handler, done, lim, open));   // detached; runs concurrently
         }
     }
-    for (int finished = 0; finished < max_conns; finished++) {
-        int sig = await Chan_recv(done);                // wait-group join
+    // One pending signal is enough: each one only makes the count be read again.
+    while (*open > 0) {
+        int sig = await Chan_recv(done);
     }
     free((*void)open);
     Chan_free<int>(done);

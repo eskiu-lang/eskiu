@@ -1,0 +1,59 @@
+// http_serve_async with 0 connections serves until the loop stops.
+import <http_async>;
+import <future>;
+import <eventloop>;
+import <net>;
+import <atomic>;
+import <time>;
+extern int    printf(string fmt, ...);
+extern int    usleep(uint32 usec);
+extern int64  recv(int fd, *void buf, int64 n, int flags);
+
+EventLoop* g_lp;
+int g_done = 0;
+int g_ok = 0;     // shared success counter (incremented atomically by the client threads)
+
+void hello(HttpRequest* req, HttpResponse* res) {
+    HttpResponse_header(res, "Content-Type", "text/plain");
+    HttpResponse_set_body(res, "hello-concurrent\n");
+}
+
+void client() {
+    usleep(100000);
+    int c = net_tcp_connect("127.0.0.1", (uint16)18117);
+    net_send_str(c, "GET / HTTP/1.1\r\nHost: x\r\n\r\n");
+    uint8[1024] resp;
+    int64 n = recv(c, (*void)&resp[0], (int64)1023, 0);
+    if (n > 0) {
+        resp[(int)n] = (uint8)0;
+        if (strstr((string)&resp[0], "hello-concurrent") != (*char)0) { atomic_fetch_add(&g_ok, 1); }
+    }
+    net_close(c);
+    atomic_fetch_add(&g_done, 1);
+}
+
+// A loop stops from its own thread.
+void stop_when_done() {
+    EventLoop_add_timer(g_lp, time_monotonic_ms() + 20, void() {
+        if (atomic_load(&g_done) == 3) EventLoop_stop(g_lp);
+        else stop_when_done();
+    });
+}
+
+int main() {
+    // a connection count costs no memory, and 0 is no limit
+    int fd = net_tcp_listen((uint16)18117);
+    g_lp = el_new(256);
+    Future<uint8>* f = http_serve_async(g_lp, fd, hello, 0);
+    let t0: *void = thread_create(client);
+    let t1: *void = thread_create(client);
+    let t2: *void = thread_create(client);
+    int over = Future_poll<uint8>(f, void() {});
+    stop_when_done();
+    if (over == 0) EventLoop_run(g_lp);
+    thread_join(t0);  thread_join(t1);  thread_join(t2);
+    net_close(fd);
+    printf("ok=%d, over=%d\n", g_ok, over);
+    if (g_ok != 3) { return 1; }       // all three round-trips must have succeeded
+    return 0;
+}
