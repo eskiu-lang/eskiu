@@ -92,6 +92,12 @@ void TypeChecker::visit(IndexExpr* node) {
         }
     } else if (isPointerType(shape)) {
         elem = getPointeeType(shape); haveElem = true;
+        // A `*void` points at no type, so it has no elements (as `*p` has no value).
+        if (isVoidValueType(normalizeType(tyq::strip(elem)))) {
+            errorAt(node, "cannot index '" + baseType + "': it points to 'void' (cast it to a typed pointer first)");
+            expressionTypes[node] = "unknown";
+            return;
+        }
     }
 
     // Overloaded subscript: `base[i]` on a non-built-in indexable resolves to a user

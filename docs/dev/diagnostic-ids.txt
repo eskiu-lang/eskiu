@@ -53,6 +53,7 @@ cannot-convert-to
 cannot-convert-to-interface
 cannot-dereference
 cannot-dereference-possibly-null-pointer-of
+cannot-index
 cannot-index-into-value-of
 cannot-infer-type-argument
 cannot-initialize-from

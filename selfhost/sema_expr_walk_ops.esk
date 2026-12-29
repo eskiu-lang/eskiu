@@ -319,6 +319,11 @@ void sema_expr_index(Sema* s, *ExprNode e, int k) {
         string ibt = sema_infer_type(s, e.a);
         int icls = sema_cast_class(s, ibt);
         int bad = 0;
+        // A `*void` points at no type, so it has no elements (as `*p` has no value).
+        if (ibt[0] != 0 && sema_streq(sema_strip_nullable(sema_canon(s, ibt)), "*void") == 1) {
+            s.had_error = 1;
+            dprintf(2, "error: %s:%d:%d: cannot index '%s': it points to 'void' (cast it to a typed pointer first)\n", s.filename, s.line, s.col, ibt);
+        }
         if (icls == 1) {
             bad = 1;
         }

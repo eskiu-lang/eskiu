@@ -1,0 +1,8 @@
+// EXPECT-ERROR: cannot index '*void': it points to 'void'
+// A `*void` has no element type, so an index has nothing to read.
+int main() {
+    int x = 5;
+    *void p = &x;
+    p[0];
+    return 0;
+}
