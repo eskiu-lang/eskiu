@@ -1,0 +1,39 @@
+HTTP/1.1 101 Switching Protocols
+Upgrade: websocket
+Connection: Upgrade
+Sec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=
+
+handshake: result -4 code 0
+fragments and a ping: message 1 [Hello] result 0 code 1000
+  back:<138><1>p<136><2><3><232>
+byte by byte: message 1 [one] message 2 [two] result 0 code 1005
+  back:<136><0>
+reserved bit: result -7 code 1002
+  back:<136><28><3><234>a frame with reserved bits
+unknown kind: result -7 code 1002
+  back:<136><26><3><234>an unknown kind of frame
+ping in parts: result -7 code 1002
+  back:<136>&<3><234>a control frame in parts or too long
+continuation of nothing: result -7 code 1002
+  back:<136><30><3><234>a continuation of no message
+message inside another: result -7 code 1002
+  back:<136><26><3><234>a message inside another
+not masked: result -7 code 1002
+  back:<136>#<3><234>an unmasked frame from the client
+bad text: result -7 code 1007
+  back:<136><26><3><239>a text that is not UTF-8
+letter in two fragments: message 1 [café] result 0 code 4000
+  back:<136><2><15><160>
+too long in fragments: result -9 code 1009
+  back:<136><26><3><241>a message over the limit
+huge length: result -9 code 1009
+  back:<136><26><3><241>a message over the limit
+negative length: result -7 code 1002
+  back:<136><19><3><234>an invalid length
+close of one byte: result -7 code 1002
+  back:<136><27><3><234>a close frame of one byte
+close with 1005: result -7 code 1002
+  back:<136><23><3><234>an invalid close code
+upgrade 0 accept -10: HTTP/1.1 400
+upgrade 1 accept -10: HTTP/1.1 400
+upgrade 1 accept -10: HTTP/1.1 426

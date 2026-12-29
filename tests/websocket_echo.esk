@@ -1,0 +1,130 @@
+// <websocket>: a client and a server in one program, over 127.0.0.1. Text, binary and large
+// messages both ways, a subprotocol, pings, a timeout that leaves the connection open, closes
+// from either side, a refused handshake, and the same client over the event loop.
+import <websocket>;
+import <threading>;
+extern int printf(string fmt, ...);
+
+const int PORT = 18450;
+
+// Echoes until the client closes; "bye" makes the server close.
+void serve(int fd) {
+    let r: HttpReq;  HttpReq_init(&r);
+    defer HttpReq_free(&r);
+    if (http_recv(fd, &r, 0) != 0) { net_close(fd); return; }
+    if (r.path.eq_cstr("/no") == 1) {
+        net_send_str(fd, "HTTP/1.1 403 Forbidden\r\nContent-Length: 2\r\n\r\nno");
+        net_close(fd);
+        return;
+    }
+    let ws: WebSocket;
+    defer WebSocket_free(&ws);
+    if (ws_accept(fd, &r, r.path.eq_cstr("/chat") == 1 ? "chat.v2" : "", &ws) != 0) { return; }
+    let m: WsMessage;  WsMessage_init(&m);
+    defer WsMessage_free(&m);
+    while (WebSocket_receive(&ws, &m, 0) == 1) {
+        if (m.kind == WS_TEXT && strcmp(WsMessage_text(&m), "bye") == 0) {
+            WebSocket_close(&ws, 4001, "see you");
+            return;
+        }
+        WebSocket_ping(&ws);
+        WebSocket_send(&ws, m.kind, m.data.data, m.data.len);
+    }
+    printf("server: closed %d [%s]\n", ws.close_code, ws.close_reason.cstr());
+}
+
+void blocking() {
+    let o: FetchOptions;  FetchOptions_init(&o);
+    defer FetchOptions_free(&o);
+    FetchOptions_header(&o, "Sec-WebSocket-Protocol", "chat.v1, chat.v2");
+    let ws: WebSocket;
+    defer WebSocket_free(&ws);
+    printf("connect %d status %d ", ws_connect_with("ws://127.0.0.1:18450/chat", &o, &ws), ws.status);
+    printf("protocol [%s] open %d\n", ws.protocol.cstr(), WebSocket_is_open(&ws));
+    let m: WsMessage;  WsMessage_init(&m);
+    defer WsMessage_free(&m);
+    WebSocket_send_text(&ws, "hola \xc3\xb1");
+    printf("receive %d ", WebSocket_receive(&ws, &m, 5000));
+    printf("kind %d [%s]\n", m.kind, WsMessage_text(&m));
+    // The lengths on each side of the three forms of a frame's header.
+    int64[6] sizes = {(int64)0, 125, 126, 65535, 65536, 3000000};
+    for (n in sizes) {
+        *uint8 data = alloc<uint8>(n + 1);
+        for (int64 i = 0; i < n; i++) { data[i] = (uint8)((i * 7) & 255); }
+        const int sent = WebSocket_send(&ws, WS_BINARY, data, n);
+        const int got = WebSocket_receive(&ws, &m, 5000);
+        printf("binary %lld: %d %d same %d\n", n, sent, got,
+               m.kind == WS_BINARY && m.data.len == n && memcmp((*void)m.data.data, (*void)data, n) == 0 ? 1 : 0);
+        free((*void)data);
+    }
+    printf("nothing to receive: %d open %d\n", WebSocket_receive(&ws, &m, 50), WebSocket_is_open(&ws));
+    uint8[1] bad = {255};
+    printf("bad text: %d, bad code: %d\n", WebSocket_send(&ws, WS_TEXT, &bad[0], 1), WebSocket_close(&ws, 1005, ""));
+    printf("close %d code %d ", WebSocket_close(&ws, WS_CLOSE_NORMAL, "done"), ws.close_code);
+    printf("send after: %d\n", WebSocket_send_text(&ws, "x"));
+}
+
+void server_closes() {
+    let ws: WebSocket;
+    defer WebSocket_free(&ws);
+    let m: WsMessage;  WsMessage_init(&m);
+    defer WsMessage_free(&m);
+    ws_connect("ws://127.0.0.1:18450/", &ws);
+    WebSocket_send_text(&ws, "bye");
+    printf("receive %d ", WebSocket_receive(&ws, &m, 5000));
+    printf("code %d [%s] again %d\n", ws.close_code, ws.close_reason.cstr(), WebSocket_receive(&ws, &m, 5000));
+}
+
+void refused(string url) {
+    let ws: WebSocket;
+    const int rc = ws_connect(url, &ws);
+    printf("%s: %d status %d (%s)\n", url, rc, ws.status, fetch_last_error());
+    WebSocket_free(&ws);
+}
+
+async int over_the_loop(EventLoop* lp) {
+    let ws: WebSocket;
+    defer WebSocket_free(&ws);
+    int rc = await ws_connect_async(lp, "ws://127.0.0.1:18450/", null, &ws);
+    printf("async connect %d\n", rc);
+    let m: WsMessage;  WsMessage_init(&m);
+    defer WsMessage_free(&m);
+    // A receive waits while a message too large for the socket's buffer goes out, and a
+    // second one is queued behind it.
+    Future<int>* got = WebSocket_receive_async(lp, &ws, &m, 5000);
+    const int64 n = 2000000;
+    *uint8 big = alloc<uint8>(n);
+    Future<int>* sent = WebSocket_send_async(lp, &ws, WS_BINARY, big, n);
+    free((*void)big);
+    int second = await WebSocket_send_async(lp, &ws, WS_TEXT, (*uint8)"after", 5);
+    int a = await got;
+    printf("async receive %d %lld bytes, second %d\n", a, m.data.len, second);
+    int b = await sent;
+    a = await WebSocket_receive_async(lp, &ws, &m, 5000);
+    printf("async sent %d, then %d [%s]\n", b, a, WsMessage_text(&m));
+    a = await WebSocket_receive_async(lp, &ws, &m, 50);
+    printf("async timeout %d\n", a);
+    a = await WebSocket_close_async(lp, &ws, WS_CLOSE_GOING_AWAY, "leaving");
+    printf("async close %d code %d\n", a, ws.close_code);
+    return 0;
+}
+
+int main() {
+    const int lfd = net_tcp_listen((uint16)PORT);
+    // One connection after another, so what the server prints is in order.
+    *void server = thread_create(void() {
+        for (i in 0..4) { serve(net_accept(lfd)); }
+    });
+    blocking();
+    server_closes();
+    refused("ws://127.0.0.1:18450/no");
+    refused("http://127.0.0.1:18450/");
+    EventLoop* lp = el_new(16);
+    Future<int>* f = over_the_loop(lp);
+    if (Future_poll<int>(f, void() { EventLoop_stop(lp); }) == 0) { EventLoop_run(lp); }
+    Future_free<int>(f);
+    EventLoop_free(lp);
+    thread_join(server);
+    net_close(lfd);
+    return 0;
+}

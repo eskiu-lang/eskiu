@@ -1,0 +1,539 @@
+// _websocket/connection.esk: the handshake, the socket and the blocking functions (part of websocket.esk, imported in order)
+
+void _ws_init(WebSocket* ws) {
+    ws.status = 0;
+    String_init(&ws.protocol, 8);
+    ws.close_code = 0;
+    String_init(&ws.close_reason, 8);
+    ws.max_message = FETCH_DEFAULT_MAX_BODY;
+    ws.timeout_ms = FETCH_DEFAULT_TIMEOUT_MS;
+    ws.fd = -1;
+    ws.ctx = null;
+    ws.ssl = null;
+    ws.server = 0;
+    ws.ended = 1;
+    ws.close_sent = 1;
+    ws.flushing = 0;
+    Bytes_init(&ws.inbox, 256);
+    ws.in_at = 0;
+    Bytes_init(&ws.outbox, 256);
+    ws.out_at = 0;
+    Bytes_init(&ws.parts, 8);
+    ws.parts_kind = 0;
+}
+
+void _ws_drop(WebSocket* ws) {
+    if (ws.ssl != null) {
+        _ftls_free(ws.ssl);
+        ws.ssl = null;
+    }
+    if (ws.ctx != null) {
+        _ftls_ctx_free(ws.ctx);
+        ws.ctx = null;
+    }
+    if (ws.fd >= 0) {
+        net_close(ws.fd);
+        ws.fd = -1;
+    }
+    ws.ended = 1;
+    ws.close_sent = 1;
+}
+
+// Close the connection at once, without telling the peer (WebSocket_close does), and release
+// what it holds. The connect functions leave a WebSocket to free even when they fail.
+void WebSocket_free(WebSocket* self) {
+    _ws_drop(self);
+    String_free(&self.protocol);
+    String_free(&self.close_reason);
+    Bytes_free(&self.inbox);
+    Bytes_free(&self.outbox);
+    Bytes_free(&self.parts);
+}
+
+// 1 while messages can be sent.
+int WebSocket_is_open(WebSocket* self) {
+    return self.ended == 0 && self.close_sent == 0 ? 1 : 0;
+}
+
+// ── The socket ───────────────────────────────────────────────────────────────
+
+int _ws_lost(WebSocket* ws, string what) {
+    if (ws.ended == 0) {
+        ws.close_code = WS_CLOSE_LOST;
+    }
+    ws.ended = 1;
+    ws.close_sent = 1;
+    return _fetch_io_failed(what);
+}
+
+// Send what is queued: 0 when all went, what to wait for, or FETCH_ERR_IO.
+int _ws_flush(WebSocket* ws) {
+    while (ws.out_at < ws.outbox.len) {
+        if (ws.fd < 0) {
+            return _ws_lost(ws, "sending a message");
+        }
+        int64 w = 0;
+        *uint8 p = ws.outbox.data + ws.out_at;
+        const int64 n = ws.outbox.len - ws.out_at;
+        if (ws.ssl != null) {
+            w = _ftls_write(ws.ssl, p, n);
+        }
+        else {
+            w = net_send(ws.fd, (*void)p, n);
+            if (w <= 0) {
+                w = w < 0 && net_would_block() == 1 ? -3 : -1;
+            }
+        }
+        if (w == -2) {
+            return _FETCH_WANT_READ;
+        }
+        if (w == -3) {
+            return _FETCH_WANT_WRITE;
+        }
+        if (w <= 0) {
+            return _ws_lost(ws, "sending a message");
+        }
+        ws.out_at += w;
+    }
+    ws.outbox.len = 0;
+    ws.out_at = 0;
+    return 0;
+}
+
+// Receive some bytes into ws.inbox: _WS_GOT, what to wait for, or FETCH_ERR_IO.
+int _ws_fill(WebSocket* ws) {
+    if (ws.in_at > 0) {
+        const int64 left = ws.inbox.len - ws.in_at;
+        memmove(ws.inbox.data, ws.inbox.data + ws.in_at, left);
+        ws.inbox.len = left;
+        ws.in_at = 0;
+    }
+    Bytes_reserve(&ws.inbox, _FETCH_RBUF);
+    int64 n = 0;
+    *uint8 at = ws.inbox.data + ws.inbox.len;
+    if (ws.ssl != null) {
+        n = _ftls_read(ws.ssl, at, _FETCH_RBUF);
+    }
+    else {
+        n = net_recv(ws.fd, (*void)at, _FETCH_RBUF);
+        if (n < 0) {
+            n = net_would_block() == 1 ? -2 : -1;
+        }
+    }
+    if (n == -2) {
+        return _FETCH_WANT_READ;
+    }
+    if (n == -3) {
+        return _FETCH_WANT_WRITE;
+    }
+    if (n <= 0) {
+        return _ws_lost(ws, "waiting for a message");
+    }
+    ws.inbox.len += n;
+    return _WS_GOT;
+}
+
+// Receive as far as it goes without waiting: _WS_GOT with a message, _WS_ENDED, an error, or
+// what to wait for.
+int _ws_step(WebSocket* ws, WsMessage* m) {
+    while (true) {
+        if (ws.ended == 1) {
+            return _WS_ENDED;
+        }
+        const int st = _ws_parse(ws, m);
+        // The answers to pings and to a close. What does not fit now goes with a later step.
+        if (ws.out_at < ws.outbox.len && ws.flushing == 0) {
+            const int f = _ws_flush(ws);
+            if (f < 0 && st == _WS_MORE) {
+                return f;
+            }
+        }
+        if (st != _WS_MORE) {
+            return st;
+        }
+        const int got = _ws_fill(ws);
+        if (got != _WS_GOT) {
+            return got;
+        }
+    }
+    return _WS_ENDED;
+}
+
+// Until when a receive waits: while an answer is still queued, only a moment.
+int64 _ws_receive_until(WebSocket* ws, int64 deadline) {
+    if (ws.out_at < ws.outbox.len && ws.flushing == 0) {
+        const int64 soon = time_monotonic_ms() + 20;
+        return deadline != 0 && deadline < soon ? deadline : soon;
+    }
+    return deadline;
+}
+
+int _ws_timed_out(int64 ms, string what) {
+    _fetch_fail(FETCH_ERR_TIMEOUT, "");
+    String_appendf(_fetch_errp(), "timed out after %lld ms (%s)", ms, what);
+    return FETCH_ERR_TIMEOUT;
+}
+
+// ── Handshake ────────────────────────────────────────────────────────────────
+
+// Sec-WebSocket-Accept for a key.
+void _ws_accept_for(string key, String* out) {
+    let h: Sha1;
+    Sha1_init(&h);
+    Sha1_update_str(&h, key);
+    Sha1_update_str(&h, "258EAFA5-E914-47DA-95CA-C5AB0DC85B11");
+    uint8[20] sum;
+    Sha1_final(&h, &sum[0]);
+    uint8[32] text;
+    const int n = base64_encode(&sum[0], 20, &text[0]);
+    String_clear(out);
+    String_append_bytes(out, (*char)&text[0], n);
+}
+
+// The header `name` in a "Name: value\n" block, as Response_header gives it.
+int _ws_header(String* headers, string name, String* out) {
+    String_clear(out);
+    return _http_header_lookup(headers, name, out);
+}
+
+// 1 if `list`, separated by commas, has `item` (in any case of letters when `fold`).
+int _ws_list_has(string list, string item, bool fold) {
+    const int64 n = strlen(item);
+    int64 i = 0;
+    while (list[i] != 0) {
+        while (list[i] == ' ' || list[i] == '\t' || list[i] == ',') {
+            i++;
+        }
+        int64 e = i;
+        while (list[e] != 0 && list[e] != ',') {
+            e++;
+        }
+        int64 t = e;
+        while (t > i && (list[t - 1] == ' ' || list[t - 1] == '\t')) {
+            t--;
+        }
+        if (n > 0 && t - i == n) {
+            int64 k = 0;
+            while (k < n && (list[i + k] == item[k] || (fold && _http_lc(list[i + k]) == _http_lc(item[k])))) {
+                k++;
+            }
+            if (k == n) {
+                return 1;
+            }
+        }
+        i = e;
+    }
+    return 0;
+}
+
+// One handshake: the request <fetch> runs, and what its answer must say.
+struct _WsDial {
+    FetchOptions o;
+    _FetchUpgrade up;
+    String url;
+    String key;
+    String offered;
+    Response r;
+}
+
+_WsDial* _ws_dial_new(string url, FetchOptions* o, WebSocket* ws) {
+    _ws_init(ws);
+    _WsDial* d = alloc<_WsDial>(1);
+    FetchOptions_init(&d.o);
+    d.o.follow_redirects = 0;
+    String_init(&d.offered, 16);
+    if (o != null) {
+        d.o.timeout_ms = o.timeout_ms;
+        d.o.max_body = o.max_body;
+        d.o.verify_tls = o.verify_tls;
+        d.o.bad_header = o.bad_header;
+        String_append(&d.o.headers, o.headers.cstr());
+        String_append(&d.o.ca_file, o.ca_file.cstr());
+        String_clear(&d.o.user_agent);
+        String_append(&d.o.user_agent, o.user_agent.cstr());
+        _ws_header(&d.o.headers, "sec-websocket-protocol", &d.offered);
+        ws.max_message = o.max_body;
+        ws.timeout_ms = o.timeout_ms;
+    }
+    // ws and wss are http and https to <fetch>; any other scheme is refused here.
+    String_init(&d.url, 64);
+    if (url != null && _http_lc(url[0]) == 'w' && _http_lc(url[1]) == 's'
+        && (url[2] == ':' || (_http_lc(url[2]) == 's' && url[3] == ':'))) {
+        String_append(&d.url, "http");
+        String_append(&d.url, url + 2);
+    }
+    uint8[16] raw;
+    random_bytes(&raw[0], 16);
+    uint8[32] text;
+    const int n = base64_encode(&raw[0], 16, &text[0]);
+    String_init(&d.key, 32);
+    String_append_bytes(&d.key, (*char)&text[0], n);
+    String_init(&d.up.headers, 128);
+    String_append(&d.up.headers, "Upgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: ");
+    String_append(&d.up.headers, d.key.cstr());
+    String_append(&d.up.headers, "\r\n");
+    Bytes_init(&d.up.rest, 8);
+    d.up.fd = -1;
+    d.o.upgrade = &d.up;
+    return d;
+}
+
+int _ws_dial_check(_WsDial* d, WebSocket* ws) {
+    let v: String;
+    String_init(&v, 32);
+    defer String_free(&v);
+    ws.status = d.r.status;
+    if (d.r.status != 101) {
+        _fetch_fail(FETCH_ERR_RESPONSE, "");
+        String_appendf(_fetch_errp(), "the server answered %d instead of opening a WebSocket", d.r.status);
+        return FETCH_ERR_RESPONSE;
+    }
+    if (_ws_header(&d.r.headers, "upgrade", &v) == 0 || _ws_list_has(v.cstr(), "websocket", true) == 0) {
+        return _fp_bad("a 101 without 'Upgrade: websocket'");
+    }
+    if (_ws_header(&d.r.headers, "connection", &v) == 0 || _ws_list_has(v.cstr(), "upgrade", true) == 0) {
+        return _fp_bad("a 101 without 'Connection: Upgrade'");
+    }
+    let want: String;
+    String_init(&want, 32);
+    defer String_free(&want);
+    _ws_accept_for(d.key.cstr(), &want);
+    if (_ws_header(&d.r.headers, "sec-websocket-accept", &v) == 0 || String_eq(&v, &want) == 0) {
+        return _fp_bad("a wrong Sec-WebSocket-Accept");
+    }
+    if (_ws_header(&d.r.headers, "sec-websocket-extensions", &v) == 1 && v.len > 0) {
+        return _fp_bad("a WebSocket extension that was not asked for");
+    }
+    if (_ws_header(&d.r.headers, "sec-websocket-protocol", &v) == 1) {
+        if (_ws_list_has(d.offered.cstr(), v.cstr(), false) == 0) {
+            return _fp_bad("a WebSocket subprotocol that was not asked for");
+        }
+        String_append(&ws.protocol, v.cstr());
+    }
+    return 0;
+}
+
+// The handshake ended with `rc`: take the connection, or drop it, and free the dial.
+int _ws_dial_done(_WsDial* d, WebSocket* ws, int rc) {
+    ws.fd = d.up.fd;
+    ws.ctx = d.up.ctx;
+    ws.ssl = d.up.ssl;
+    if (rc == 0) {
+        rc = _ws_dial_check(d, ws);
+    }
+    if (rc == 0) {
+        Bytes_append_raw(&ws.inbox, d.up.rest.data, d.up.rest.len);
+        ws.ended = 0;
+        ws.close_sent = 0;
+        if (ws.ssl != null) {
+            // SSL_set_mode is a macro. The queue may move while a write waits:
+            // SSL_MODE_ENABLE_PARTIAL_WRITE | SSL_MODE_ACCEPT_MOVING_WRITE_BUFFER.
+            _ws_moving_writes(ws.ssl);
+        }
+    }
+    else {
+        _ws_drop(ws);
+    }
+    FetchOptions_free(&d.o);
+    String_free(&d.up.headers);
+    Bytes_free(&d.up.rest);
+    String_free(&d.url);
+    String_free(&d.key);
+    String_free(&d.offered);
+    Response_free(&d.r);
+    free((*void)d);
+    return rc;
+}
+
+#ifdef ESKIU_FETCH_NO_TLS
+void _ws_moving_writes(*void ssl) {}
+#else
+void _ws_moving_writes(*void ssl) {
+    _ftls_call_ilp(_ftls_sym("SSL_ctrl"), ssl, 33, 3, null);
+}
+#endif
+
+// Open a WebSocket to `url` (ws:// or wss://) with the options in `o` (see the top of the
+// file): 0, or a FETCH_ERR_* code. ws.status has the server's HTTP status when it refused.
+int ws_connect_with(string url, FetchOptions* o, WebSocket* out) {
+    _WsDial* d = _ws_dial_new(url, o, out);
+    if (d.url.len == 0) {
+        Response_init(&d.r);
+        return _ws_dial_done(d, out, _fetch_fail(FETCH_ERR_URL, "a WebSocket URL starts with ws:// or wss://"));
+    }
+    const int rc = fetch_with(d.url.cstr(), &d.o, &d.r);
+    return _ws_dial_done(d, out, rc);
+}
+
+// Open a WebSocket to `url` with the default options.
+int ws_connect(string url, WebSocket* out) {
+    return ws_connect_with(url, null, out);
+}
+
+// 1 if the request asks for a WebSocket.
+int ws_is_upgrade(HttpReq* r) {
+    let v: String;
+    String_init(&v, 32);
+    defer String_free(&v);
+    return _ws_header(&r.headers, "upgrade", &v) == 1 && _ws_list_has(v.cstr(), "websocket", true) == 1 ? 1 : 0;
+}
+
+// Answer the request `r`, read from `fd`, by opening a WebSocket with the client. `protocol`
+// is the subprotocol chosen, or "". From then on `out` owns fd, whatever the result: a request
+// that is not a valid handshake gets a 400 (or 426) and FETCH_ERR_REQUEST.
+int ws_accept(int fd, HttpReq* r, string protocol, WebSocket* out) {
+    _ws_init(out);
+    out.fd = fd;
+    out.server = 1;
+    let key: String;
+    String_init(&key, 32);
+    defer String_free(&key);
+    let v: String;
+    String_init(&v, 32);
+    defer String_free(&v);
+    let b: String;
+    String_init(&b, 256);
+    defer String_free(&b);
+    uint8[32] raw;
+    const bool keyed = _ws_header(&r.headers, "sec-websocket-key", &key) == 1 && key.len == 24
+                    && base64_decode((*uint8)key.data, 24, &raw[0]) == 16;
+    const bool asked = ws_is_upgrade(r) == 1 && String_eq_cstr(&r.method, "GET") == 1
+                    && _ws_header(&r.headers, "connection", &v) == 1 && _ws_list_has(v.cstr(), "upgrade", true) == 1;
+    const bool version = _ws_header(&r.headers, "sec-websocket-version", &v) == 1 && String_eq_cstr(&v, "13") == 1;
+    if (!keyed || !asked || !version) {
+        string no = keyed && asked
+            ? "HTTP/1.1 426 Upgrade Required\r\nSec-WebSocket-Version: 13\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+            : "HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+        net_send_str(fd, no);
+        _ws_drop(out);
+        return _fetch_fail(FETCH_ERR_REQUEST, "not a WebSocket handshake");
+    }
+    _ws_accept_for(key.cstr(), &v);
+    String_append(&b, "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ");
+    String_append(&b, v.cstr());
+    if (protocol != null && protocol[0] != 0) {
+        if (_http_field_ok("Sec-WebSocket-Protocol", protocol) == 0) {
+            _ws_drop(out);
+            return _fetch_fail(FETCH_ERR_REQUEST, "an invalid subprotocol");
+        }
+        String_append(&b, "\r\nSec-WebSocket-Protocol: ");
+        String_append(&b, protocol);
+        String_append(&out.protocol, protocol);
+    }
+    String_append(&b, "\r\n\r\n");
+    net_set_nonblocking(fd);
+    _net_nosigpipe(fd);
+    out.status = 101;
+    out.ended = 0;
+    out.close_sent = 0;
+    Bytes_append_raw(&out.outbox, (*uint8)b.data, b.len);
+    return _ws_flush_wait(out);
+}
+
+// ── Blocking ─────────────────────────────────────────────────────────────────
+
+int _ws_flush_wait(WebSocket* ws) {
+    const int64 deadline = net_deadline(ws.timeout_ms);
+    int rc = _ws_flush(ws);
+    while (rc > 0) {
+        const int w = net_wait_ready(ws.fd, rc == _FETCH_WANT_WRITE ? 1 : 0, deadline);
+        if (w == NET_TIMED_OUT) {
+            return _ws_timed_out(ws.timeout_ms, "sending a message");
+        }
+        rc = w < 0 ? _ws_lost(ws, "sending a message") : _ws_flush(ws);
+    }
+    return rc;
+}
+
+// Whether a message can be queued: 0, or the error.
+int _ws_can_send(WebSocket* ws, int kind, *uint8 data, int64 n) {
+    if (WebSocket_is_open(ws) == 0) {
+        return _fetch_fail(FETCH_ERR_IO, "the WebSocket is closed");
+    }
+    if (kind != WS_TEXT && kind != WS_BINARY) {
+        return _fetch_fail(FETCH_ERR_REQUEST, "a message is WS_TEXT or WS_BINARY");
+    }
+    if (kind == WS_TEXT && utf8_valid((string)data, n) == 0) {
+        return _fetch_fail(FETCH_ERR_REQUEST, "a text message must be UTF-8");
+    }
+    return 0;
+}
+
+// Send a message of `n` bytes, WS_TEXT or WS_BINARY: 0, or a FETCH_ERR_* code. After
+// FETCH_ERR_TIMEOUT the message stays queued and goes with the next call.
+int WebSocket_send(WebSocket* self, int kind, *uint8 data, int64 n) {
+    const int rc = _ws_can_send(self, kind, data, n);
+    if (rc < 0) {
+        return rc;
+    }
+    _ws_put_frame(self, kind, data, n);
+    return _ws_flush_wait(self);
+}
+
+// Send the text `s`.
+int WebSocket_send_text(WebSocket* self, string s) {
+    return WebSocket_send(self, WS_TEXT, (*uint8)s, strlen(s));
+}
+
+// Send a ping, which keeps the connection in use through proxies that drop idle ones.
+int WebSocket_ping(WebSocket* self) {
+    if (WebSocket_is_open(self) == 0) {
+        return _fetch_fail(FETCH_ERR_IO, "the WebSocket is closed");
+    }
+    _ws_put_frame(self, _WS_PING, null, 0);
+    return _ws_flush_wait(self);
+}
+
+// Wait for the next message, up to `timeout_ms` (0 = no limit): 1 with it in `m`, 0 once the
+// connection was closed (see close_code), or a FETCH_ERR_* code. After FETCH_ERR_TIMEOUT the
+// connection is still open.
+int WebSocket_receive(WebSocket* self, WsMessage* m, int64 timeout_ms) {
+    const int64 deadline = net_deadline(timeout_ms);
+    while (true) {
+        const int rc = _ws_step(self, m);
+        if (rc < 0 || rc >= _WS_GOT) {
+            return rc < 0 ? rc : rc == _WS_GOT ? 1 : 0;
+        }
+        const int w = net_wait_ready(self.fd, rc == _FETCH_WANT_WRITE ? 1 : 0, _ws_receive_until(self, deadline));
+        if (w == NET_TIMED_OUT && deadline != 0 && time_monotonic_ms() >= deadline) {
+            return _ws_timed_out(timeout_ms, "waiting for a message");
+        }
+        if (w < 0 && w != NET_TIMED_OUT) {
+            return _ws_lost(self, "waiting for a message");
+        }
+    }
+    return 0;
+}
+
+// Queue the close asked for: 0, or FETCH_ERR_REQUEST for a code or reason a frame cannot have.
+int _ws_begin_close(WebSocket* ws, int code, string reason) {
+    if (_ws_code_ok(code) == 0 || strlen(reason) > 123 || utf8_valid(reason, strlen(reason)) == 0) {
+        return _fetch_fail(FETCH_ERR_REQUEST, "an invalid close code, or a reason over 123 bytes or not UTF-8");
+    }
+    _ws_put_close(ws, code, reason);
+    return 0;
+}
+
+const int64 _WS_CLOSE_MS = 3000;   // how long the peer has to answer a close
+
+// Close the connection: tell the peer (WS_CLOSE_NORMAL and "" when there is nothing to
+// explain), give it up to 3 seconds to answer, dropping the messages it still sends, and close
+// the socket. 0, or FETCH_ERR_REQUEST when the code or the reason cannot be sent.
+int WebSocket_close(WebSocket* self, int code, string reason) {
+    const int rc = _ws_begin_close(self, code, reason);
+    if (rc < 0) {
+        return rc;
+    }
+    let m: WsMessage;
+    WsMessage_init(&m);
+    const int64 deadline = net_deadline(_WS_CLOSE_MS);
+    while (self.ended == 0) {
+        const int64 left = deadline - time_monotonic_ms();
+        if (left <= 0 || WebSocket_receive(self, &m, left) != 1) {
+            break;
+        }
+    }
+    WsMessage_free(&m);
+    _ws_drop(self);
+    return 0;
+}

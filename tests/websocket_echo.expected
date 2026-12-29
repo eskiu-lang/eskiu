@@ -1,0 +1,21 @@
+connect 0 status 101 protocol [chat.v2] open 1
+receive 1 kind 1 [hola ñ]
+binary 0: 0 1 same 1
+binary 125: 0 1 same 1
+binary 126: 0 1 same 1
+binary 65535: 0 1 same 1
+binary 65536: 0 1 same 1
+binary 3000000: 0 1 same 1
+nothing to receive: -4 open 1
+bad text: -10, bad code: -10
+server: closed 1000 [done]
+close 0 code 1000 send after: -6
+receive 0 code 4001 [see you] again 0
+ws://127.0.0.1:18450/no: -7 status 403 (the server answered 403 instead of opening a WebSocket)
+http://127.0.0.1:18450/: -1 status 0 (a WebSocket URL starts with ws:// or wss://)
+async connect 0
+async receive 1 2000000 bytes, second 0
+async sent 0, then 1 [after]
+async timeout -4
+server: closed 1001 [leaving]
+async close 0 code 1001

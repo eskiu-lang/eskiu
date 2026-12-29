@@ -1,0 +1,121 @@
+// websocket.esk: WebSocket connections (RFC 6455), blocking and async: a client for ws:// and
+// wss:// URLs, and the server's side of a connection.
+//
+//   import <websocket>;
+//   let ws: WebSocket;
+//   defer WebSocket_free(&ws);
+//   if (ws_connect("wss://example.com/live", &ws) != 0) {
+//       printf("error: %s\n", fetch_last_error());
+//       return 1;
+//   }
+//   WebSocket_send_text(&ws, "hello");
+//   let m: WsMessage;  WsMessage_init(&m);
+//   defer WsMessage_free(&m);
+//   while (WebSocket_receive(&ws, &m, 0) == 1) {
+//       printf("%s\n", WsMessage_text(&m));
+//   }
+//
+// The handshake is a <fetch> request, so ws_connect_with takes its FetchOptions: headers
+// (Authorization, Cookie, Origin), timeout_ms for the handshake and for each send, verify_tls
+// and ca_file, and max_body, the longest message accepted (64 MiB). The method, the body and
+// the redirects do not apply. Subprotocols go in a "Sec-WebSocket-Protocol" header, separated
+// by commas; ws.protocol is the one the server chose. wss:// needs OpenSSL as https:// does.
+// Extensions (compression) are not offered.
+//
+// Functions return 0 or a negative FETCH_ERR_* code, with the reason in fetch_last_error().
+// WebSocket_receive returns 1 with a message and 0 once the connection was closed, with
+// ws.close_code and ws.close_reason. Pings are answered and pongs passed over inside it, so a
+// connection answers its peer only while the program receives.
+//
+// A server takes the connection after it read the request:
+//
+//   let r: HttpReq;  HttpReq_init(&r);
+//   if (http_recv(fd, &r, 0) == 0 && ws_is_upgrade(&r) == 1) {
+//       let ws: WebSocket;
+//       if (ws_accept(fd, &r, "", &ws) == 0) { ... }      // ws owns fd now
+//       WebSocket_free(&ws);
+//   }
+//
+// Browsers let any page open a WebSocket to any server: one that trusts cookies must check the
+// request's Origin header before it accepts.
+//
+// ws_connect_async, WebSocket_receive_async and WebSocket_send_async are the same over an
+// <eventloop>; one receive and any number of sends may be in progress at once. A WebSocket is
+// not locked: use it from one thread at a time.
+
+import <mem>;
+import <string>;
+import <bytes>;
+import <base64>;
+import <hash>;
+import <random>;
+import <utf8>;
+import <net>;
+import <http>;
+import <fetch>;
+import <time>;
+import <future>;
+import <eventloop>;
+import <net_async>;
+
+const int WS_TEXT = 1;
+const int WS_BINARY = 2;
+
+// Why a connection closed (ws.close_code). An application's own codes are 4000 to 4999.
+const int WS_CLOSE_NORMAL = 1000;
+const int WS_CLOSE_GOING_AWAY = 1001;
+const int WS_CLOSE_PROTOCOL = 1002;
+const int WS_CLOSE_NO_CODE = 1005;    // the peer gave none (never sent)
+const int WS_CLOSE_LOST = 1006;    // the connection ended without a close (never sent)
+const int WS_CLOSE_BAD_TEXT = 1007;
+const int WS_CLOSE_POLICY = 1008;
+const int WS_CLOSE_TOO_BIG = 1009;
+
+// A message received: text (valid UTF-8) or binary.
+struct WsMessage {
+    int kind;      // WS_TEXT or WS_BINARY
+    Bytes data;
+}
+
+// An empty message, for WebSocket_receive to fill, as many times as wanted.
+void WsMessage_init(WsMessage* self) {
+    self.kind = WS_TEXT;
+    Bytes_init(&self.data, 64);
+}
+
+// Release the message's bytes.
+void WsMessage_free(WsMessage* self) {
+    Bytes_free(&self.data);
+}
+
+// The message as a string, valid until the next receive into it.
+string WsMessage_text(WsMessage* self) {
+    return (string)Bytes_cstr(&self.data);
+}
+
+struct WebSocket {
+    int status;           // the handshake's HTTP status: 101 once open
+    String protocol;         // the subprotocol agreed on, or ""
+    int close_code;       // once closed: the peer's code, or WS_CLOSE_LOST
+    String close_reason;
+    int64 max_message;      // the longest message accepted, in bytes
+    int64 timeout_ms;       // the limit of each send (0 = none)
+    // The connection.
+    int fd;
+    *void ctx;
+    *void ssl;
+    int server;           // 1: this side answers, so it does not mask
+    int ended;            // 1: nothing more will be received
+    int close_sent;
+    int flushing;         // 1 while a send_async writes
+    Bytes inbox;            // received, not parsed yet from in_at
+    int64 in_at;
+    Bytes outbox;           // queued, not sent yet from out_at
+    int64 out_at;
+    Bytes parts;            // the fragments of a message in progress
+    int parts_kind;
+}
+
+import "_websocket/frames.esk";
+import "_websocket/connection.esk";
+import "_websocket/async.esk";

@@ -1,0 +1,204 @@
+// _websocket/frames.esk: writing and parsing frames (part of websocket.esk, imported in order)
+
+const int _WS_CONT = 0;
+const int _WS_CLOSE = 8;
+const int _WS_PING = 9;
+const int _WS_PONG = 10;
+
+// What a step gives beside an error (< 0) and _FETCH_WANT_READ / _FETCH_WANT_WRITE.
+const int _WS_GOT = 20;    // a message, or bytes
+const int _WS_ENDED = 21;
+const int _WS_MORE = 22;    // more bytes are needed
+
+// Queue a whole frame of `n` bytes; a client masks it with a new random key.
+void _ws_put_frame(WebSocket* ws, int op, *uint8 data, int64 n) {
+    Bytes* b = &ws.outbox;
+    Bytes_reserve(b, n + 14);
+    const uint8 mask_bit = ws.server == 1 ? (uint8)0 : (uint8)128;
+    Bytes_push(b, (uint8)(128 | op));
+    if (n < 126) {
+        Bytes_push(b, (uint8)n | mask_bit);
+    }
+    else if (n < 65536) {
+        Bytes_push(b, (uint8)126 | mask_bit);
+        Bytes_push(b, (uint8)(n >> 8));
+        Bytes_push(b, (uint8)(n & 255));
+    }
+    else {
+        Bytes_push(b, (uint8)127 | mask_bit);
+        for (int s = 56; s >= 0; s -= 8) {
+            Bytes_push(b, (uint8)((n >> s) & 255));
+        }
+    }
+    if (ws.server == 1) {
+        Bytes_append_raw(b, data, n);
+        return;
+    }
+    uint8[4] key;
+    random_bytes(&key[0], 4);
+    Bytes_append_raw(b, &key[0], 4);
+    const int64 at = b.len;
+    Bytes_append_raw(b, data, n);
+    *uint8 p = b.data + at;
+    for (int64 i = 0; i < n; i++) {
+        p[i] = p[i] ^ key[(int)(i & 3)];
+    }
+}
+
+// Queue a close frame, once (code WS_CLOSE_NO_CODE: an empty one).
+void _ws_put_close(WebSocket* ws, int code, string reason) {
+    if (ws.close_sent == 1) {
+        return;
+    }
+    ws.close_sent = 1;
+    let b: Bytes;
+    Bytes_init(&b, 128);
+    if (code != WS_CLOSE_NO_CODE) {
+        Bytes_push(&b, (uint8)(code >> 8));
+        Bytes_push(&b, (uint8)(code & 255));
+        Bytes_append_raw(&b, (*uint8)reason, strlen(reason));
+    }
+    _ws_put_frame(ws, _WS_CLOSE, b.data, b.len);
+    Bytes_free(&b);
+}
+
+// 1 if `code` may be in a close frame.
+int _ws_code_ok(int code) {
+    return (code >= 1000 && code <= 1003) || (code >= 1007 && code <= 1014) || (code >= 3000 && code <= 4999) ? 1 : 0;
+}
+
+// The peer broke the protocol or a limit: tell it why, and end.
+int _ws_fail(WebSocket* ws, int code, int err, string why) {
+    _ws_put_close(ws, code, why);
+    ws.ended = 1;
+    ws.close_code = code;
+    String_clear(&ws.close_reason);
+    String_append(&ws.close_reason, why);
+    _fetch_fail(err, "WebSocket: ");
+    String_append(_fetch_errp(), why);
+    return err;
+}
+
+int _ws_bad(WebSocket* ws, string why) {
+    return _ws_fail(ws, WS_CLOSE_PROTOCOL, FETCH_ERR_RESPONSE, why);
+}
+
+// A close frame of `n` bytes: keep its code and reason, answer it, and end.
+int _ws_on_close(WebSocket* ws, *uint8 p, int64 n) {
+    if (n == 1) {
+        return _ws_bad(ws, "a close frame of one byte");
+    }
+    int code = WS_CLOSE_NO_CODE;
+    if (n >= 2) {
+        code = ((int)p[0] << 8) | (int)p[1];
+        if (_ws_code_ok(code) == 0) {
+            return _ws_bad(ws, "an invalid close code");
+        }
+        if (utf8_valid((string)(p + 2), n - 2) == 0) {
+            return _ws_fail(ws, WS_CLOSE_BAD_TEXT, FETCH_ERR_RESPONSE, "a close reason that is not UTF-8");
+        }
+    }
+    ws.close_code = code;
+    String_clear(&ws.close_reason);
+    if (n > 2) {
+        String_append_bytes(&ws.close_reason, (*char)(p + 2), n - 2);
+    }
+    _ws_put_close(ws, code, "");
+    ws.ended = 1;
+    return _WS_ENDED;
+}
+
+// Take the frames in ws.inbox: _WS_GOT with a whole message in `m`, _WS_MORE when it needs more
+// bytes, _WS_ENDED at a close, or an error.
+int _ws_parse(WebSocket* ws, WsMessage* m) {
+    while (true) {
+        const int64 have = ws.inbox.len - ws.in_at;
+        *uint8 b = ws.inbox.data + ws.in_at;
+        if (have < 2) {
+            return _WS_MORE;
+        }
+        const int op = (int)(b[0] & 15);
+        const bool fin = (b[0] & 128) != 0;
+        const bool masked = (b[1] & 128) != 0;
+        int64 n = (int64)(b[1] & 127);
+        int64 head = 2;
+        if ((b[0] & 112) != 0) {
+            return _ws_bad(ws, "a frame with reserved bits");
+        }
+        if ((op > WS_BINARY && op < _WS_CLOSE) || op > _WS_PONG) {
+            return _ws_bad(ws, "an unknown kind of frame");
+        }
+        if (op >= _WS_CLOSE && (!fin || n > 125)) {
+            return _ws_bad(ws, "a control frame in parts or too long");
+        }
+        if (masked != (ws.server == 1)) {
+            return _ws_bad(ws, masked ? "a masked frame from the server" : "an unmasked frame from the client");
+        }
+        if (op == _WS_CONT && ws.parts_kind == 0) {
+            return _ws_bad(ws, "a continuation of no message");
+        }
+        if ((op == WS_TEXT || op == WS_BINARY) && ws.parts_kind != 0) {
+            return _ws_bad(ws, "a message inside another");
+        }
+        if (n >= 126) {
+            const int wide = n == 126 ? 2 : 8;
+            head += wide;
+            if (have < head) {
+                return _WS_MORE;
+            }
+            if (wide == 8 && (b[2] & 128) != 0) {
+                return _ws_bad(ws, "an invalid length");
+            }
+            n = 0;
+            for (int i = 0; i < wide; i++) {
+                n = (n << 8) | (int64)b[2 + i];
+            }
+        }
+        if (op < _WS_CLOSE && n > ws.max_message - ws.parts.len) {
+            return _ws_fail(ws, WS_CLOSE_TOO_BIG, FETCH_ERR_TOO_LARGE, "a message over the limit");
+        }
+        const int64 key = head;
+        if (masked) {
+            head += 4;
+        }
+        if (have < head || have - head < n) {
+            return _WS_MORE;
+        }
+        *uint8 p = b + head;
+        if (masked) {
+            for (int64 i = 0; i < n; i++) {
+                p[i] = p[i] ^ b[key + (i & 3)];
+            }
+        }
+        ws.in_at += head + n;
+        if (op == _WS_CLOSE) {
+            return _ws_on_close(ws, p, n);
+        }
+        if (op == _WS_PING && ws.close_sent == 0) {
+            // A peer that pings and never reads does not make the queue grow.
+            if (ws.outbox.len - ws.out_at < 65536) {
+                _ws_put_frame(ws, _WS_PONG, p, n);
+            }
+        }
+        if (op >= _WS_CLOSE) {
+            continue;
+        }
+        if (op != _WS_CONT) {
+            ws.parts_kind = op;
+        }
+        Bytes_append_raw(&ws.parts, p, n);
+        if (!fin) {
+            continue;
+        }
+        m.kind = ws.parts_kind;
+        ws.parts_kind = 0;
+        m.data.len = 0;
+        Bytes_append_raw(&m.data, ws.parts.data, ws.parts.len);
+        ws.parts.len = 0;
+        if (m.kind == WS_TEXT && utf8_valid((string)m.data.data, m.data.len) == 0) {
+            return _ws_fail(ws, WS_CLOSE_BAD_TEXT, FETCH_ERR_RESPONSE, "a text that is not UTF-8");
+        }
+        return _WS_GOT;
+    }
+    return _WS_MORE;
+}

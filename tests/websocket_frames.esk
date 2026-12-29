@@ -1,0 +1,128 @@
+// <websocket>: what a server does with raw bytes from a client. The handshake of RFC 6455
+// section 1.3, messages in fragments with a ping between them, bytes that arrive one by one,
+// and every way to break the protocol, each answered with its close code.
+import <websocket>;
+extern int printf(string fmt, ...);
+
+int g_lfd;
+
+// Bytes from a client: the payload is masked with 1, 2, 3, 4.
+void frame(Bytes* b, int first, string data, int64 n) {
+    Bytes_push(b, (uint8)first);
+    Bytes_push(b, (uint8)(128 | n));
+    for (i in 0..4) { Bytes_push(b, (uint8)(i + 1)); }
+    for (int64 i = 0; i < n; i++) { Bytes_push(b, (uint8)data[i] ^ (uint8)((i & 3) + 1)); }
+}
+
+// Send `b` on a new connection, `step` bytes at a time, and print what the server receives
+// and what the client is told.
+void play(string what, Bytes* b, int64 step) {
+    const int c = net_tcp_connect("127.0.0.1", 18451);
+    net_send_str(c, "GET /chat HTTP/1.1\r\nHost: server.example.com\r\nUpgrade: websocket\r\nConnection: keep-alive, Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n");
+    const int fd = net_accept(g_lfd);
+    let r: HttpReq;  HttpReq_init(&r);
+    http_recv(fd, &r, 0);
+    let ws: WebSocket;
+    ws_accept(fd, &r, "", &ws);
+    HttpReq_free(&r);
+    ws.max_message = 20;
+    uint8[512] back;
+    int64 n = net_recv(c, (*void)&back[0], 511);
+    back[n] = 0;
+    if (strcmp(what, "handshake") == 0) { printf("%s", (string)&back[0]); }
+    printf("%s:", what);
+    let m: WsMessage;  WsMessage_init(&m);
+    int rc = -4;
+    int64 at = 0;
+    while (rc == -4 && at < b.len) {
+        const int64 k = b.len - at < step ? b.len - at : step;
+        net_send(c, (*void)(b.data + at), k);
+        at += k;
+        rc = WebSocket_receive(&ws, &m, step < b.len ? 2 : 200);
+        while (rc == 1) {
+            printf(" message %d [%s]", m.kind, WsMessage_text(&m));
+            rc = WebSocket_receive(&ws, &m, 20);
+        }
+    }
+    printf(" result %d code %d\n", rc, ws.close_code);
+    WebSocket_free(&ws);
+    if (rc != -4) {
+        // The close the client gets, or the pong.
+        printf("  back:");
+        while (net_recv(c, (*void)&back[0], 1) == 1) {
+            if (back[0] >= 32 && back[0] < 127) { printf("%c", (int)back[0]); }
+            else { printf("<%d>", (int)back[0]); }
+        }
+        printf("\n");
+    }
+    WsMessage_free(&m);
+    net_close(c);
+    b.len = 0;
+}
+
+int main() {
+    g_lfd = net_tcp_listen((uint16)18451);
+    let b: Bytes;  Bytes_init(&b, 64);
+    defer Bytes_free(&b);
+    play("handshake", &b, 100);
+    frame(&b, 1, "Hel", 3);  frame(&b, 137, "p", 1);  frame(&b, 0, "", 0);  frame(&b, 128, "lo", 2);
+    frame(&b, 136, "\x03\xe8" "bye", 5);
+    play("fragments and a ping", &b, 100);
+    frame(&b, 129, "one", 3);  frame(&b, 130, "two", 3);  frame(&b, 136, "", 0);
+    play("byte by byte", &b, 1);
+    frame(&b, 193, "x", 1);
+    play("reserved bit", &b, 100);
+    frame(&b, 131, "x", 1);
+    play("unknown kind", &b, 100);
+    frame(&b, 9, "x", 1);
+    play("ping in parts", &b, 100);
+    frame(&b, 128, "x", 1);
+    play("continuation of nothing", &b, 100);
+    frame(&b, 1, "x", 1);  frame(&b, 129, "y", 1);
+    play("message inside another", &b, 100);
+    Bytes_push(&b, (uint8)129);  Bytes_push(&b, (uint8)1);  Bytes_push(&b, (uint8)65);
+    play("not masked", &b, 100);
+    frame(&b, 129, "caf\xc3", 4);
+    play("bad text", &b, 100);
+    // The two bytes of a letter in two fragments are one valid text.
+    frame(&b, 1, "caf\xc3", 4);  frame(&b, 128, "\xa9", 1);  frame(&b, 136, "\x0f\xa0", 2);
+    play("letter in two fragments", &b, 100);
+    frame(&b, 1, "0123456789", 10);  frame(&b, 128, "0123456789a", 11);
+    play("too long in fragments", &b, 100);
+    // Only the header of a message of 2^62 bytes: refused before it arrives.
+    Bytes_push(&b, (uint8)130);  Bytes_push(&b, (uint8)255);  Bytes_push(&b, (uint8)64);
+    for (i in 0..7) { Bytes_push(&b, (uint8)0); }
+    play("huge length", &b, 100);
+    Bytes_push(&b, (uint8)130);
+    for (i in 0..9) { Bytes_push(&b, (uint8)255); }
+    play("negative length", &b, 100);
+    frame(&b, 136, "x", 1);
+    play("close of one byte", &b, 100);
+    frame(&b, 136, "\x03\xed", 2);
+    play("close with 1005", &b, 100);
+
+    // Requests that are not a handshake.
+    string[3] bad = {
+        "GET / HTTP/1.1\r\nHost: a\r\n\r\n",
+        "GET / HTTP/1.1\r\nHost: a\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: short\r\nSec-WebSocket-Version: 13\r\n\r\n",
+        "GET / HTTP/1.1\r\nHost: a\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 8\r\n\r\n"};
+    for (i in 0..3) {
+        const int c = net_tcp_connect("127.0.0.1", 18451);
+        net_send_str(c, bad[i]);
+        let r: HttpReq;  HttpReq_init(&r);
+        const int fd = net_accept(g_lfd);
+        http_recv(fd, &r, 0);
+        let ws: WebSocket;
+        const int up = ws_is_upgrade(&r);
+        const int rc = ws_accept(fd, &r, "", &ws);
+        uint8[256] back;
+        const int64 n = net_recv(c, (*void)&back[0], 12);
+        back[n] = 0;
+        printf("upgrade %d accept %d: %s\n", up, rc, (string)&back[0]);
+        WebSocket_free(&ws);
+        HttpReq_free(&r);
+        net_close(c);
+    }
+    net_close(g_lfd);
+    return 0;
+}
