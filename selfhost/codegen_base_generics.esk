@@ -52,12 +52,43 @@ string cg_mangle(string s) {
     return (string)buf;
 }
 
+// 1 if an identifier run of `t` is named in `subs`. Most spellings have none, and this
+// allocates nothing.
+int cg_names_any(string t, List<CgSub>* subs) {
+    int m = List_len<CgSub>(subs);
+    int i = 0;
+    while (t[i] != 0) {
+        int s = i;
+        while (ast_df_ident_char((int)t[i]) == 1) {
+            i = i + 1;
+        }
+        if (i == s) {
+            i = i + 1;
+            continue;
+        }
+        for (k in 0..m) {
+            string p = subs.data[k].param;
+            int j = 0;
+            while (j < i - s && p[j] == t[s + j]) {
+                j = j + 1;
+            }
+            if (j == i - s && p[j] == 0) {
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
 // Replace each identifier run of `t` named in `subs` by its spelling (*changed = 1 when
 // one was), keeping the grouping of a pointer to, or an array of, an array or slice
 // spelling: a star before one goes after it (`*T`, T = int[3], is `int[3]*`) and extra
 // dimensions go in front of its own (`T[2]`, T = int[], is `int[2][]`). Shared by the
 // generic substitution (cg_apply_sub) and alias expansion (cg_dealias_d).
 string cg_subst_ids(string t, List<CgSub>* subs, int* changed) {
+    if (cg_names_any(t, subs) == 0) {
+        return t;
+    }
     int n = 0;
     while (t[n] != 0) {
         n = n + 1;

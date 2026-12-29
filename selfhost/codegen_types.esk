@@ -14,6 +14,8 @@ void cg_deftype(Codegen* g, string name, string body) {
     d.param = name;
     d.arg = body;
     List_push<CgSub>(&g.tydefs, d);
+    List_push<int>(&g.tydef_sz, -1);
+    List_push<int>(&g.tydef_al, 0);
     NameIdx_push(&g.tydefs_ix, name);
     String_append(&g.globals, "%");
     String_append(&g.globals, name);
@@ -118,20 +120,32 @@ int cg_ll_fields(Codegen* g, string s, int* pos, int* al, int pk) {
 
 // Layout of the named type `%name`, emitting its (pending) declaration first if needed.
 int cg_ll_named(Codegen* g, string name, int* al) {
-    string body = cg_tydef_body(g, name);
-    if (body[0] == 0) {
+    int i = NameIdx_first(&g.tydefs_ix, name);
+    if (i < 0) {
         *DeclNode d = cg_find_tydecl(g, name);
         if (d != null) {
             cg_emit_tydecl(g, d);
-            body = cg_tydef_body(g, name);
+            i = NameIdx_first(&g.tydefs_ix, name);
         }
     }
+    string body = i < 0 ? "" : List_get<CgSub>(&g.tydefs, i).arg;
     if (body[0] == 0) {
+        g.ty_unknown = g.ty_unknown + 1;
         al[0] = 8;
         return 8;
     }
+    if (List_get<int>(&g.tydef_sz, i) >= 0) {
+        al[0] = List_get<int>(&g.tydef_al, i);
+        return List_get<int>(&g.tydef_sz, i);
+    }
     int p = 0;
-    return cg_ll_layout(g, body, &p, al);
+    int unknown = g.ty_unknown;
+    int sz = cg_ll_layout(g, body, &p, al);
+    if (g.ty_unknown == unknown) {
+        List_set<int>(&g.tydef_sz, i, sz);
+        List_set<int>(&g.tydef_al, i, al[0]);
+    }
+    return sz;
 }
 
 // Size of the LLVM type starting at s[*pos] (advancing past it); its ABI alignment → *al.

@@ -264,6 +264,9 @@ struct Codegen {
     int thk_i;
     String entry_buf;        // local allocas for the fn/lambda being emitted, hoisted to entry
     string bf_vol;           // "volatile " while a bitfield access goes through a volatile root
+    List<int> tydef_sz;      // the size of each tydefs entry once computed, else -1
+    List<int> tydef_al;      // its alignment
+    int ty_unknown;          // times a layout met a type without a body yet
     List<CgSub> tydefs;      // emitted named LLVM types: name (no '%') → body text ("{ i32, ptr }")
     List<CgSub> caligns;     // C alignment (decimal) of a named type LLVM sees as less aligned
     int gcc_bitfields;     // SysV x86-64 GCC unnamed bitfield classification

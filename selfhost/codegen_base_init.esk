@@ -135,6 +135,9 @@ void cg_init(Codegen* g) {
     List_init<*DeclNode>(&g.gstructs, 8);
     List_init<*DeclNode>(&g.genums, 4);
     List_init<CgSub>(&g.tydefs, 16);
+    List_init<int>(&g.tydef_sz, 16);
+    List_init<int>(&g.tydef_al, 16);
+    g.ty_unknown = 0;
     List_init<CgSub>(&g.caligns, 4);
     List_init<CgUData>(&g.udata, 4);
     List_init<string>(&g.unnamed_tys, 4);
