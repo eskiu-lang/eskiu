@@ -153,7 +153,14 @@ bool TypeChecker::check(Program* program) {
             }
             if (funcDecl->body) definedFnBodies.insert(funcDecl->name);   // two: checkTopLevelNames
             defineFunction(funcDecl->name, sigRet, paramTypes);
-            functionParamEscaping[funcDecl->name] = funcDecl->paramEscaping;
+            std::vector<bool>& escaping = functionParamEscaping[funcDecl->name];
+            escaping = funcDecl->paramEscaping;
+            if (funcDecl->isAsync) {
+                // The frame keeps a closure after the call returns.
+                escaping.resize(funcDecl->params.size(), false);
+                for (size_t i = 0; i < funcDecl->params.size(); ++i)
+                    if (ty::Type::parse(funcDecl->params[i].first).isFn()) escaping[i] = true;
+            }
             if (funcDecl->mustUse) mustUseFuncs.insert(funcDecl->name);
             noteFormatFunction(funcDecl->name, funcDecl->params);
             // Operator overload: index it by op so `a op b` resolves by operand types
@@ -234,6 +241,7 @@ bool TypeChecker::check(Program* program) {
 
     // Second pass: type check all declarations
     for (const auto& decl : program->declarations) {
+        if (keptBodies.count(decl.get())) continue;
         curFile = decl->sourceFile;
         posCtx = decl.get();
         auto* sm = nodeCast<FunctionDecl>(decl.get());
@@ -272,6 +280,17 @@ bool TypeChecker::check(Program* program) {
     }
 
     return !hasErrors;
+}
+
+bool TypeChecker::checkLowered(Program* program, const TypeChecker& first, std::set<const Decl*> kept) {
+    keptBodies = std::move(kept);
+    if (!check(program)) return false;
+    if (keptBodies.empty()) return true;
+    // What this run found wins: the lowering's own code is new to `first`.
+    expressionTypes.insert(first.expressionTypes.begin(), first.expressionTypes.end());
+    expressionTypes.nodes.insert(expressionTypes.nodes.end(), first.expressionTypes.nodes.begin(), first.expressionTypes.nodes.end());
+    templateInstanceArgs.insert(first.templateInstanceArgs.begin(), first.templateInstanceArgs.end());
+    return true;
 }
 
 // Top-level names share one namespace: a function, global variable, struct/union, enum,

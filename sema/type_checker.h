@@ -50,6 +50,11 @@ public:
     // Main entry point
     bool check(Program* program);
 
+    // Checks a program the async lowering rewrote, `first` having checked it before:
+    // `kept` are the functions the lowering left as they were, whose bodies are not checked
+    // again and keep the types `first` found.
+    bool checkLowered(Program* program, const TypeChecker& first, std::set<const Decl*> kept);
+
     // Get inferred type of an expression
     std::string getExpressionType(Expr* expr);
 
@@ -711,6 +716,7 @@ private:
 
     // Cache for expression types
     ExprTypes expressionTypes;
+    std::set<const Decl*> keptBodies;   // checkLowered: declared, not checked again
 
     // Capture detection: when non-empty, we are inside a lambda body.
     // Each entry is the set of (name, type) pairs captured so far.

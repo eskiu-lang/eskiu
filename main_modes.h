@@ -90,6 +90,20 @@ static bool programHasAsync(const Program* program) {
     return false;
 }
 
+// The functions the async lowering leaves as they are, which the second check skips
+// (TypeChecker::checkLowered). None when an async function is generic: its lowered code is a
+// template, checked at the calls, which are in the other functions.
+static std::set<const Decl*> notLowered(const Program* program) {
+    std::set<const Decl*> kept;
+    for (const auto& decl : program->declarations) {
+        auto* fd = nodeCast<const FunctionDecl>(decl.get());
+        if (!fd) continue;
+        if (fd->isAsync && !fd->typeParams.empty()) return {};
+        if (!fd->isAsync && fd->body) kept.insert(fd);
+    }
+    return kept;
+}
+
 // Test codegen: tokenize, parse, generate LLVM IR, and print it
 static int testCodegen(const std::string& filename) {
     auto program = loadProgram(allInputs(), std::string(TargetTriple), Freestanding);
@@ -114,11 +128,12 @@ static int testCodegen(const std::string& filename) {
         std::unique_ptr<TypeChecker> postOwn;
         TypeChecker* post = &tc;
         if (programHasAsync(program.get())) {
+            std::set<const Decl*> kept = notLowered(program.get());
             AsyncTransform(&tc.expressionTypeMap(), &tc.instanceArgsMap(), &tc.instanceExprTypeMap()).run(program.get());
             postOwn = std::make_unique<TypeChecker>();
             TypeChecker& postTc = *postOwn;
             postTc.targetTriple = std::string(TargetTriple); postTc.warnDeprecated = false; postTc.warnDefaults = false; postTc.sourceFile = filename;
-            if (!postTc.check(program.get())) {
+            if (!postTc.checkLowered(program.get(), tc, std::move(kept))) {
                 std::cerr << "error: internal: the async lowering produced a program that does not type-check" << std::endl;
                 return 1;
             }

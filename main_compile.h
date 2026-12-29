@@ -303,13 +303,15 @@ try {
     std::unique_ptr<TypeChecker> postOwn;
     TypeChecker* post = &typeChecker;
     if (useEir || programHasAsync(program.get())) {
+        std::set<const Decl*> kept;
+        if (!useEir) kept = notLowered(program.get());
         AsyncTransform(&typeChecker.expressionTypeMap(), &typeChecker.instanceArgsMap(), &typeChecker.instanceExprTypeMap()).run(program.get());
         phaseMark("async-lower");
         postOwn = std::make_unique<TypeChecker>();
         TypeChecker& postTc = *postOwn;
         postTc.targetTriple = std::string(TargetTriple); postTc.warnDeprecated = false; postTc.warnDefaults = false; postTc.sourceFile = std::string(InputFilename);
         postTc.recordInstanceTypes = useEir;
-        if (!postTc.check(program.get())) {
+        if (!postTc.checkLowered(program.get(), typeChecker, std::move(kept))) {
             std::cerr << "error: internal: the async lowering produced a program that does not type-check" << std::endl;
             return 1;
         }
