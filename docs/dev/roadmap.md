@@ -100,7 +100,9 @@ first-class in the language without giving up general systems use.
   macOS arm64 and a Windows ZIP under Wine. It takes about 1.12 times the time and twice the
   memory of the C++ compiler on macOS arm64 ([measurements](1.0-checklist.md)): coming close
   to it, and the native Windows and macOS x86-64 checks, are what it needs to become the
-  official one.
+  official one. Building the module through the C API instead of writing and parsing IR text
+  would save at most 165 ms of 1350 at `-O0` and nothing noticeable at `-O2`. The other half
+  of the memory is already in use before code generation.
 - **Errors that point at the spec.** A rejection whose reason is not obvious from the
   message alone (a closure that escapes, an `escaping` parameter, a `?*T` used without a
   check, a capture written inside its lambda) ends with the section of
