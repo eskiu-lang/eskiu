@@ -5,7 +5,7 @@
 // An incremental parser for one HTTP/1.x response: feed it bytes as they
 // arrive (FetchParser_feed), and call FetchParser_finish when the connection
 // closes. It fills a Response (cleared by the caller). Interim 1xx responses
-// are skipped; a 101 is an error.
+// are skipped; a 101 is an error, unless the request asked for it (upgrade).
 
 const int _FP_HEAD = 0;
 const int _FP_LENGTH = 1;
@@ -20,6 +20,7 @@ struct FetchParser {
     int64 need;       // Content-Length bytes still to come
     int64 max_body;
     int no_body;    // 1: the request was a HEAD
+    int upgrade;    // 1: a 101 ends the response, and buf keeps what follows its head
     int64 scan;       // bytes already searched for the end of the head
     int64 bpos;       // chunked decoder state (see <http>'s _http_chunked_run)
     int trailer;
@@ -33,6 +34,7 @@ void FetchParser_init(FetchParser* p, int64 max_body, int no_body) {
     p.need = 0;
     p.max_body = max_body;
     p.no_body = no_body;
+    p.upgrade = 0;
     p.scan = 0;
     p.bpos = 0;
     p.trailer = 0;
@@ -151,6 +153,10 @@ int _fp_head(FetchParser* p, Response* r, int hend) {
         return _fp_bad("invalid header line");
     }
     r.status = status;
+    if (status == 101 && p.upgrade == 1) {
+        p.stage = _FP_DONE;
+        return 0;
+    }
     if (status == 101) {
         return _fp_bad("unexpected protocol switch (101)");
     }
@@ -404,6 +410,7 @@ struct _FetchCall {
     // FetchOptions.body_sent, and where the body starts in req
     *int64 body_sent;
     int64 body_at;
+    _FetchUpgrade* upgrade;
     FetchParser parser;
     int parser_live;
     *uint8 rbuf;

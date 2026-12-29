@@ -197,6 +197,16 @@ const int64 FETCH_DEFAULT_MAX_BODY = 67108864;
 const int FETCH_DEFAULT_REDIRECTS = 10;
 const string FETCH_USER_AGENT = "eskiu/0.18.0";
 
+// What <websocket> asks of a request: the handshake headers to send in place of
+// "Connection: close", and on a 101 answer the connection itself, with what came after the head.
+struct _FetchUpgrade {
+    String headers;
+    int fd;
+    *void ctx;
+    *void ssl;
+    Bytes rest;
+}
+
 struct FetchOptions {
     String method;            // "GET"
     String headers;           // "Name: value\n" per header (FetchOptions_header)
@@ -211,6 +221,7 @@ struct FetchOptions {
     String ca_file;           // extra PEM CA bundle to trust ("" = system store only)
     int bad_header;        // 1 if FetchOptions_header rejected a header
     *int64 body_sent;        // the body's bytes sent so far, stored as they go (null: not kept)
+    _FetchUpgrade* upgrade;   // <websocket>'s; null for a plain request
 }
 
 // The defaults: GET, a 30 s limit, up to 10 redirects, a 64 MiB response cap and verified
@@ -229,6 +240,7 @@ void FetchOptions_init(FetchOptions* self) {
     String_init(&self.ca_file, 8);
     self.bad_header = 0;
     self.body_sent = null;
+    self.upgrade = null;
 }
 
 // Release the options, once the request that uses them returned.

@@ -35,6 +35,12 @@ void _fetch_render(_FetchCall* c) {
                  || _http_line_named(&c.headers, i, e, "content-length") == 1
                  || _http_line_named(&c.headers, i, e, "connection") == 1
                  || _http_line_named(&c.headers, i, e, "transfer-encoding") == 1;
+        if (c.upgrade != null && (_http_line_named(&c.headers, i, e, "upgrade") == 1
+                                  || _http_line_named(&c.headers, i, e, "sec-websocket-key") == 1
+                                  || _http_line_named(&c.headers, i, e, "sec-websocket-version") == 1
+                                  || _http_line_named(&c.headers, i, e, "sec-websocket-extensions") == 1)) {
+            skip = true;
+        }
         if (c.cross_origin == 1 && (_http_line_named(&c.headers, i, e, "authorization") == 1
                                     || _http_line_named(&c.headers, i, e, "cookie") == 1)) {
             skip = true;
@@ -54,7 +60,13 @@ void _fetch_render(_FetchCall* c) {
         _fetch_put_str(b, &cl);
         String_free(&cl);
     }
-    _fetch_put(b, "Connection: close\r\n\r\n");
+    if (c.upgrade != null) {
+        _fetch_put_str(b, &c.upgrade.headers);
+        _fetch_put(b, "\r\n");
+    }
+    else {
+        _fetch_put(b, "Connection: close\r\n\r\n");
+    }
     c.body_at = b.len;
     if (c.send_body == 1) {
         Bytes_append_raw(b, c.body.data, c.body.len);
@@ -345,6 +357,7 @@ int _fetch_step(_FetchCall* c) {
                 }
             }
             FetchParser_init(&c.parser, c.max_body, String_eq_cstr(&c.method, "HEAD"));
+            c.parser.upgrade = c.upgrade != null ? 1 : 0;
             c.parser_live = 1;
             c.phase = _FC_RECV;
         } else if (c.phase == _FC_RECV) {
@@ -386,6 +399,16 @@ int _fetch_step(_FetchCall* c) {
                     done = 1;
                 }
             }
+            if (c.upgrade != null && c.out.status == 101) {
+                // The connection goes to the caller, open.
+                Bytes_append_raw(&c.upgrade.rest, c.parser.buf.data, c.parser.buf.len);
+                c.upgrade.fd = c.fd;
+                c.upgrade.ctx = c.ctx;
+                c.upgrade.ssl = c.ssl;
+                c.fd = -1;
+                c.ctx = null;
+                c.ssl = null;
+            }
             _fetch_close(c);
             const int rd = _fetch_redirect(c);
             if (rd < 0) {
@@ -418,6 +441,7 @@ int _fetch_begin(_FetchCall* c, string url, FetchOptions* o, Response* out) {
     c.max_redirects = o.max_redirects;
     c.max_body = o.max_body;
     c.body_sent = o.body_sent;
+    c.upgrade = o.upgrade;
     String_from(&c.user_agent, o.user_agent.cstr());
     c.verify = o.verify_tls;
     String_from(&c.ca_file, o.ca_file.cstr());
