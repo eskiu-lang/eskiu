@@ -154,16 +154,11 @@ CgVal cg_binary_builtin(Codegen* g, *ExprNode e, CgVal left) {
     let v: CgVal;
     v.ety = "";
     if (cg_streq(e.sval, "&&") == 1 || cg_streq(e.sval, "||") == 1) {
-        // Short-circuit via a result slot: store the LHS, branch over the RHS when
-        // the result is already decided (&& false / || true), else evaluate the RHS.
+        // Short-circuit: branch over the RHS when the result is already decided (&& false /
+        // || true), else evaluate the RHS. A phi merges the two, as the C++ back end does.
         int is_and = cg_streq(e.sval, "&&");
-        string res = cg_entry_alloca(g, "i1");
         CgVal a = cg_cond_val(g, l);
-        cg_emit(g, "  store i1 ");
-        cg_emit(g, a.op);
-        cg_emit(g, ", ptr ");
-        cg_emit(g, res);
-        cg_emit(g, "\n");
+        string from = g.cur_lbl;
         string lrhs = cg_lbl(g);
         string lend = cg_lbl(g);
         cg_emit(g, "  br i1 ");
@@ -184,19 +179,21 @@ CgVal cg_binary_builtin(Codegen* g, *ExprNode e, CgVal left) {
         g.terminated = 1;
         cg_label(g, lrhs);
         CgVal b = cg_cond(g, e.b);
-        cg_emit(g, "  store i1 ");
-        cg_emit(g, b.op);
-        cg_emit(g, ", ptr ");
-        cg_emit(g, res);
-        cg_emit(g, "\n");
+        string rfrom = g.terminated == 1 ? "" : g.cur_lbl;     // "": the RHS does not return
         cg_br(g, lend);
         cg_label(g, lend);
         string t = cg_tmp(g);
         cg_emit(g, "  ");
         cg_emit(g, t);
-        cg_emit(g, " = load i1, ptr ");
-        cg_emit(g, res);
-        cg_emit(g, "\n");
+        cg_emit(g, is_and == 1 ? " = phi i1 [ false, %" : " = phi i1 [ true, %");
+        cg_emit(g, from);
+        if (rfrom[0] != 0) {
+            cg_emit(g, " ], [ ");
+            cg_emit(g, b.op);
+            cg_emit(g, ", %");
+            cg_emit(g, rfrom);
+        }
+        cg_emit(g, " ]\n");
         v.op = t;
         v.ty = "i1";
         v.ety = "bool";
