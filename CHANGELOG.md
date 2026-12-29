@@ -24,6 +24,8 @@ project follows the compatibility rules in [docs/lang/stability.md](docs/lang/st
   `remove` and `deps` move to newer releases, take a dependency out and print the tree.
 - `-g` adds debug information (DWARF, or CodeView for MSVC targets), so lldb, gdb and
   profilers show Eskiu functions, lines, variables and types.
+- `http_serve_async`, `http2_serve_async` and `http2_tls_serve_async` serve with no limit of
+  connections when `max_conns` is 0. A large `max_conns` no longer allocates memory for each one.
 - `eskiu = "0.19"` in `[package]` states the oldest compiler a package needs.
 - The Unix and Windows installers support compiler-only installation from
   `ESKIU_ARCHIVE` and verify its local checksum before updating the prefix.
