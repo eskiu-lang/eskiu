@@ -81,8 +81,10 @@ project follows the compatibility rules in [docs/lang/stability.md](docs/lang/st
 ### Changed
 
 - The self-hosted driver compiles faster and with less memory. On macOS arm64, building
-  the compiler itself takes 1.12 times the time and twice the memory of the C++ compiler;
+  the compiler itself takes 1.15 times the time and 1.7 times the memory of the C++ compiler;
   the packages built at `-O0` took about 3 times both.
+- A program with `async` functions is no longer type-checked twice: the second pass covers only
+  what the lowering wrote (2.8 ms instead of 6.9 in a small program).
 - The rules for 1.x are approved: what stays compatible, for how long, on which platforms,
   and how official packages retire a name ([stability](docs/lang/stability.md)). Security
   reports go through GitHub's private form ([SECURITY.md](SECURITY.md)).
@@ -102,6 +104,9 @@ project follows the compatibility rules in [docs/lang/stability.md](docs/lang/st
 ### Fixed
 
 - `url_query_add` on an empty `String` crashed.
+- Passing a closure parameter on to an `async` function needs it to be `escaping`, since the
+  call's frame keeps it. The C++ compiler stopped with an internal error, and the self-hosted
+  one accepted it.
 - `for`-`in` over a struct whose `data` is an alias of a pointer, a `string` or a `?*T` gives
   elements of the right type, and its `size` must be an integer.
 - A generic function indexes a field whose type is an alias of a pointer or an array. It

@@ -263,7 +263,11 @@ To measure again: `--time` on one compile shows `cache-key`, `cache hit`/`miss`,
   lines, so nearly all of its 80 ms of parsing, checking and IR generation is the `ui`
   library and the stdlib, the same on every rebuild. A compiler that stays up between
   rebuilds (`ui serve`) or a cache of the checked library would remove most of it.
-- **A program with `async` still checks twice.** Checking only the declarations the
-  lowering produced needs the checker to take the first run's state for the rest.
+- **A generic `async` function still means a whole second check.** For the rest,
+  `TypeChecker::checkLowered` declares everything but visits only the bodies the lowering
+  wrote, and takes the types of the others from the first run (6.9 ms to 2.8 ms for
+  `tests/async_loop.esk`; the IR of the 165 `async` programs of `tests/` and `examples/` is
+  the same). The lowered code of a generic function is a template, checked at its calls,
+  which are in the functions this would skip.
 - **String-typed types.** In the type checker the next costs are `ty::Type::parse` and
   `normalizeType` over type spellings (about a quarter of its time), with no single hot spot.

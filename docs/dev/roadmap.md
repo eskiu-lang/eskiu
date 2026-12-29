@@ -89,8 +89,9 @@ first-class in the language without giving up general systems use.
 - **A faster front end.** The parser's thrown exceptions, the second type-checker run of a
   program without `async` and the `dynamic_cast`s on AST nodes are gone, which took the
   `ui` kit gallery's `-O0` rebuild from 0.47 s to 0.29 s ([`compile-speed.md`](compile-speed.md)).
-  Left: a program with `async` is still checked twice, and the standard library and the
-  packages a program imports are parsed and checked again on every build.
+  The second run of a program with `async` covers only what the lowering wrote. Left: the
+  standard library and the packages a program imports are parsed and checked again on every
+  build.
 
 ## Later, not scheduled
 
