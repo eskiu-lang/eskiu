@@ -48,9 +48,8 @@ bool AsyncLowering::setup() {
     block = nodeCast<BlockStmt>(fn->body.get());
     if (!block)
         throw std::runtime_error("async function '" + name + "': missing body");
-    if (stmtHasLabeledBreak(fn->body))
-        throw std::runtime_error("async function '" + name + "': labeled 'break'/'continue' "
-            "is not supported inside an async function");
+    if (Stmt* jump = findLabeledJump(fn->body))
+        throw locError(jump, "labeled 'break'/'continue' is not supported inside an async function");
     {
         ShadowRenamer sr;
         sr.used = &used;

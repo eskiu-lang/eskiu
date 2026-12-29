@@ -62,7 +62,7 @@ bool stmtHasAwait(const StmtPtr& s);
 // True if a statement contains a labeled `break`/`continue` anywhere. Async bodies are
 // always state-split, and a labeled jump can't be threaded through the resume state
 // machine (it may target a loop that no longer exists as a real loop), so we reject it.
-bool stmtHasLabeledBreak(const StmtPtr& s);
+Stmt* findLabeledJump(const StmtPtr& s);
 
 // Every AwaitExpr in a function body (lambda bodies excluded: an await belongs to
 // the async function it is spelled in).

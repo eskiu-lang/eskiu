@@ -107,37 +107,42 @@ bool stmtHasAwait(const StmtPtr& s) {
     return false;
 }
 
-bool stmtHasLabeledBreak(const StmtPtr& s) {
-    if (!s) return false;
-    if (auto* bs = nodeCast<BreakStmt>(s.get()))    return !bs->label.empty();
-    if (auto* cs = nodeCast<ContinueStmt>(s.get())) return !cs->label.empty();
-    if (auto* b = nodeCast<BlockStmt>(s.get())) {
-        for (auto& it : b->items)
-            if (std::holds_alternative<StmtPtr>(it) && stmtHasLabeledBreak(std::get<StmtPtr>(it))) return true;
-        return false;
+Stmt* findLabeledJump(const StmtPtr& s) {
+    if (!s) return nullptr;
+    auto inItems = [](const std::vector<BlockItem>& items) -> Stmt* {
+        for (auto& it : items)
+            if (std::holds_alternative<StmtPtr>(it))
+                if (Stmt* j = findLabeledJump(std::get<StmtPtr>(it))) return j;
+        return nullptr;
+    };
+    if (auto* bs = nodeCast<BreakStmt>(s.get()))    return bs->label.empty() ? nullptr : bs;
+    if (auto* cs = nodeCast<ContinueStmt>(s.get())) return cs->label.empty() ? nullptr : cs;
+    if (auto* b = nodeCast<BlockStmt>(s.get()))     return inItems(b->items);
+    if (auto* i = nodeCast<IfStmt>(s.get())) {
+        Stmt* j = findLabeledJump(i->thenBranch);
+        return j ? j : findLabeledJump(i->elseBranch);
     }
-    if (auto* i = nodeCast<IfStmt>(s.get()))
-        return stmtHasLabeledBreak(i->thenBranch) || stmtHasLabeledBreak(i->elseBranch);
-    if (auto* w = nodeCast<WhileStmt>(s.get()))    return stmtHasLabeledBreak(w->body);
-    if (auto* d = nodeCast<DoWhileStmt>(s.get()))  return stmtHasLabeledBreak(d->body);
-    if (auto* f = nodeCast<ForStmt>(s.get()))      return stmtHasLabeledBreak(f->body);
-    if (auto* fi = nodeCast<ForInStmt>(s.get()))   return stmtHasLabeledBreak(fi->body);
+    if (auto* w = nodeCast<WhileStmt>(s.get()))    return findLabeledJump(w->body);
+    if (auto* d = nodeCast<DoWhileStmt>(s.get()))  return findLabeledJump(d->body);
+    if (auto* f = nodeCast<ForStmt>(s.get()))      return findLabeledJump(f->body);
+    if (auto* fi = nodeCast<ForInStmt>(s.get()))   return findLabeledJump(fi->body);
     if (auto* sw = nodeCast<SwitchStmt>(s.get())) {
         for (auto& c : sw->cases)
-            for (auto& it : c.stmts)
-                if (std::holds_alternative<StmtPtr>(it) && stmtHasLabeledBreak(std::get<StmtPtr>(it))) return true;
-        return false;
+            if (Stmt* j = inItems(c.stmts)) return j;
+        return nullptr;
     }
     if (auto* m = nodeCast<MatchStmt>(s.get())) {
-        for (auto& arm : m->arms) if (stmtHasLabeledBreak(arm.body)) return true;
-        return false;
+        for (auto& arm : m->arms)
+            if (Stmt* j = findLabeledJump(arm.body)) return j;
+        return nullptr;
     }
     if (auto* t = nodeCast<TryStmt>(s.get())) {
-        if (stmtHasLabeledBreak(t->body) || stmtHasLabeledBreak(t->finally)) return true;
-        for (auto& c : t->catches) if (stmtHasLabeledBreak(c.body)) return true;
-        return false;
+        if (Stmt* j = findLabeledJump(t->body)) return j;
+        for (auto& c : t->catches)
+            if (Stmt* j = findLabeledJump(c.body)) return j;
+        return findLabeledJump(t->finally);
     }
-    return false;
+    return nullptr;
 }
 
 void collectAwaits(Expr* e, std::vector<AwaitExpr*>& out) {
