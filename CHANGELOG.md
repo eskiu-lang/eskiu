@@ -103,6 +103,9 @@ project follows the compatibility rules in [docs/lang/stability.md](docs/lang/st
 
 ### Fixed
 
+- Inside a generic function, a call that infers its type arguments has a type where one is
+  needed: as an arm of `?:` (it printed `unknown type ''` or failed to compile) and before
+  `.field`.
 - `url_query_add` on an empty `String` crashed.
 - Passing a closure parameter on to an `async` function needs it to be `escaping`, since the
   call's frame keeps it. The C++ compiler stopped with an internal error, and the self-hosted

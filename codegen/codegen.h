@@ -319,6 +319,9 @@ private:
     // Its type arguments for receiver type `recvType` and the call's arguments.
     std::map<std::string, std::string> genericFreeMethodSubs(FunctionDecl* fd, const std::string& recvType,
                                                              const std::vector<ExprPtr>& args) const;
+    // The type arguments of a call to the generic function `fd` written without them, inferred
+    // from the arguments (empty when one cannot be).
+    std::vector<std::string> inferCallTypeArgs(FunctionDecl* fd, const std::vector<ExprPtr>& args) const;
     // Emit that instance method on first use; returns it (null when there is none).
     llvm::Function* instantiateGenericMethod(const std::string& instName, const std::string& method);
     // Template function registry

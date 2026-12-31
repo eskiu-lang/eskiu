@@ -503,6 +503,15 @@ std::string CodeGen::deriveExprEskiuTypeUncached(const ExprPtr& expr) const {
                 return "string";
             auto it = funcEskiuReturnType.find(id->name);
             if (it != funcEskiuReturnType.end()) return expandAlias(it->second);
+            // A generic function called without type arguments (inside a generic body the
+            // checker's table has no entry for the call).
+            auto td = funcTemplateDecls.find(id->name);
+            if (td != funcTemplateDecls.end()) {
+                std::vector<std::string> targs = inferCallTypeArgs(td->second, call->args);
+                std::map<std::string, std::string> subs;
+                for (size_t i = 0; i < targs.size(); ++i) subs[td->second->typeParams[i]] = targs[i];
+                if (!targs.empty()) return expandAlias(substType(td->second->returnType, subs));
+            }
         } else if (auto m = nodeCast<MemberExpr>(call->callee.get())) {
             std::string bt = getExprEskiuType(m->base);
             if (bt.size() > 7 && bt.substr(0, 7) == "struct:") bt = bt.substr(7);

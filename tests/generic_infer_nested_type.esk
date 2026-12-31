@@ -1,0 +1,57 @@
+// The type of a call that infers its type arguments, inside a generic body: as an arm of
+// `?:` (it printed "unknown type ''" or failed to compile, by the order of the arms), as
+// the base of a member access and as an argument of another inferred call.
+extern int printf(string fmt, ...);
+
+struct Vec { float x; float y; }
+struct Game { int k; }
+
+Vec look<T>(*T g) {
+    return Vec{3.0, 4.0};
+}
+
+T same<T>(T a) {
+    return a;
+}
+
+*T through<T>(*T a) {
+    return a;
+}
+
+Vec last_arm<T>(*T g) {
+    return g.k > 2 ? Vec{1.0, 2.0} : look(g);
+}
+
+Vec first_arm<T>(*T g) {
+    return g.k > 2 ? look(g) : Vec{1.0, 2.0};
+}
+
+float member<T>(*T g) {
+    return look(g).y;
+}
+
+int nested<T>(*T g) {
+    return same(through(g)).k;
+}
+
+int64 wide<T>(T a) {
+    int64 big = 5000000000;
+    return a > (T)0 ? same(big) : (int64)1;
+}
+
+string text<T>(T a) {
+    return a > (T)0 ? same("yes") : same("no");
+}
+
+int main() {
+    let few: Game = Game{k: 1};
+    let many: Game = Game{k: 5};
+    Vec a = last_arm(&few);
+    Vec b = last_arm(&many);
+    Vec c = first_arm(&few);
+    Vec d = first_arm(&many);
+    printf("%.0f %.0f, %.0f %.0f, %.0f %.0f, %.0f %.0f\n", a.x, a.y, b.x, b.y, c.x, c.y, d.x, d.y);
+    printf("%.0f %d\n", member(&few), nested(&many));
+    printf("%lld %s %s\n", wide<int>(1), text<int>(1), text<int>(0));
+    return 0;
+}
