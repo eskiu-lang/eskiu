@@ -79,7 +79,8 @@ void sema_expr_unary_cast(Sema* s, *ExprNode e, int k) {
         int fc = sema_cast_class(s, cfrom);
         int tc = sema_cast_class(s, cto);
         int fn_name = 0;
-        if (e.a != null && e.a.kind == EK_IDENT && sema_local_bound(s, e.a.sval) == 0 && sema_find_fndecl(s, e.a.sval) != null) {
+        if (e.a != null && e.a.kind == EK_IDENT && sema_local_bound(s, e.a.sval) == 0 && sema_find_fndecl(s, e.a.sval) != null
+            && sema_fn_hidden(s, e.a.sval) == 0) {
             fn_name = 1;
         }
         int bad = 0;

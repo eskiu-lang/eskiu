@@ -1,9 +1,26 @@
 // Part of sema.esk (the expression kinds of sema_expr_k), imported in order; compile sema.esk, not this file alone.
 
+// A variable's type as the C++ checker shows it: `Q<int>*` is `Q_int*`.
+string sema_instance_shown(string t) {
+    int n = sema_slen(t);
+    if (sema_has_lt(t) == 0 || sema_is_fn_type(t) == 1 || sema_is_arr_ty(t) == 1 || (int)t[0] == 63 || (int)t[0] == 42) {
+        return t;
+    }
+    while (n > 0 && (int)t[n - 1] == 42) {
+        n = n - 1;
+    }
+    return sema_cat(sema_flat_name(sema_sub_str(t, 0, n)), sema_sub_str(t, n, sema_slen(t)));
+}
+
 void sema_expr_plain_call(Sema* s, *ExprNode e, int k) {
     // arg-count check: only when the callee is a bare global function (not a local
     // fn-pointer var, not an ADT variant, not a generic — those resolve elsewhere).
-    if (e.a != null && e.a.kind == EK_IDENT && sema_local_bound(s, e.a.sval) == 0) {
+    // Whether a global variable has the callee's name.
+    int hidden = 0;
+    if (e.a != null && e.a.kind == EK_IDENT) {
+        hidden = sema_callee_hidden(s, e.a.sval);
+    }
+    if (e.a != null && e.a.kind == EK_IDENT && sema_local_bound(s, e.a.sval) == 0 && hidden == 0) {
         int fi = sema_find_fn(s, e.a.sval);
         if (fi >= 0 && sema_find_struct(s, e.a.sval) != null && StrTab_has(&s.clashed, e.a.sval) == 1) {
             s.had_error = 1;
@@ -51,7 +68,8 @@ void sema_expr_plain_call(Sema* s, *ExprNode e, int k) {
                             ai = ai + 1;
                             continue;
                         }
-                        if (cax.kind != EK_IDENT || sema_local_bound(s, cax.sval) == 1 || sema_find_fn(s, cax.sval) < 0) {
+                        if (cax.kind != EK_IDENT || sema_local_bound(s, cax.sval) == 1 || sema_find_fn(s, cax.sval) < 0
+                            || sema_fn_hidden(s, cax.sval) == 1) {
                             s.had_error = 1;
                             dprintf(2, "error: %s:%d:%d: argument %d of extern '%s' is a C function pointer: pass a top-level function by name, not a closure value\n",
                                    s.filename, s.line, s.col, ai + 1, e.a.sval);
@@ -126,7 +144,7 @@ void sema_expr_plain_call(Sema* s, *ExprNode e, int k) {
     }
     // A call through a fn-typed value: a fn-pointer variable (local or global, not a
     // declared function), or any other callee expression (`mk()(1)`).
-    if (e.a != null && e.a.kind == EK_IDENT && (sema_local_bound(s, e.a.sval) == 1 || sema_find_fn(s, e.a.sval) < 0)) {
+    if (e.a != null && e.a.kind == EK_IDENT && (sema_local_bound(s, e.a.sval) == 1 || hidden == 1 || sema_find_fn(s, e.a.sval) < 0)) {
         string vt = sema_lookup_type(s, e.a.sval);
         string cvt = sema_canon(s, vt);
         if (sema_is_fn_type(vt) == 1) {
@@ -137,7 +155,7 @@ void sema_expr_plain_call(Sema* s, *ExprNode e, int k) {
             // a local or a global variable that is not callable (a global used to slip
             // through to codegen, which crashed)
             s.had_error = 1;
-            dprintf(2, "error: %s:%d:%d: undefined function '%s' ('%s' is a variable of type '%s')\n", s.filename, e.a.line, e.a.col, e.a.sval, e.a.sval, vt);
+            dprintf(2, "error: %s:%d:%d: undefined function '%s' ('%s' is a variable of type '%s')%s\n", s.filename, e.a.line, e.a.col, e.a.sval, e.a.sval, sema_instance_shown(vt), sema_inst_suffix(s));
         } else if (vt[0] == 0 && sema_local_bound(s, e.a.sval) == 0 && sema_find_fndecl(s, e.a.sval) == null
                    && sema_plain_member(s, e.a.sval) == 1) {
             s.had_error = 1;                   // a classic enum member is a constant
@@ -175,7 +193,8 @@ void sema_expr_plain_call(Sema* s, *ExprNode e, int k) {
     }
     if (e.a != null && e.a.kind == EK_IDENT && sema_streq(e.a.sval, "va_start") == 0 && sema_streq(e.a.sval, "va_end") == 0
         && (sema_lookup(s, e.a.sval) == 0
-            || (sema_local_bound(s, e.a.sval) == 0 && StrTab_has(&s.late_globals, e.a.sval) == 1))) {
+            || (sema_local_bound(s, e.a.sval) == 0 && StrTab_has(&s.late_globals, e.a.sval) == 1
+                && sema_find_fn(s, e.a.sval) < 0))) {
         s.had_error = 1;               // an unbound callee names no function (mirrors the C++)
         dprintf(2, "error: %s:%d:%d: undefined function '%s'%s\n", s.filename, e.a.line, e.a.col, e.a.sval,
                s.init_name != null && sema_streq(s.init_name, e.a.sval) == 1
@@ -195,7 +214,7 @@ void sema_expr_plain_call(Sema* s, *ExprNode e, int k) {
     // of an Eskiu function does not escape: the callee may only call it (mirrors the
     // C++ visit(CallExpr)). A C function's fn-typed param is a C pointer, not this.
     *DeclNode cfd = null;
-    if (e.a != null && e.a.kind == EK_IDENT && sema_local_bound(s, e.a.sval) == 0) {
+    if (e.a != null && e.a.kind == EK_IDENT && sema_local_bound(s, e.a.sval) == 0 && hidden == 0) {
         cfd = sema_find_fndecl(s, e.a.sval);
     }
     // A lambda argument's env follows the callee's param, also when an `extern`
@@ -216,7 +235,7 @@ void sema_expr_plain_call(Sema* s, *ExprNode e, int k) {
     int i = 0;
     int n = List_len<*ExprNode>(&e.kids);
     // A `?:` argument to an interface parameter of a named function boxes arm by arm.
-    if (e.a != null && e.a.kind == EK_IDENT && sema_local_bound(s, e.a.sval) == 0) {
+    if (e.a != null && e.a.kind == EK_IDENT && sema_local_bound(s, e.a.sval) == 0 && hidden == 0) {
         *DeclNode hfd = sema_find_fndecl(s, e.a.sval);
         int hi = 0;
         while (hfd != null && hi < n && hi < List_len<Param>(&hfd.params)) {

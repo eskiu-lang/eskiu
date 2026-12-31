@@ -315,7 +315,17 @@ void cg_program(Codegen* g, *Program prog) {
     }
     si = 0;
     while (si < n) {
+        *DeclNode vd = List_get<*DeclNode>(&prog.decls, si);
+        if (vd.kind == DK_VARDECL && NameIdx_first(&g.topfns_ix, vd.name) >= 0 && StrTab_has(&g.gvar_fn, vd.name) == 0) {
+            StrTab_set(&g.gvar_fn, vd.name, si);
+            g.has_gvar_fn = 1;
+        }
+        si = si + 1;
+    }
+    si = 0;
+    while (si < n) {
         *DeclNode d = List_get<*DeclNode>(&prog.decls, si);
+        g.cur_decl = si;
         if (d.kind == DK_VARDECL && d.init == null && d.is_extern == 0) {
             d.init = cg_default_expr(g, d.ret_type);
         }
@@ -349,7 +359,8 @@ void cg_program(Codegen* g, *Program prog) {
             // (@X.1) so clang does not reject a redefinition. Const-int reads fold via econsts
             // (last-wins), so the global itself is unused; this just keeps the IR valid.
             string gsym = cg_cat("@", d.name);
-            int dupn = cg_count_global(g, d.name);
+            // An extern function of the name keeps the symbol: it is the C library's.
+            int dupn = cg_count_global(g, d.name) + StrTab_has(&g.gvar_fn, d.name);
             if (dupn > 0) {
                 gsym = cg_cat(gsym, cg_cat(".", cg_itoa(dupn)));
             }
@@ -566,9 +577,11 @@ void cg_program(Codegen* g, *Program prog) {
 
     i = 0;
     while (i < n) {
+        g.cur_decl = i;
         cg_decl(g, List_get<*DeclNode>(&prog.decls, i));
         i = i + 1;
     }
+    g.cur_decl = n;
 
     // Emit generic instantiations, lambda bodies, and fn-ptr thunks. A lambda body can
     // queue fresh instantiations (a generic call under a captured type-param) and an

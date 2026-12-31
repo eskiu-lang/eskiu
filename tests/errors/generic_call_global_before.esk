@@ -1,0 +1,18 @@
+// EXPECT-ERROR: 12:17: undefined function 'floor' ('floor' is a variable of type 'Game')
+// A global declared before a generic hides the function from its body too.
+import <math>;
+
+struct Game {
+    float x;
+}
+
+Game floor = Game{4.5};
+
+int down<G>(*G game) {
+    return (int)floor((double)game.x);
+}
+
+int main() {
+    Game g = Game{1.7};
+    return down(&g);
+}

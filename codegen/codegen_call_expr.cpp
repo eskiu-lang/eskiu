@@ -281,7 +281,11 @@ void CodeGen::visit(CallExpr* node) {
     // decayed closure fat pointer that evaluating it as a value would produce.
     llvm::Value* calleeVal = nullptr;
     if (auto ident = nodeCast<IdentExpr>(node->callee.get())) {
-        if (!lookupSymbol(ident->name))
+        // A global that is no closure leaves the function callable: sema accepts such a
+        // call only in a generic instance whose template came before the global.
+        llvm::Value* var = lookupSymbol(ident->name);
+        if (!var || (llvm::isa<llvm::GlobalVariable>(var) &&
+                     !ty::Type::parse(expandAlias(getExprEskiuType(node->callee))).isFn()))
             calleeVal = module->getFunction(ident->name);
     }
     if (!calleeVal) calleeVal = evaluateExpr(node->callee);

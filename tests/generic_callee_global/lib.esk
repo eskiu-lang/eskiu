@@ -1,0 +1,39 @@
+// Generics that call functions of <math> and <mem>. The program that imports this module
+// declares variables with the same names.
+import <math>;
+import <mem>;
+
+int plain(float x) {
+    return (int)floor((double)x);
+}
+
+double apply(fn(double)->double f, double x) {
+    return f(x);
+}
+
+double by_name(double x) {
+    return apply(floor, x);
+}
+
+int down<G>(*G game) {
+    return (int)floor((double)game.x);
+}
+
+double root<T>(T x) {
+    return sqrt((double)x) + 0.5;
+}
+
+struct Box<T> {
+    T v;
+
+    int low() {
+        return (int)floor((double)self.v);
+    }
+}
+
+int nested<T>(T x) {
+    fn(double)->int f = int(double d) { return (int)floor(d) + (int)x; };
+    let b: Box<double>;
+    b.v = 5.5;
+    return f(2.9) + b.low();
+}

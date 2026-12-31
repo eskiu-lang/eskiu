@@ -239,6 +239,17 @@ bool TypeChecker::check(Program* program) {
     // An extern the program also defines is an Eskiu function, not a C one.
     for (const auto& n : definedFnBodies) externFnNames.erase(n);
 
+    globalOrder.clear();
+    templateOrder.clear();
+    for (size_t i = 0; i < program->declarations.size(); ++i) {
+        Decl* d = program->declarations[i].get();
+        if (auto* v = nodeCast<VarDecl>(d)) globalOrder.emplace(v->name, (int)i);
+        else if (auto* f = nodeCast<FunctionDecl>(d); f && !f->typeParams.empty()) templateOrder[f] = (int)i;
+        else if (auto* s = nodeCast<StructDecl>(d); s && !s->typeParams.empty())
+            for (const auto& m : s->methods)
+                if (auto* mf = nodeCast<FunctionDecl>(m.get())) templateOrder[mf] = (int)i;
+    }
+
     // Second pass: type check all declarations
     for (const auto& decl : program->declarations) {
         if (keptBodies.count(decl.get())) continue;

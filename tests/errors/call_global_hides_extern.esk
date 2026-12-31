@@ -1,0 +1,13 @@
+// EXPECT-ERROR: 8:17: undefined function 'floor' ('floor' is a variable of type 'int')
+// A global hides an extern function of its name from its declaration on.
+import <math>;
+
+int floor = 3;
+
+int down(double x) {
+    return (int)floor(x);
+}
+
+int main() {
+    return down(1.7);
+}

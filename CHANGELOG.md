@@ -103,6 +103,8 @@ project follows the compatibility rules in [docs/lang/stability.md](docs/lang/st
 
 ### Fixed
 
+- A global with the name of a C function (`int floor`) no longer hides it from the generic
+  functions declared before it, which stopped with `undefined function 'floor'`.
 - Inside a generic function, a call that infers its type arguments has a type where one is
   needed: as an arm of `?:` (it printed `unknown type ''` or failed to compile) and before
   `.field`.

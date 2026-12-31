@@ -299,7 +299,7 @@ int sema_is_lvalue(Sema* s, *ExprNode e) {
         if (sema_local_bound(s, e.sval) == 1) {
             return 1;
         }
-        if (sema_find_fn(s, e.sval) >= 0) {
+        if (sema_find_fn(s, e.sval) >= 0 && sema_fn_hidden(s, e.sval) == 0) {
             return 0;
         }
         return 1;

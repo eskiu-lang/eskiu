@@ -184,7 +184,11 @@ struct Sema {
                                  // expressionTypes the EIR builder reads, and each lambda's captures
     int match_line;         // position of the `match` whose arms are being checked (its
     int match_col;          // bindings are reported there, as in the C++)
-    StrTab gvar_set;        // the global variables' names
+    StrTab gvar_set;        // the global variables' names -> the place of the first declaration
+    StrTab gvar_fn;         // those an extern function shares its name with (a set)
+    int has_gvar_fn;
+    StrTab tmpl_order;      // a generic function's or struct's name -> its place among the declarations
+    int inst_order;         // that of the template whose instance is being checked, or -1
     List<string> ti_base;   // --complete-at: the generic struct instances resolved so far (sema_tool_note_inst)
     // Editor tooling (--hover-at 1, --definition-at 2, --complete-at 3) at tq_line:tq_col
     // of the primary input (see sema_tool_*).

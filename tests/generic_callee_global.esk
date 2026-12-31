@@ -1,0 +1,30 @@
+// A generic body is checked and emitted after every global of the program. A global
+// declared after the generic, with the name of a function its body calls, does not hide
+// that function there; it is an ordinary variable everywhere else.
+import "generic_callee_global/lib.esk";
+extern int printf(string fmt, ...);
+extern int abs(int x);
+
+int total<T>(T x) {
+    return counter + abs((int)x);
+}
+
+struct Game {
+    float x;
+}
+
+int floor = 3;
+Game sqrt = Game{4.5};
+const int abs = 7;
+int counter = 10;
+
+int main() {
+    Game g = Game{1.7};
+    let b: Box<float>;
+    b.v = 2.5;
+    printf("%d %d %g\n", plain(1.7), down(&g), by_name(3.2));
+    printf("%g %d %d %d\n", root(9), b.low(), nested(2), total(-4));
+    floor = floor + 1;
+    printf("%d %g %d\n", floor, sqrt.x, abs);
+    return 0;
+}

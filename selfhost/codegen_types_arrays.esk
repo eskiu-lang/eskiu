@@ -237,7 +237,7 @@ void cg_add_global(Codegen* g, string name, string slot, string ty, string ety) 
 // A global variable by name, or a sentinel with empty .slot if not found.
 CgLocal cg_find_global(Codegen* g, string name) {
     int i = NameIdx_first(&g.gvars_ix, name);
-    if (i >= 0) {
+    if (i >= 0 && cg_names_fn(g, name) == 0) {
         return List_get<CgLocal>(&g.gvars, i);
     }
     let none: CgLocal;

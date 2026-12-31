@@ -140,7 +140,8 @@ void sema_expr_k(Sema* s, *ExprNode e) {
         sema_expr_method_call(s, e, k);
         return;
     }
-    if (k == EK_CALL && e.a != null && e.a.kind == EK_IDENT && sema_local_bound(s, e.a.sval) == 0) {
+    if (k == EK_CALL && e.a != null && e.a.kind == EK_IDENT && sema_local_bound(s, e.a.sval) == 0
+        && sema_callee_hidden(s, e.a.sval) == 0) {
         // A generic variant argument takes the parameter's instance (`get(Some(40))`).
         *DeclNode vfd = sema_find_fndecl(s, e.a.sval);
         if (vfd != null && List_len<TypeParam>(&vfd.type_params) == 0) {

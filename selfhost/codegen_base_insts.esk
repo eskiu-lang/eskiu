@@ -252,8 +252,17 @@ void cg_drain_worklist(Codegen* g) {
     }
 }
 
+// Is `name` still an extern function where the current declaration is, before the global
+// variable that shares it?
+int cg_names_fn(Codegen* g, string name) {
+    return g.has_gvar_fn == 1 && StrTab_get(&g.gvar_fn, name, -1) > g.cur_decl;
+}
+
 // Value of a plain-enum constant, or "" if `name` isn't one.
 string cg_enum_val(Codegen* g, string name) {
+    if (cg_names_fn(g, name) == 1) {
+        return "";
+    }
     int i = NameIdx_last(&g.econsts_ix, name);           // the LAST definition wins, matching the
     if (i < 0) {                              // C++ back-end (a later `const int X`
         return "";

@@ -127,13 +127,19 @@ void sema_register_globals(Sema* s, *Program prog) {
             sema_define(s, d.name, gty, d.is_const);
             if (d.kind == DK_VARDECL) {
                 sema_set_const_init(s, d.init);
-                StrTab_set(&s.gvar_set, d.name, 1);
+                if (StrTab_has(&s.gvar_set, d.name) == 0) {
+                    StrTab_set(&s.gvar_set, d.name, i);
+                }
             }
             // Global array literal must fit the fixed size (locals are checked in SK_VARDECL).
             if (d.kind == DK_VARDECL && d.init != null && d.init.kind == EK_ARRAYLIT
                 && d.ret_type != null && d.ret_type[0] != 0) {
                 sema_check_arr_init(s, d.ret_type, d.init);
             }
+        }
+        if ((d.kind == DK_FUNCTION || d.kind == DK_STRUCT) && List_len<TypeParam>(&d.type_params) > 0
+            && (d.body != null || StrTab_has(&s.tmpl_order, d.name) == 0)) {
+            StrTab_set(&s.tmpl_order, d.name, i);
         }
         if (d.kind == DK_FUNCTION || d.kind == DK_EXTERN || d.kind == DK_INTRINSIC) {
             sema_register_fn(s, d);
@@ -208,6 +214,16 @@ void sema_register_globals(Sema* s, *Program prog) {
             if (sema_is_plain_enum_decl(d) == 1) {   // provisional: later decls unseen
                 sema_fold_enum(s, d, 0);
             }
+        }
+        i = i + 1;
+    }
+    s.inst_order = -1;
+    i = 0;
+    while (i < n) {
+        *DeclNode v = List_get<*DeclNode>(&prog.decls, i);
+        if (v.kind == DK_VARDECL && sema_find_fn(s, v.name) >= 0) {
+            StrTab_set(&s.gvar_fn, v.name, 1);
+            s.has_gvar_fn = 1;
         }
         i = i + 1;
     }

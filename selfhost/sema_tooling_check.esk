@@ -107,6 +107,7 @@ void sema_check_insts(Sema* s, string primary) {
         s.had_error = 0;
         s.in_inst = 1;
         s.inst_depth = p.depth;
+        s.inst_order = StrTab_get(&s.tmpl_order, top.name, -1);
         s.inst_suffix = sema_cat(sema_cat(" (in instantiation of ", p.display), ")");
         s.inst_reported = 0;
         if (p.owner == null) {
@@ -116,6 +117,7 @@ void sema_check_insts(Sema* s, string primary) {
         s.cur_tmpl = null;
         s.in_inst = 0;
         s.inst_depth = 0;
+        s.inst_order = -1;
         s.inst_suffix = null;
         if (s.had_error == 1 && s.inst_reported == 0) {
             dprintf(2, "note: %s:%d:%d: (in instantiation of %s)\n", s.filename, p.func.line, p.func.col, p.display);

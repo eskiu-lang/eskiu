@@ -352,8 +352,10 @@ void TypeChecker::visit(CallExpr* node) {
             return;
         }
         // A variable that is not a closure (a local may shadow a function of the same
-        // name) cannot be called.
-        if (!varType.empty() && !ty::Type::parse(normalizeType(varType)).isFn()) {
+        // name) cannot be called. In a generic instance, a global declared after the
+        // template does not hide the function its body named.
+        if (!varType.empty() && !ty::Type::parse(normalizeType(varType)).isFn() &&
+            !calleeIsHiddenFunction(funcName)) {
             for (auto& a : node->args) a->accept(this);
             errorAt(node->callee.get(), "undefined function '" + funcName + "' ('" + funcName +
                                         "' is a variable of type '" + varType + "')");

@@ -287,7 +287,11 @@ void cg_emit_lambda(Codegen* g, CgLambda lam) {
 
 void cg_drain_lambdas(Codegen* g) {
     while (g.lam_i < List_len<CgLambda>(&g.lambdas)) {
-        cg_emit_lambda(g, List_get<CgLambda>(&g.lambdas, g.lam_i));
+        int was = g.cur_decl;
+        CgLambda lam = List_get<CgLambda>(&g.lambdas, g.lam_i);
+        g.cur_decl = lam.order;
+        cg_emit_lambda(g, lam);
+        g.cur_decl = was;
         g.lam_i = g.lam_i + 1;
     }
 }

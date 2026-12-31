@@ -353,6 +353,15 @@ private:
     std::map<std::string, std::string> instSubs;  // substitutions of the instance being checked
     std::string instContext;                      // its display name (appended to diagnostics)
     int instDepth = 0;
+    // An instance is checked after every declaration, so it sees globals its template came
+    // before. Order of the program's declarations: each global variable, and each template
+    // (a generic function, or a generic struct's method).
+    std::map<std::string, int> globalOrder;
+    std::map<const FunctionDecl*, int> templateOrder;
+    int instOrder = -1;   // of the template whose instance is being checked, or -1
+    // Does the callee `name`, which resolves to a variable, name the function it did where
+    // the template was written: is the variable a global declared after it?
+    bool calleeIsHiddenFunction(const std::string& name) const;
     bool inInstance = false;
     InstanceExprTypes instanceExprTypes;
     std::vector<std::shared_ptr<ASTNode>> instanceNodes;   // its nodes, kept alive

@@ -216,6 +216,12 @@ void TypeChecker::finalizeGenericEscapes() {
     }
 }
 
+bool TypeChecker::calleeIsHiddenFunction(const std::string& name) const {
+    if (instOrder < 0 || scopeOf(name) != 0 || !functionSignatures.count(name)) return false;
+    auto g = globalOrder.find(name);
+    return g != globalOrder.end() && g->second > instOrder;
+}
+
 void TypeChecker::checkPendingInstances() {
     static const int kMaxDepth = 64;
     for (size_t i = 0; i < pendingInstances.size(); ++i) {
@@ -250,6 +256,7 @@ void TypeChecker::checkPendingInstances() {
         instSubs = p.subs;
         instContext = p.display;
         instDepth = p.depth;
+        if (auto to = templateOrder.find(p.fn); to != templateOrder.end()) instOrder = to->second;
         instRawReturnType = p.fn->returnType;
         inInstance = true;
         curTemplate = p.selfType.empty() ? p.fn : nullptr;
@@ -262,6 +269,7 @@ void TypeChecker::checkPendingInstances() {
         }
         instRawReturnType.clear();
         instDepth = 0;
+        instOrder = -1;
         instContext.clear();
         instSubs.clear();
         curFile.clear();

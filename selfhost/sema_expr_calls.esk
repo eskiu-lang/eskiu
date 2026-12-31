@@ -403,7 +403,7 @@ void sema_fill_defaults(Sema* s, *ExprNode e) {
         if (sema_lookup(s, e.a.sval) == 1 && sema_find_fndecl(s, e.a.sval) == null) {
             return;
         }
-        if (sema_local_bound(s, e.a.sval) == 1) {
+        if (sema_local_bound(s, e.a.sval) == 1 || sema_callee_hidden(s, e.a.sval) == 1) {
             return;
         }
         key = e.a.sval;

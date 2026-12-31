@@ -1,0 +1,48 @@
+// A global declared after a generic, with the name of an extern function its body calls.
+extern int printf(string fmt, ...);
+extern double floor(double x);
+extern double sqrt(double x);
+
+struct Box<T> {
+    T v;
+
+    int low() {
+        return (int)floor((double)self.v);
+    }
+}
+
+double apply(fn(double)->double f, double x) {
+    return f(x);
+}
+
+double before(double x) {
+    fn(double)->double f = double(double d) { return apply(floor, d) + 0.5; };
+    return f(x);
+}
+
+int down<G>(*G game) {
+    return (int)floor((double)game.x) + counter;
+}
+
+double root<T>(T x) {
+    fn(double)->double f = double(double d) { return sqrt(d) + (double)x; };
+    return f(16.0);
+}
+
+struct Game {
+    float x;
+}
+
+int floor = 3;
+Game sqrt = Game{4.5};
+int counter = 10;
+
+int main() {
+    Game g = Game{1.7};
+    let b: Box<float>;
+    b.v = 2.5;
+    printf("%g %d %g %d\n", before(1.7), down(&g), root(9), b.low());
+    floor = floor + 1;
+    printf("%d %g\n", floor, sqrt.x);
+    return 0;
+}

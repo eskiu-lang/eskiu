@@ -148,6 +148,34 @@ void sema_set_const_init(Sema* s, *ExprNode init) {
     List_set<Sym>(&s.syms, n - 1, sym);
 }
 
+// Does a global variable hide the function `name` here? Both are bound at depth 0 from
+// the start; the variable takes the name from its declaration on.
+int sema_fn_hidden(Sema* s, string name) {
+    if (s.has_gvar_fn == 0 || StrTab_has(&s.gvar_fn, name) == 0) {
+        return 0;
+    }
+    return 1 - StrTab_has(&s.late_globals, name);
+}
+
+// Binding `i` of `name`, or the one that holds here when it is a name a global variable
+// and a function share: the typed binding is the variable's.
+int sema_shared_sym(Sema* s, string name, int i) {
+    if (s.has_gvar_fn == 0 || i < 0 || List_get<Sym>(&s.syms, i).depth != 0
+        || StrTab_has(&s.gvar_fn, name) == 0) {
+        return i;
+    }
+    int want = sema_fn_hidden(s, name);
+    int j = i;
+    while (j >= 0) {
+        int typed = List_get<Sym>(&s.syms, j).type[0] != 0 ? 1 : 0;
+        if (typed == want) {
+            return j;
+        }
+        j = NameIdx_prev(&s.syms_ix, j);
+    }
+    return i;
+}
+
 // Index of the innermost binding of `name` in the symbol stack, or -1 if unbound.
 // The one reverse scan the symbol-table queries below share.
 int sema_sym_index(Sema* s, string name) {
@@ -156,9 +184,9 @@ int sema_sym_index(Sema* s, string name) {
         while (i >= 0 && List_get<Sym>(&s.syms, i).depth != 0) {
             i = NameIdx_prev(&s.syms_ix, i);
         }
-        return i;
+        return sema_shared_sym(s, name, i);
     }
-    return NameIdx_last(&s.syms_ix, name);
+    return sema_shared_sym(s, name, NameIdx_last(&s.syms_ix, name));
 }
 
 // Retype the innermost binding of `name` (a `for (i in A..B)` decl widened to the
@@ -397,6 +425,19 @@ int sema_is_struct_value(Sema* s, string t) {
 
 int sema_find_fn(Sema* s, string name) {
     return NameIdx_first(&s.fns_ix, name);
+}
+
+// Does the callee `name` reach a global variable instead of the function of that name? In
+// a generic instance, a global declared after the template does not hide the function its
+// body named, unless it can be called itself (C++ calleeIsHiddenFunction).
+int sema_callee_hidden(Sema* s, string name) {
+    if (s.has_gvar_fn == 0 || sema_local_bound(s, name) == 1 || sema_fn_hidden(s, name) == 0) {
+        return 0;
+    }
+    if (s.in_inst == 1 && s.inst_order >= 0 && StrTab_get(&s.gvar_set, name, -1) > s.inst_order) {
+        return sema_is_fn_type(sema_canon(s, sema_lookup_type(s, name)));
+    }
+    return 1;
 }
 
 int sema_is_type(Sema* s, string name) {

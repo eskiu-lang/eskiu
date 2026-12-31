@@ -131,7 +131,8 @@ string sema_infer_type_raw(Sema* s, *ExprNode e) {
     }
     if (e.kind == EK_CALL && e.a != null && e.a.kind == EK_IDENT) {   // direct call → callee's return type
         string cvt = sema_lookup_type(s, e.a.sval);
-        if (sema_local_bound(s, e.a.sval) == 1 || (cvt[0] != 0 && sema_find_fndecl(s, e.a.sval) == null)) {
+        if (sema_local_bound(s, e.a.sval) == 1 || (cvt[0] != 0 && sema_find_fndecl(s, e.a.sval) == null)
+            || sema_callee_hidden(s, e.a.sval) == 1) {
             if (sema_is_fn_type(cvt) == 1) {
                 return sema_fn_ret(cvt);
             }

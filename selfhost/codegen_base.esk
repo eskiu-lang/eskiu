@@ -165,6 +165,7 @@ struct CgLambda {
     List<CgSub> sub;
     List<CgLocal> statics;
     string file;             // the source file of the function that wrote it (cur_file)
+    int order;               // the declaration it is written in (cur_decl)
 }
 
 // A pending monomorphization: the generic decl + concrete type args + mangled name.
@@ -326,6 +327,9 @@ struct Codegen {
     NameIdx genums_ix;
     NameIdx locals_ix;
     NameIdx gvars_ix;
+    StrTab gvar_fn;             // a global variable whose name an extern function has -> its place
+    int has_gvar_fn;            // among the declarations; before it, the name is the function's
+    int cur_decl;               // the place of the declaration being emitted
     NameIdx econsts_ix;
     NameIdx fconsts_ix;
     List<*DeclNode> cglobs;      // the `const` globals emitted so far (their value initializes others)
